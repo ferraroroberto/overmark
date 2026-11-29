@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "entries": [
+    {"key": "CLAUDE.md", "counts": {"avoided-word": 1}},
+    {"key": "docs/layout.md", "counts": {"avoided-word": 1}},
+    {"key": "scripts/verify-before-ship.ps1", "counts": {"avoided-word": 1}}
+  ]
+}
