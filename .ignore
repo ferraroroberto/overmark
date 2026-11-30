@@ -42,6 +42,7 @@
 /src/overmark/static/_vendored/switch
 /src/overmark/static/_vendored/text-size
 /src/overmark/static/_vendored/toast
+/src/ports_scan.py
 /src/ps_script.py
 /src/request_timing.py
 /src/restart_check.py
