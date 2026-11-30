@@ -51,6 +51,16 @@ def _available_areas() -> list[placement.Area]:
     return [_area(screen.availableGeometry()) for screen in QGuiApplication.screens()]
 
 
+def _label(button: QAbstractButton, text: str) -> None:
+    """Set the tooltip and the accessible name together.
+
+    Qt does not name a button after its tooltip, so an icon button would reach screen readers
+    and UI Automation unnamed.
+    """
+    button.setToolTip(text)
+    button.setAccessibleName(text)
+
+
 def _layout_key() -> str:
     # Full geometry, not the available part: moving the taskbar is not a new layout.
     return placement.layout_key([_area(s.geometry()) for s in QGuiApplication.screens()])
@@ -134,7 +144,7 @@ class Toolbar(CaptureHidden):
         panel_row.setSpacing(0)
         self.draw_button = QToolButton()
         self.draw_button.setText("Draw")
-        self.draw_button.setToolTip("Toggle drawing")
+        _label(self.draw_button, "Toggle drawing")
         self.draw_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.draw_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.draw_button.clicked.connect(controller.toggle_draw)
@@ -191,7 +201,7 @@ class Toolbar(CaptureHidden):
         button = QToolButton()
         button.setAutoRaise(True)  # hover tints the glyph through the icon's Active mode
         button.setIconSize(QSize(theme.ICON_TOOLBAR, theme.ICON_TOOLBAR))
-        button.setToolTip(tip)
+        _label(button, tip)
         self._glyphs[button] = glyph
         button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -214,12 +224,13 @@ class Toolbar(CaptureHidden):
             preset = c.settings.presets[swatch.index]
             swatch.color = QColor(preset.color)
             swatch.selected = swatch.index == c.cycler.index
-            swatch.setToolTip(f"{swatch.index + 1}: {preset.name}")
+            _label(swatch, f"{swatch.index + 1}: {preset.name}")
             swatch.update()
         armed = c.settings.keep_awake.enabled
         self.awake_button.setChecked(armed)
-        self.awake_button.setToolTip(f"Keep display awake: {'on' if armed else 'off'}")
-        self.handle.setToolTip(
+        _label(self.awake_button, f"Keep display awake: {'on' if armed else 'off'}")
+        _label(
+            self.handle,
             f"Overmark: {c.settings.toggle_hotkey.upper()} toggles drawing; hover to expand"
             + ("; keep-awake on" if armed else "")
         )

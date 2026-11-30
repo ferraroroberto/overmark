@@ -9,7 +9,7 @@ from pathlib import Path  # noqa: E402
 import pytest  # noqa: E402
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QMouseEvent  # noqa: E402
-from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
+from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget  # noqa: E402
 
 from overmark import config  # noqa: E402
 from overmark.config import Settings  # noqa: E402
@@ -89,6 +89,22 @@ def test_an_empty_part_of_the_pill_drags_and_collapse_waits(app, tmp_path) -> No
     assert bar.expanded and bar.pos() == start + QPoint(0, 150)
     send(bar, QEvent.Type.MouseButtonRelease, corner + QPoint(0, 150))
     assert bar.y() == start.y() + 150
+
+
+def test_every_button_is_named_after_its_tooltip(app, tmp_path) -> None:
+    bar = toolbar(tmp_path / "config.json")
+    buttons = bar.findChildren(QAbstractButton)
+
+    def names() -> list[str]:
+        assert [b.accessibleName() for b in buttons] == [b.toolTip() for b in buttons]
+        return [b.accessibleName() for b in buttons]
+
+    before = names()
+    assert all(before)
+    assert len(set(before)) == len(before)  # no two buttons sound alike
+    bar.controller.toggle_keep_awake()  # a name that follows state must keep following it
+    assert bar.awake_button.accessibleName() != before[buttons.index(bar.awake_button)]
+    names()
 
 
 def test_saving_settings_keeps_a_later_drag(app, tmp_path) -> None:
