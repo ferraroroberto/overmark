@@ -5,10 +5,10 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+from src.build_info import resolve_git_sha
 
 from overmark import buildprobe
 from overmark.buildprobe import read_git_sha, started_at, version_payload
-from src.build_info import resolve_git_sha
 
 ROOT = Path(__file__).resolve().parent.parent
 
