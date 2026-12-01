@@ -26,16 +26,17 @@ _GIT_TIMEOUT_S = 5
 
 
 def read_git_sha(root: Path) -> str:
-    """The checkout's ``HEAD`` commit, or an empty string when git cannot say.
+    """The checkout's short ``HEAD`` commit, or an empty string when git cannot say.
 
-    Read once at start: the restart check compares this against ``HEAD`` afterwards, so a
-    tray that loaded older code reports an older sha. Empty (never a guess) makes that
-    check fail loudly instead of passing on a stale or unknown build.
+    Short because the page footer prints it as served; the restart check matches it as a
+    prefix of ``HEAD``. Read once at start, so a tray that loaded older code reports an
+    older sha. Empty (never a guess) makes that check fail loudly instead of passing on a
+    stale or unknown build.
     """
     flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
     try:
         result = subprocess.run(
-            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            ["git", "-C", str(root), "rev-parse", "--short", "HEAD"],
             capture_output=True,
             text=True,
             timeout=_GIT_TIMEOUT_S,

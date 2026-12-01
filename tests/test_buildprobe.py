@@ -8,6 +8,7 @@ import pytest
 
 from overmark import buildprobe
 from overmark.buildprobe import read_git_sha, started_at, version_payload
+from src.build_info import resolve_git_sha
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -29,11 +30,13 @@ def test_unreadable_git_gives_an_empty_sha_not_a_guess(tmp_path: Path) -> None:
     assert read_git_sha(tmp_path / "missing") == ""
 
 
-def test_this_checkout_reports_a_full_commit_sha() -> None:
+def test_this_checkout_reports_the_short_commit() -> None:
     sha = read_git_sha(ROOT)
     if not sha:
         pytest.skip("git or a repository is not available here")
-    assert re.fullmatch(r"[0-9a-f]{40}", sha)
+    # the same form the restart check resolves HEAD in, and the footer prints
+    assert sha == resolve_git_sha(ROOT)
+    assert re.fullmatch(r"[0-9a-f]{4,39}", sha)
 
 
 def test_tray_bat_reclaims_the_probe_port_and_launches_the_package() -> None:
