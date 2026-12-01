@@ -445,7 +445,7 @@ async function loadVersion() {
   try {
     const body = await api('GET', '/api/version');
     $('buildReadout').textContent = buildReadoutText(body.git_sha || 'unknown', body.built_at || '');
-    $('aboutBuild').textContent = body.git_sha ? body.git_sha.slice(0, 7) : 'unknown';
+    $('aboutBuild').textContent = body.git_sha || 'unknown';
   } catch (_) {
     $('buildReadout').textContent = '';
     $('aboutBuild').textContent = 'unknown';
