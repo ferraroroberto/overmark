@@ -23,6 +23,7 @@
 /scripts/structure_band.py
 /scripts/structure_layout.py
 /scripts/structure_ratchet.py
+/setup.bat
 /src/build_info.py
 /src/installer.py
 /src/installer_declaration.py
