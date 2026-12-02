@@ -135,6 +135,80 @@ def test_restart_is_offered_with_update(client: TestClient) -> None:
     assert body["update"] is True
 
 
+def _startup_answer(client: TestClient) -> dict:
+    """The startup check runs on a thread; wait for it to leave `checking`."""
+    for _ in range(100):
+        body = client.get("/api/restart/startup-check").json()
+        if body["state"] != "checking":
+            return body
+        time.sleep(0.05)
+    raise AssertionError("the startup check never answered")
+
+
+def test_the_startup_check_runs_once_and_names_the_apps_own_target(
+    fake: FakeApp, tmp_path: Path
+) -> None:
+    app = create_app(fake, git_sha="", built_at="", pid=1, restart_dir=tmp_path)
+    with TestClient(app, base_url=BASE, client=LOOPBACK) as running:
+        answer = _startup_answer(running)
+    assert answer["state"] == "up-to-date"
+    assert answer["target"] == "app"
+    assert answer["auto_update"] is False
+
+
+def test_a_checkout_that_is_behind_is_reported_and_not_pulled_while_the_setting_is_off(
+    fake: FakeApp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "src.self_restart.inspect_update",
+        lambda root, *, fetch: {
+            "state": "behind", "branch": "main", "behind": 2, "ahead": 0, "subjects": ["a", "b"],
+        },
+    )
+    monkeypatch.setattr(
+        "src.self_restart.pull_update", lambda *a, **k: pytest.fail("pulled with auto-update off")
+    )
+    app = create_app(fake, git_sha="", built_at="", pid=1, restart_dir=tmp_path)
+    with TestClient(app, base_url=BASE, client=LOOPBACK) as running:
+        answer = _startup_answer(running)
+    assert answer["state"] == "behind"
+    assert "pull" not in answer
+
+
+def test_update_automatically_is_off_by_default_and_the_owner_can_turn_it_on(
+    client: TestClient,
+) -> None:
+    assert client.get("/api/restart/auto-update").json() == {"enabled": False}
+    turned_on = client.post(
+        "/api/restart/auto-update", json={"enabled": True}, headers={"Origin": BASE}
+    )
+    assert turned_on.status_code == 200
+    assert client.get("/api/restart/auto-update").json() == {"enabled": True}
+
+
+def test_the_settings_server_runs_the_lifespan_the_startup_check_needs(
+    fake: FakeApp, tmp_path: Path
+) -> None:
+    app = create_app(fake, git_sha="", built_at="", pid=1, restart_dir=tmp_path)
+    web = WebServer(app, port=0)
+    assert web.start()
+    try:
+        body = {}
+        for _ in range(100):
+            url = f"http://127.0.0.1:{web.port}/api/restart/startup-check"
+            try:
+                with urllib.request.urlopen(url, timeout=2) as response:
+                    body = json.loads(response.read())
+            except OSError:
+                body = {}
+            if body.get("state") not in (None, "checking", "not-started"):
+                break
+            time.sleep(0.05)
+        assert body["state"] == "up-to-date"
+    finally:
+        web.stop()
+
+
 def test_a_request_from_another_machine_is_refused(fake: FakeApp, tmp_path: Path) -> None:
     app = create_app(fake, git_sha="", built_at="", pid=1, restart_dir=tmp_path)
     remote = TestClient(app, base_url=BASE, client=("192.0.2.10", 50000))

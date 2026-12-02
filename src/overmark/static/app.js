@@ -8,6 +8,8 @@ import { setSwitch } from '/static/_vendored/switch/switch.js';
 import { showToast } from '/static/_vendored/toast/toast.js';
 import { buildReadoutText } from '/static/_vendored/page-foot/page-foot.js';
 import { initRestartSheet } from '/static/_vendored/page-foot/restart-sheet.js';
+import { initStartupUpdate } from '/static/_vendored/page-foot/startup-update.js';
+import { bindAutoUpdate } from '/static/_vendored/auto-update/auto-update.js';
 import { bindTextSize } from '/static/_vendored/text-size/text-size.js';
 
 const $ = (id) => document.getElementById(id);
@@ -451,6 +453,8 @@ async function loadVersion() {
     $('aboutBuild').textContent = 'unknown';
   }
   initRestartSheet();
+  initStartupUpdate();
+  bindAutoUpdate($('autoUpdateRow'));
 }
 
 async function loadDevices() {
