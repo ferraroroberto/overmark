@@ -147,6 +147,7 @@ def create_app(backend: Backend, *, git_sha: str, built_at: str, pid: int, resta
             targets=[RestartTarget("app", "Restart Overmark", TRAY_RESTART)],
             status_dir=restart_dir,
             guard=loopback_guard,
+            startup_target="app",
         )
     )
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -199,9 +200,11 @@ class WebServer:
                 exc,
             )
             return False
+        # lifespan="on": the restart router's startup update check runs from a startup handler,
+        # which only fires when the server runs the app's lifespan.
         # log_config=None: the tray's own logging (a file under pythonw) keeps every record.
         config = uvicorn.Config(
-            self._app, log_config=None, access_log=False, lifespan="off", log_level="warning"
+            self._app, log_config=None, access_log=False, lifespan="on", log_level="warning"
         )
         self._server = uvicorn.Server(config)
         self._thread = threading.Thread(

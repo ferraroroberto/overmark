@@ -41,6 +41,8 @@
 <link rel="stylesheet" href="/static/_vendored/toast/toast.css">
 <link rel="stylesheet" href="/static/_vendored/page-foot/page-foot.css">
 <link rel="stylesheet" href="/static/_vendored/page-foot/restart-sheet.css">
+<link rel="stylesheet" href="/static/_vendored/build-watch/build-watch.css">
+<link rel="stylesheet" href="/static/_vendored/auto-update/auto-update.css">
 <script type="module" src="/static/app.js"></script>
 </head>
 <body>
@@ -282,6 +284,16 @@
         <span class="settings-row-label">Access</span>
         <span class="settings-row-value">This PC only</span>
       </div>
+      <label class="settings-row auto-update-row" id="autoUpdateRow" hidden>
+        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
+        <span class="settings-row-text">
+          <span class="settings-row-label">Update automatically</span>
+          <span class="settings-row-hint" aria-live="polite" data-auto-update-hint>Pulls when the app starts</span>
+        </span>
+        <button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Update automatically" data-auto-update-toggle data-track="settings.auto-update">
+          <span class="knob"></span><span class="toggle-label">OFF</span>
+        </button>
+      </label>
     </section>
     <p class="settings-footnote">Changes save and apply as you make them. Tap the build line to check for an update or restart Overmark.</p>
 

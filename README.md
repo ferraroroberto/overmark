@@ -54,7 +54,7 @@ Settings in the tray menu or on the toolbar stops drawing and opens the settings
 
 Every change is saved to `config.json` and applied to the running app at once; nothing needs a restart. A change the app refuses changes nothing and says why: a hotkey that clashes with another hotkey or an in-draw key, a hotkey another program already holds, an invalid keep-awake interval or file-name pattern, or the microphone on with no device. The folder row's Browse opens a folder picker on this PC.
 
-The footer shows the running build. Tapping it opens the fleet restart sheet: check for an update, pull it when the checkout is only behind, and restart Overmark through `tray.bat --restart`.
+The footer shows the running build. Tapping it opens the fleet restart sheet: check for an update, pull it when the checkout is only behind, and restart Overmark through `tray.bat --restart`. Overmark checks for an update once each time it starts and offers **Pull and restart** when it is behind; the **Update automatically** switch in Settings (off by default) pulls at start and then offers **Restart**.
 
 The page is served by the tray itself (FastAPI on port 8467, bound to 127.0.0.1). It answers only requests from this PC that name a loopback host, refuses writes from another site's page, and has no sign-in.
 

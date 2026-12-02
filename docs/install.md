@@ -47,6 +47,8 @@ git pull --ff-only
 
 Without the restart helper, quit Overmark from its tray menu and run `.\tray.bat` instead of the last line.
 
+Overmark also checks its checkout once each time it starts. When the checkout is behind, the Settings page shows "Update available" with **Pull and restart**; one tap pulls, restarts through `tray.bat --restart` and confirms the new build. Settings has an **Update automatically** switch, off by default, that pulls at start and then offers **Restart**; Overmark never restarts without that tap. A checkout with changes, ahead of the remote or on another branch is never pulled.
+
 Overmark rewrites no tracked file while it runs (`config.json` and its temporary and backup files are gitignored; the log and recordings are written outside the folder by default), so the pull fast-forwards on a checkout you have not edited.
 
 `setup.bat` on a configured PC is safe, and it is how a changed `requirements.txt` is installed and a new setting reaches `config.json`:
