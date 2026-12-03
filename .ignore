@@ -31,7 +31,9 @@
 /src/installer_migrate.py
 /src/overmark/_vendored/icons
 /src/overmark/_vendored/single_instance.py
+/src/overmark/static/_vendored/auto-update
 /src/overmark/static/_vendored/base
+/src/overmark/static/_vendored/build-watch
 /src/overmark/static/_vendored/button
 /src/overmark/static/_vendored/card
 /src/overmark/static/_vendored/icon-button
@@ -48,5 +50,6 @@
 /src/request_timing.py
 /src/restart_check.py
 /src/self_restart.py
+/tests/e2e/_surface.py
 /tests/host/_synthetic_host.py
 # END vendored-copies
