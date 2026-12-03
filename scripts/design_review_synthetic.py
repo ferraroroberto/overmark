@@ -1,0 +1,106 @@
+"""A throwaway settings server for the design review's fleet inventory sweep.
+
+``design_review measure --e2e`` and ``--synthetic`` run the command declared under
+``[design.review.synthetic]`` in ``.fleet.toml``: it prints ``URL=<base>`` once the page answers and
+exits when its stdin closes. This instance serves the real settings page and API over invented,
+in-memory state: no ``config.json`` is read or written, no tray or Qt runs, the update check reads
+an empty folder and a restart request launches nothing. It binds a free loopback port, never 8467,
+so the live tray is neither probed nor disturbed.
+"""
+
+from __future__ import annotations
+
+import copy
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "src")]
+
+from overmark.buildprobe import VERSION_PATH  # noqa: E402
+from overmark.config import Settings  # noqa: E402
+from overmark.web.server import WebServer, create_app  # noqa: E402
+
+BUILD = "synthetic"
+READY_TIMEOUT_S = 15
+
+
+class SyntheticBackend:
+    """The settings page's backend over a copy of the default settings and invented devices."""
+
+    def __init__(self) -> None:
+        self.current = Settings()
+
+    def settings(self) -> Settings:
+        return copy.deepcopy(self.current)
+
+    def apply(self, settings: Settings) -> str | None:
+        self.current = settings
+        return None
+
+    def microphones(self, ffmpeg_path: str) -> list[str]:
+        return ["Desk Mic"]
+
+    def system_audio(self) -> list[str]:
+        return ["Desk Speakers"]
+
+    def screens(self) -> list[str]:
+        return ["Screen 1: 1920×1080 at 0, 0"]
+
+    def pick_folder(self, start: str) -> str | None:
+        return None
+
+
+def _no_restart(_spec_path: Path, _root: Path) -> None:
+    """A restart on this instance would stop the live tray's build, so it launches nothing."""
+
+
+def _answers(base: str) -> bool:
+    """Whether the server answers within the timeout: its socket is bound before it listens."""
+    deadline = time.monotonic() + READY_TIMEOUT_S
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(base + VERSION_PATH, timeout=1):  # noqa: S310 (loopback)
+                return True
+        except OSError:
+            time.sleep(0.05)
+    return False
+
+
+def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    # Not a git checkout, so the update check reads it as unknown instead of fetching.
+    with (
+        tempfile.TemporaryDirectory(prefix="overmark-synthetic-restart-") as restart_dir,
+        tempfile.TemporaryDirectory(prefix="overmark-synthetic-checkout-") as checkout,
+    ):
+        app = create_app(
+            SyntheticBackend(),
+            git_sha=BUILD,
+            built_at="2026-01-01T09:00:00+00:00",
+            pid=0,
+            restart_dir=Path(restart_dir),
+            restart_root=Path(checkout),
+            restart_spawn=_no_restart,
+        )
+        server = WebServer(app, port=0)
+        if not server.start():
+            return 1
+        try:
+            base = server.url.rstrip("/")
+            if not _answers(base):
+                print(f"the server did not answer on {base}", file=sys.stderr)
+                return 1
+            print(f"URL={base}", flush=True)
+            sys.stdin.read()  # blocks until the sweep closes stdin
+        finally:
+            server.stop()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

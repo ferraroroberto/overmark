@@ -6,7 +6,7 @@ Overmark's own Qt chrome (toolbar pill and handle, cheat-sheet, recording chip, 
 
 ## Why the fleet design checks don't run here
 
-- The settings page (`src/overmark/static/`) is a web page and does go through the design-sync lint: its tokens are CSS custom properties in `app.css`, its components are vendored, and `.fleet.toml` `[[design.accepted]]` records the two findings that do not apply (no nav on a one-page app, no e2e suite). The rest of this file is about the Qt chrome.
+- The settings page (`src/overmark/static/`) is a web page and does go through the design-sync lint: its tokens are CSS custom properties in `app.css`, its components are vendored, and `.fleet.toml` `[[design.accepted]]` records the two findings that do not apply (no nav on a one-page app, no rendered-geometry leg in the e2e suite). The rest of this file is about the Qt chrome.
 - For the Qt chrome, the design-sync lint finds no CSS, so it says nothing about drift. In its place, the values in `theme.LIGHT` and `theme.DARK` were compared one by one with the hex tokens in both spec files, and they match.
 - The design review drives a running web app in a browser. A Qt window can't be loaded that way. Surfaces were checked by eye from local renders of each one in light and dark.
 

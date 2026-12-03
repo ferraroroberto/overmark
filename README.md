@@ -121,10 +121,11 @@ powershell -File scripts/run.ps1 -Console   # run in the console with the log, f
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m playwright install chromium
 powershell -File scripts/verify-before-ship.ps1
 ```
 
-The gate prints `GATE-RESULT: PASS` or `GATE-RESULT: FAIL (<stage>)`. After byte-compile and ruff it runs `scripts/run_ratchets.py`: twelve baseline-and-ratchet checks (static, comment, docs, structure, instruction, doc refs, dead code, conventions, runtime write, request budget, install standard, personal data, the last of which needs a machine-local term list at `~/.config/personal-data/terms.toml` and fails as not confirmed without one), then the tests and the runtime write probe. Each ratchet records today's debt in a committed `.ratchets/<name>.json` and fails only on new debt; the scripts are copied unedited from project-scaffolding (`.fleet.toml` `[vendored]`). Tests read the machine's identity only through the `synthetic_host` fixture.
+The gate prints `GATE-RESULT: PASS` or `GATE-RESULT: FAIL (<stage>)`. After byte-compile and ruff it runs `scripts/run_ratchets.py`: twelve baseline-and-ratchet checks (static, comment, docs, structure, instruction, doc refs, dead code, conventions, runtime write, request budget, install standard, personal data, the last of which needs a machine-local term list at `~/.config/personal-data/terms.toml` and fails as not confirmed without one), then the tests and the runtime write probe. The tests include a short browser suite (`tests/e2e/`) over the settings page, on a throwaway server with invented data. Each ratchet records today's debt in a committed `.ratchets/<name>.json` and fails only on new debt; the scripts are copied unedited from project-scaffolding (`.fleet.toml` `[vendored]`). Tests read the machine's identity only through the `synthetic_host` fixture.
 
 ## Notes
 
