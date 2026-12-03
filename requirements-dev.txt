@@ -3,6 +3,8 @@ pytest>=8.0
 ruff>=0.15
 # FastAPI's TestClient, for the settings server's route tests.
 httpx>=0.27
+# tests/e2e: the settings page in a real browser. Once per PC: `python -m playwright install chromium`.
+pytest-playwright>=0.7
 # scripts/gen_icons.py only: project-scaffolding's brand_gen renders the page icons.
 resvg-py>=0.5
 Pillow>=10

@@ -17,6 +17,7 @@ import logging
 import socket
 import sys
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
 from urllib.parse import urlsplit
@@ -82,8 +83,21 @@ def _error(status: int, message: str) -> JSONResponse:
     return JSONResponse({"error": message}, status_code=status)
 
 
-def create_app(backend: Backend, *, git_sha: str, built_at: str, pid: int, restart_dir: Path):
-    """The FastAPI app; ``restart_dir`` holds the restart run's record (runtime data)."""
+def create_app(
+    backend: Backend,
+    *,
+    git_sha: str,
+    built_at: str,
+    pid: int,
+    restart_dir: Path,
+    restart_root: Path | None = None,
+    restart_spawn: Callable[[Path, Path], None] | None = None,
+):
+    """The FastAPI app; ``restart_dir`` holds the restart run's record (runtime data).
+
+    ``restart_root`` and ``restart_spawn`` stand in for the checkout the update check reads and
+    the restart launcher; only a throwaway instance sets them, so it never touches the real ones.
+    """
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     sprite = SPRITE.read_text(encoding="utf-8")
     version = version_payload(git_sha, pid, built_at)
@@ -148,6 +162,8 @@ def create_app(backend: Backend, *, git_sha: str, built_at: str, pid: int, resta
             status_dir=restart_dir,
             guard=loopback_guard,
             startup_target="app",
+            **({"root": restart_root} if restart_root else {}),
+            **({"spawn": restart_spawn} if restart_spawn else {}),
         )
     )
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

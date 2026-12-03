@@ -9,8 +9,8 @@
 | `src/ports_scan.py` | project-scaffolding's listener scan (a byte-for-byte copy), which the installer reads: who listens on a TCP port; a failed or partial scan is unknown, never free |
 | `src/self_restart.py`, `src/request_timing.py` | project-scaffolding's restart-and-update server half behind the settings page footer (the restart sheet, the startup update check and the Update automatically setting), and its request-timing middleware (byte-for-byte copies, pinned in `.fleet.toml` `[vendored]`) |
 | `src/overmark/static/` | the settings page: `index.html`, `app.js`, `app.css` (the design tokens), the generated icons and manifest, and `_vendored/` (project-scaffolding's web components, CSS and JS only, byte-for-byte) |
-| `tests/` | pytest suite; invented fixtures only |
-| `scripts/` | the verification gate and helper scripts, including `install_check.py`, the installer's checklist probes, and `gen_icons.py`, which renders the page icons through project-scaffolding's `brand_gen` |
+| `tests/` | pytest suite; invented fixtures only. `tests/e2e/` is the browser suite over the settings page (Playwright, on `scripts/design_review_synthetic.py`); its `_surface.py` is project-scaffolding's design-surface capture hook, a byte-for-byte copy |
+| `scripts/` | the verification gate and helper scripts, including `install_check.py`, the installer's checklist probes, `gen_icons.py` (it renders the page icons through project-scaffolding's `brand_gen`) and `design_review_synthetic.py`, the throwaway settings server (invented in-memory state, free loopback port, ends when stdin closes) that `.fleet.toml` `[design.review.synthetic]` declares for the design review's fleet inventory sweep |
 | `docs/` | durable reference (this file, design records) |
 | `config.sample.json` | committed settings template; the live `config.json` is git-ignored |
 
