@@ -4,6 +4,8 @@ Overmark installs, updates and migrates the way any app in the toolbox does: clo
 
 ## Install
 
+For a first install guided step by step, with a check after each step, follow [start-here.md](start-here.md). In short:
+
 You need Windows 10 or 11, `git`, and Python 3.12 or newer (the `py` launcher, or `python` on `PATH`). Only for recording: [ffmpeg](https://ffmpeg.org/download.html) on `PATH`, or its location in `recording.ffmpeg_path`. Only for `tray.bat --restart`: the shared tray helper that `fleet-config`'s `install.ps1` puts in your user profile; starting and quitting work without it.
 
 ```powershell
