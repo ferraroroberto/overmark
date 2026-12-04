@@ -6,6 +6,8 @@ Screen annotation for live facilitation: draw on any screen (pen, highlighter, a
 
 **Status:** MVP. Python with PySide6, chosen by the step-0 probe ([docs/probe-results.md](docs/probe-results.md)); the on-screen latency, OBS Display Capture and pen checks listed there are still owed on real hardware. Later steps are issues in this repo's tracker.
 
+**New here:** [docs/start-here.md](docs/start-here.md) installs and runs it step by step; [docs/quick-reference.md](docs/quick-reference.md) is one page on how it works (processes, port, state, restarts).
+
 ## What it does
 
 - A tray app with one global hotkey (`Ctrl+Alt+D` by default, rebindable in Settings) that toggles between drawing and click-through. Ink stays visible while you click through to the application underneath.
@@ -52,7 +54,7 @@ Keys reach the app only while drawing, so they never collide with the applicatio
 
 Settings in the tray menu or on the toolbar stops drawing and opens the settings page in the default browser. It is one page of grouped sections: Drawing (cover all screens, fading), Presets, Hotkeys (the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Preset hotkeys (one optional hotkey per preset, with Clear), Recording, Recording file, Recording audio, Keep-awake, Display (text size) and About. A sun or moon button in the header switches the page between light and dark.
 
-Every change is saved to `config.json` and applied to the running app at once; nothing needs a restart. A change the app refuses changes nothing and says why: a hotkey that clashes with another hotkey or an in-draw key, a hotkey another program already holds, an invalid keep-awake interval or file-name pattern, or the microphone on with no device. The folder row's Browse opens a folder picker on this PC.
+Every change is applied at once and nothing needs a restart; app settings are saved to `config.json` (where the rest is kept: [docs/quick-reference.md](docs/quick-reference.md#where-state-lives)). A change the app refuses changes nothing and says why: a hotkey that clashes with another hotkey or an in-draw key, a hotkey another program already holds, an invalid keep-awake interval or file-name pattern, or the microphone on with no device. The folder row's Browse opens a folder picker on this PC.
 
 The footer shows the running build. Tapping it opens the fleet restart sheet: check for an update, pull it when the checkout is only behind, and restart Overmark through `tray.bat --restart`. Overmark checks for an update once each time it starts and offers **Pull and restart** when it is behind; the **Update automatically** switch in Settings (off by default) pulls at start and then offers **Restart**.
 
@@ -103,7 +105,7 @@ H.264 uses the first hardware encoder that passes a one-frame test (NVIDIA, Inte
 
 ## Install
 
-Clone and run `setup.bat`. `setup.bat -Replace <install>`, run from a fresh clone beside it, reinstalls any older copy at the same path, and `setup.bat -MigrateFrom <old folder>` moves an older copy into a fresh one. Fresh PC, update, migration and uninstall: [docs/install.md](docs/install.md).
+Follow [docs/start-here.md](docs/start-here.md) from a fresh clone to a running app; update, migration and uninstall are in [docs/install.md](docs/install.md).
 
 ## Run
 
