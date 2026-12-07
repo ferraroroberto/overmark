@@ -24,14 +24,16 @@ from urllib.parse import urlsplit
 
 import uvicorn
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from src.request_timing import RequestTimingMiddleware
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
+from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from overmark.buildprobe import HOST, VERSION_PATH, VERSION_PORT, version_payload
 from overmark.config import Settings, settings_to_dict
 from overmark.glyphs import SPRITE
+from overmark.web.fingerprint import StaticFingerprint, matches
 from overmark.web.settings_api import CHOICES, SettingsError, checked_update
 
 log = logging.getLogger(__name__)
@@ -42,6 +44,9 @@ LOOPBACK_CLIENTS = frozenset({"127.0.0.1", "::1"})
 LOOPBACK_NAMES = frozenset({"127.0.0.1", "localhost", "::1"})
 READ_METHODS = frozenset({"GET", "HEAD"})
 STOP_TIMEOUT_S = 5.0
+GZIP_MIN_BYTES = 1000  # below this the gzip header and CPU outweigh the bytes saved
+# The browser keeps the page but asks each time; a matching ETag gets a body-less 304.
+PAGE_CACHE = "no-cache, must-revalidate"
 
 
 class Backend(Protocol):
@@ -101,6 +106,14 @@ def create_app(
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     sprite = SPRITE.read_text(encoding="utf-8")
     version = version_payload(git_sha, pid, built_at)
+    fingerprint = StaticFingerprint(STATIC_DIR)
+    # Added first so it sits inside every other middleware and sees whole responses; PNGs are
+    # already compressed.
+    app.add_middleware(
+        GZipMiddleware,
+        minimum_size=GZIP_MIN_BYTES,
+        exclude_content_types=(*DEFAULT_EXCLUDED_CONTENT_TYPES, "image/png"),
+    )
     # Logs a slow request with where its time went (a stuck Qt thread, a slow ffmpeg listing).
     app.add_middleware(RequestTimingMiddleware)
 
@@ -119,10 +132,14 @@ def create_app(
         return _error(503, f"Overmark did not answer: {exc}")
 
     @app.get("/", response_class=HTMLResponse)
-    def index() -> HTMLResponse:
+    def index(request: Request) -> Response:
         page = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
         page = page.replace(SPRITE_MARK, sprite)
-        return HTMLResponse(page, headers={"Cache-Control": "no-store"})
+        etag = fingerprint.etag(git_sha, page)
+        headers = {"Cache-Control": PAGE_CACHE, "ETag": etag}
+        if matches(request.headers.get("if-none-match"), etag):
+            return Response(status_code=304, headers=headers)
+        return HTMLResponse(page, headers=headers)
 
     @app.get(VERSION_PATH)
     def version_route() -> dict[str, object]:

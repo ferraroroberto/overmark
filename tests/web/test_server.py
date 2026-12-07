@@ -77,7 +77,39 @@ def test_the_page_carries_the_inline_icon_sprite(client: TestClient) -> None:
     assert response.status_code == 200
     assert server.SPRITE_MARK not in response.text
     assert 'id="i-settings"' in response.text
-    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["cache-control"] == server.PAGE_CACHE
+
+
+def test_the_page_comes_back_compressed(client: TestClient) -> None:
+    response = client.get("/", headers={"Accept-Encoding": "gzip"})
+    assert response.headers["content-encoding"] == "gzip"
+    assert 'id="i-settings"' in response.text
+
+
+def test_a_small_answer_and_an_icon_stay_uncompressed(client: TestClient) -> None:
+    small = client.get(VERSION_PATH, headers={"Accept-Encoding": "gzip"})
+    icon = client.get("/static/icon-512.png", headers={"Accept-Encoding": "gzip"})
+    assert "content-encoding" not in small.headers
+    assert icon.status_code == 200
+    assert "content-encoding" not in icon.headers
+
+
+def test_a_reopened_page_answers_304_until_the_build_changes(
+    fake: FakeApp, tmp_path: Path, client: TestClient
+) -> None:
+    etag = client.get("/").headers["etag"]
+    assert etag.startswith('W/"')
+    for header in (etag, etag.removeprefix("W/"), f'"other", {etag}', "*"):
+        repeat = client.get("/", headers={"If-None-Match": header})
+        assert repeat.status_code == 304
+        assert repeat.content == b""
+        assert repeat.headers["cache-control"] == server.PAGE_CACHE
+    assert client.get("/", headers={"If-None-Match": 'W/"other"'}).status_code == 200
+    next_build = create_app(
+        fake, git_sha="def5678", built_at="2026-01-02T09:00:00+00:00", pid=43, restart_dir=tmp_path
+    )
+    after = TestClient(next_build, base_url=BASE, client=LOOPBACK)
+    assert after.get("/", headers={"If-None-Match": etag}).status_code == 200
     assert client.get("/static/app.js").status_code == 200
 
 
