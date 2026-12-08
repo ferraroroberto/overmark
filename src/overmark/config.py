@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from src.remote_bind import remote_access_enabled
+
 from overmark.keepawake import (
     KeepAwake,
     parse_distance,
@@ -104,6 +106,9 @@ class Settings:
     recording: RecordingOptions = field(default_factory=RecordingOptions)
     # Screen-layout key to the toolbar's top-centre point, written when it is dragged.
     toolbar_positions: dict[str, tuple[int, int]] = field(default_factory=dict)
+    # Whether the settings page opens from other devices once an app password is set; read when
+    # the tray starts, so a change takes effect on the next start.
+    remote_access: bool = True
 
 
 def _is_hex_color(value: Any) -> bool:
@@ -284,6 +289,7 @@ def settings_from_dict(raw: dict[str, Any]) -> Settings:
         keep_awake=_keep_awake_from(raw.get("keep_awake")),
         recording=options_from_dict(raw.get("recording")),
         toolbar_positions=_toolbar_positions_from(raw.get("toolbar")),
+        remote_access=remote_access_enabled(raw),
     )
 
 
@@ -329,6 +335,7 @@ def settings_to_dict(settings: Settings) -> dict[str, Any]:
         },
         "recording": options_to_dict(settings.recording),
         "toolbar": {"positions": {k: list(v) for k, v in settings.toolbar_positions.items()}},
+        "remote_access": settings.remote_access,
     }
 
 

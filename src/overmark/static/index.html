@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="/static/_vendored/segmented/segmented.css">
 <link rel="stylesheet" href="/static/_vendored/text-size/text-size.css">
 <link rel="stylesheet" href="/static/_vendored/modal/modal.css">
+<link rel="stylesheet" href="/static/_vendored/sign-in/sign-in.css">
 <link rel="stylesheet" href="/static/_vendored/settings-group/settings-group.css">
 <link rel="stylesheet" href="/static/_vendored/toast/toast.css">
 <link rel="stylesheet" href="/static/_vendored/page-foot/page-foot.css">
@@ -281,8 +282,10 @@
       </div>
       <div class="settings-row">
         <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-shield-check"></use></svg>
-        <span class="settings-row-label">Access</span>
-        <span class="settings-row-value">This PC only</span>
+        <span class="settings-row-text">
+          <span class="settings-row-label">Access</span>
+          <span class="settings-row-hint" id="accessHint" aria-live="polite">This PC only</span>
+        </span>
       </div>
       <label class="settings-row auto-update-row" id="autoUpdateRow" hidden>
         <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>

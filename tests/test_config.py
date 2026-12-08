@@ -98,3 +98,12 @@ def test_toolbar_positions_round_trip_and_drop_bad_entries(tmp_path: Path) -> No
     assert config.load(target, tmp_path / "no-sample.json") == s
     bad = {"a": [1], "b": [1, "2"], "c": None, "d": [3, 4]}
     assert settings_from_dict({"toolbar": {"positions": bad}}).toolbar_positions == {"d": (3, 4)}
+
+
+def test_remote_access_is_on_unless_the_config_turns_it_off(tmp_path: Path) -> None:
+    assert Settings().remote_access is True
+    assert settings_from_dict({}).remote_access is True
+    assert settings_from_dict({"remote_access": False}).remote_access is False
+    target = tmp_path / "config.json"
+    config.save(Settings(remote_access=False), target)
+    assert config.load(target, ROOT / "config.sample.json").remote_access is False

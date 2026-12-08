@@ -1,6 +1,6 @@
 # Quick reference: how Overmark works
 
-Overmark lets a facilitator draw on any screen while an audience watches a share or a recording of it. It is a Windows tray app with a loopback-only settings page. Installing it: [start-here.md](start-here.md).
+Overmark lets a facilitator draw on any screen while an audience watches a share or a recording of it. It is a Windows tray app with a settings page that opens on this PC, and from a phone once an app password is set. Installing it: [start-here.md](start-here.md).
 
 ## Processes
 
@@ -14,7 +14,7 @@ Overmark lets a facilitator draw on any screen while an audience watches a share
 
 | Port | Serves | Notes |
 |---|---|---|
-| 8467 | HTTP: the settings page, its API, `/api/version` and `/api/restart` | bound to `127.0.0.1`, this PC only, no sign-in; fixed in the code |
+| 8467 | the settings page, its API, `/api/version` and `/api/restart` | the port is fixed in the code. `127.0.0.1` over HTTP until an app password is set; then every interface over HTTPS, where every device but this PC signs in (README, Remote access) |
 
 ## The overlay and screen capture
 

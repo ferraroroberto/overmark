@@ -15,11 +15,13 @@ from pathlib import Path
 from PySide6.QtCore import QAbstractNativeEventFilter, QPointF, QRectF, QStandardPaths, QTimer
 from PySide6.QtGui import QAction, QColor, QGuiApplication, QIcon, QPainter, QPen, QPixmap, QScreen
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+from src import password
+from src.remote_bind import hint, resolve_bind
 
 from overmark import config as config_mod
 from overmark import icons, theme, win32
 from overmark._vendored.single_instance import SingleInstance
-from overmark.buildprobe import read_git_sha, started_at
+from overmark.buildprobe import VERSION_PORT, read_git_sha, started_at
 from overmark.config import PRESET_COUNT, Settings
 from overmark.controller import Controller
 from overmark.keepawake import POLL_MS, KeepAwakeEngine
@@ -449,7 +451,17 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def start_settings_server(app: OvermarkApp) -> WebServer:
-    """Serve the settings page, ``/api/version`` and the restart on loopback port 8467."""
+    """Serve the settings page, ``/api/version`` and the restart on port 8467.
+
+    Loopback HTTP, or HTTPS on every interface once an app password is set and remote access
+    is on (``src/remote_bind.py`` decides).
+    """
+    bind = resolve_bind(
+        VERSION_PORT,
+        remote_access=app.controller.settings.remote_access,
+        password_set=password.is_configured(),
+    )
+    log.info("ℹ️ remote access: %s (%s)", bind.state, hint(bind.state))
     bridge = QtBridge()  # created here, on the Qt thread, which runs its calls
     backend = QtBackend(bridge, lambda: app.controller.settings, app.apply_settings)
     web_app = create_app(
@@ -458,8 +470,9 @@ def start_settings_server(app: OvermarkApp) -> WebServer:
         built_at=started_at(),
         pid=os.getpid(),
         restart_dir=data_dir() / "restart",
+        bind=bind,
     )
-    server = WebServer(web_app)
+    server = WebServer(web_app, bind=bind)
     if server.start():
         app.settings_url = server.url
     return server
