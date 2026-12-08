@@ -24,6 +24,7 @@
 /scripts/structure_band.py
 /scripts/structure_layout.py
 /scripts/structure_ratchet.py
+/scripts/tray_lifecycle.ps1
 /setup.bat
 /src/build_info.py
 /src/installer.py
