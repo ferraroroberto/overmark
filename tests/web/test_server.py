@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from src import password
+from src.remote_bind import STATE_NO_PASSWORD, STATE_SELF_SIGNED, Bind, hint, resolve_bind
 
 from overmark.buildprobe import VERSION_PATH
 from overmark.config import Settings, settings_to_dict
@@ -294,3 +296,167 @@ def test_server_serves_on_loopback_and_a_taken_port_is_reported(fake: FakeApp, t
         assert WebServer(app, port=first.port).start() is False
     finally:
         first.stop()
+
+
+# ----- remote access: another device signs in, this PC stays free --------------------------
+
+REMOTE = ("192.0.2.10", 50000)
+SECRET = "correct horse"
+REMOTE_BIND = Bind("0.0.0.0", 8467, STATE_SELF_SIGNED, Path("cert.pem"), Path("key.pem"))
+REMOTE_BASE = "https://192.0.2.1:8467"
+
+
+@pytest.fixture
+def password_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    path = tmp_path / "app_password.json"
+    monkeypatch.setenv("APP_PASSWORD_FILE", str(path))
+    return path
+
+
+def _remote_app(fake: FakeApp, tmp_path: Path, bind: Bind = REMOTE_BIND):
+    return create_app(
+        fake, git_sha="abc1234", built_at="x", pid=1, restart_dir=tmp_path, bind=bind
+    )
+
+
+@pytest.fixture
+def remote(fake: FakeApp, tmp_path: Path, password_file: Path) -> TestClient:
+    password.set_password(SECRET, password_file)
+    return TestClient(_remote_app(fake, tmp_path), base_url=REMOTE_BASE, client=REMOTE)
+
+
+def _sign_in(client: TestClient) -> None:
+    answer = client.post("/api/login", json={"password": SECRET}, headers={"Origin": REMOTE_BASE})
+    assert answer.status_code == 200
+
+
+def test_another_device_gets_the_page_but_no_settings_until_it_signs_in(
+    remote: TestClient,
+) -> None:
+    assert remote.get("/").status_code == 200
+    assert remote.get("/static/app.js").status_code == 200
+    for path in ("/api/settings", "/api/devices", VERSION_PATH, "/api/access", "/api/restart"):
+        assert remote.get(path).status_code == 401, path
+    assert remote.put("/api/settings", json=settings_to_dict(Settings())).status_code == 401
+
+
+def test_a_signed_in_device_reads_and_saves_the_settings(remote: TestClient, fake: FakeApp) -> None:
+    _sign_in(remote)
+    assert remote.get("/api/settings").status_code == 200
+    raw = settings_to_dict(Settings())
+    raw["fade"]["delay_seconds"] = 5.0
+    saved = remote.put("/api/settings", json=raw, headers={"Origin": REMOTE_BASE})
+    assert saved.status_code == 200
+    assert fake.applied[-1].fade.delay_seconds == 5.0
+
+
+def test_the_session_cookie_is_http_only_secure_and_same_site(remote: TestClient) -> None:
+    answer = remote.post("/api/login", json={"password": SECRET}, headers={"Origin": REMOTE_BASE})
+    cookie = answer.headers["set-cookie"].lower()
+    assert cookie.startswith("overmark_session=")
+    assert "httponly" in cookie
+    assert "secure" in cookie
+    assert "samesite=strict" in cookie
+
+
+def test_a_wrong_password_signs_nobody_in(remote: TestClient) -> None:
+    refused = remote.post("/api/login", json={"password": "nope"}, headers={"Origin": REMOTE_BASE})
+    assert refused.status_code == 401
+    assert "set-cookie" not in refused.headers
+    assert remote.get("/api/settings").status_code == 401
+
+
+def test_a_forged_session_cookie_is_refused(remote: TestClient) -> None:
+    remote.cookies.set("overmark_session", "made-up", domain="192.0.2.1")
+    assert remote.get("/api/settings").status_code == 401
+
+
+def test_repeated_wrong_passwords_lock_the_device_out_even_for_the_right_one(
+    remote: TestClient,
+) -> None:
+    for _ in range(6):
+        remote.post("/api/login", json={"password": "nope"}, headers={"Origin": REMOTE_BASE})
+    locked = remote.post(
+        "/api/login", json={"password": SECRET}, headers={"Origin": REMOTE_BASE}
+    )
+    assert locked.status_code == 429
+    assert int(locked.headers["retry-after"]) > 0
+
+
+def test_this_pc_stays_free_on_a_remote_bind(
+    fake: FakeApp, tmp_path: Path, password_file: Path
+) -> None:
+    password.set_password(SECRET, password_file)
+    this_pc = TestClient(_remote_app(fake, tmp_path), base_url=BASE, client=LOOPBACK)
+    assert this_pc.get("/api/settings").status_code == 200
+    assert this_pc.get("/api/access").json()["state"] == STATE_SELF_SIGNED
+
+
+def test_a_proxy_on_this_pc_forwarding_another_device_signs_in_like_any_device(
+    fake: FakeApp, tmp_path: Path, password_file: Path
+) -> None:
+    password.set_password(SECRET, password_file)
+    proxied = TestClient(_remote_app(fake, tmp_path), base_url=REMOTE_BASE, client=LOOPBACK)
+    assert proxied.get("/api/settings").status_code == 401
+
+
+def test_the_folder_dialog_and_the_restart_stay_this_pcs_alone(remote: TestClient) -> None:
+    _sign_in(remote)
+    picked = remote.post("/api/pick-folder", json={}, headers={"Origin": REMOTE_BASE})
+    assert picked.status_code == 403
+    assert remote.get("/api/restart").status_code == 403
+
+
+def test_without_a_password_sign_in_is_not_set_up(
+    fake: FakeApp, tmp_path: Path, password_file: Path
+) -> None:
+    app = _remote_app(fake, tmp_path)
+    device = TestClient(app, base_url=REMOTE_BASE, client=REMOTE)
+    answer = device.post("/api/login", json={"password": "x"}, headers={"Origin": REMOTE_BASE})
+    assert answer.status_code == 503
+
+
+def test_a_loopback_only_bind_still_refuses_every_other_device(
+    fake: FakeApp, tmp_path: Path
+) -> None:
+    app = _remote_app(fake, tmp_path, Bind("127.0.0.1", 8467, STATE_NO_PASSWORD))
+    device = TestClient(app, base_url=BASE, client=REMOTE)
+    assert device.get("/api/settings").status_code == 403
+    assert device.get("/").status_code == 403
+
+
+def test_the_access_line_says_what_the_bind_means(client: TestClient) -> None:
+    answer = client.get("/api/access").json()
+    assert answer == {"state": "off", "remote": False, "hint": hint("off")}
+
+
+def test_a_remote_bind_serves_https_on_every_interface_and_this_pc_reads_it_free(
+    fake: FakeApp, tmp_path: Path, password_file: Path
+) -> None:
+    import ssl
+
+    password.set_password(SECRET, password_file)
+    bind = resolve_bind(
+        0, remote_access=True, password_set=True, cert_dir=tmp_path / "certs", names=["127.0.0.1"]
+    )
+    assert (bind.state, bind.host, bind.scheme) == (STATE_SELF_SIGNED, "0.0.0.0", "https")
+    web = WebServer(_remote_app(fake, tmp_path, bind), bind=bind)
+    assert web.start()
+    try:
+        assert web.url.startswith("https://127.0.0.1:")
+        context = ssl.create_default_context()
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+        url = f"https://127.0.0.1:{web.port}{VERSION_PATH}"
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                with urllib.request.urlopen(url, timeout=1, context=context) as response:
+                    assert json.loads(response.read())["git_sha"] == "abc1234"
+                break
+            except OSError:
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(0.05)
+    finally:
+        web.stop()

@@ -165,5 +165,6 @@
   },
   "toolbar": {
     "positions": {}
-  }
+  },
+  "remote_access": true
 }

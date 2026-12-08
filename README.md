@@ -20,7 +20,7 @@ Screen annotation for live facilitation: draw on any screen (pen, highlighter, a
 - Compression-safe defaults: widths in capture pixels (pen 6, highlighter 28, text 32, laser dot 18 with a 6 px halo), a dark outline on every stroke (a light one on dark ink), and a brightness-first palette with no pure red or blue.
 - Keep-awake, off by default, for presentations and long sessions: a tray item and the toolbar's sun button toggle it, and the tray icon gets a green badge while it is armed. The default method asks Windows to keep the display on, so the pointer never moves; the alternative nudges the pointer 1 px and back after a whole interval of inactivity, and never while a stroke is drawn, a label typed or the laser held.
 - Screen recording through ffmpeg (see [Recording](#recording)): all screens in one video, or one screen, with the toolbar and the recording chip kept out of the video.
-- Settings is a web page: Settings in the tray menu or on the toolbar opens `http://127.0.0.1:8467/` in the browser (see [Settings](#settings)).
+- Settings is a web page: Settings in the tray menu or on the toolbar opens `http://127.0.0.1:8467/` in the browser (see [Settings](#settings)); once an app password is set it is also open from a phone (see [Remote access](#remote-access)).
 - The toolbar, cheat-sheet, recording chip and tray menu follow the fleet design system in light and dark, switching with the Windows theme, with Lucide icons throughout ([docs/design-tokens.md](docs/design-tokens.md)); the settings page is built from the fleet's vendored web components.
 - Mouse, touch and pen share one input path; pen pressure varies the width and the pen's eraser end (or barrel button) erases whole strokes.
 
@@ -58,7 +58,21 @@ Every change is applied at once and nothing needs a restart; app settings are sa
 
 The footer shows the running build. Tapping it opens the fleet restart sheet: check for an update, pull it when the checkout is only behind, and restart Overmark through `tray.bat --restart`. Overmark checks for an update once each time it starts and offers **Pull and restart** when it is behind; the **Update automatically** switch in Settings (off by default) pulls at start and then offers **Restart**.
 
-The page is served by the tray itself (FastAPI on port 8467, bound to 127.0.0.1). It answers only requests from this PC that name a loopback host, refuses writes from another site's page, and has no sign-in.
+The page is served by the tray itself (FastAPI on port 8467, bound to 127.0.0.1). Until an app password is set it answers only requests from this PC that name a loopback host and refuses writes from another site's page. [Remote access](#remote-access) opens it to other devices behind a sign-in.
+
+### Remote access
+
+Remote access is on by default, and the fleet's vendored `src/remote_bind.py` decides where the page listens:
+
+| State | Listens on | The Access row in About says |
+|---|---|---|
+| remote access off (`remote_access` is `false`) | `127.0.0.1`, HTTP | this PC only |
+| on, no app password yet (the default on a new install) | `127.0.0.1`, HTTP | set a password to open it from a phone |
+| on, a password set | every interface, HTTPS | reachable from the phone, other devices sign in |
+
+Set the password once from the repo root with `.\.venv\Scripts\python.exe -m src.password set` (it asks twice and stores only a hash in `config/app_password.json`, git-ignored), then restart Overmark (`tray.bat --restart`): the app reads the password and the setting at start. Open `https://<this PC's address>:8467/` on the phone. The first start with a password makes a self-signed certificate in `webapp/certificates/` (git-ignored; renewed a month before it expires), so the browser warns once and the visit goes on with Proceed. A certificate pair already in that folder (for example from `tailscale cert`) is used as it is. On this PC the tray and the page then open at `https://127.0.0.1:8467/`, which the browser also warns about once.
+
+Another device signs in with the password before it reads or saves anything (five wrong guesses in a row start a growing wait); this PC never signs in. The folder dialog and the restart sheet act on this PC, so they answer this PC only. Windows may ask once to let Python through the firewall; allow it on private networks. A session lasts until Overmark restarts.
 
 ## Configuration
 
@@ -79,6 +93,7 @@ The page is served by the tray itself (FastAPI on port 8467, bound to 127.0.0.1)
 | `hotkey.record_toggle`, `hotkey.record_pause` | global recording hotkeys (default `ctrl+alt+f9`, `ctrl+alt+f10`) |
 | `hotkey.preset_1` to `hotkey.preset_7` | a global hotkey per preset that picks it and starts drawing; empty (default) for none |
 | `recording` | recording settings; see [Recording](#recording) |
+| `remote_access` | `true` (default): serve the settings page to other devices once an app password is set; `false`: this PC only. Read at start |
 | `toolbar.positions` | where the toolbar was dragged: one `[x, y]` (its top centre) per screen layout, written by the app. Delete an entry to return to the default top centre; a point that is on no screen is ignored |
 
 Invalid values fall back to the default for that key, with a warning in the log. The log is `overmark.log` in the app's local data folder (`%LOCALAPPDATA%\Overmark\Overmark`), one line per drawing session.

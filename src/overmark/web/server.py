@@ -6,9 +6,12 @@ applies each save live; a save the app refuses (a hotkey another program holds) 
 nothing and says why. The same server answers ``/api/version`` for ``tray.bat --restart``
 and the page footer, and ``/api/restart`` for the footer's restart and update sheet.
 
-Reachable from this PC only: the socket binds 127.0.0.1, every request must come from
-loopback and name a loopback ``Host`` (a DNS-rebinding page cannot reach it), and a write
-from another site's page is refused by its ``Origin``. There is no sign-in.
+Where it listens is ``src/remote_bind.py``'s answer. Without a password, or with remote access
+off, the socket binds 127.0.0.1, every request must come from loopback and name a loopback
+``Host`` (a DNS-rebinding page cannot reach it), and a write from another site's page is
+refused by its ``Origin``. With a password set, it serves HTTPS on every interface: this PC
+stays free, and every other caller signs in (``POST /api/login``) before it reads or saves
+anything. The folder dialog and the restart act on this PC, so they stay this PC's alone.
 """
 
 from __future__ import annotations
@@ -26,6 +29,8 @@ import uvicorn
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from src.remote_bind import LOOPBACK, STATE_OFF, Bind
+from src.remote_bind import is_loopback as address_is_loopback
 from src.request_timing import RequestTimingMiddleware
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
@@ -33,20 +38,26 @@ from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddle
 from overmark.buildprobe import HOST, VERSION_PATH, VERSION_PORT, version_payload
 from overmark.config import Settings, settings_to_dict
 from overmark.glyphs import SPRITE
+from overmark.web.access import COOKIE, Sessions
 from overmark.web.fingerprint import StaticFingerprint, matches
 from overmark.web.settings_api import CHOICES, SettingsError, checked_update
+from overmark.web.signin import sign_in_router
 
 log = logging.getLogger(__name__)
 
 STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
 SPRITE_MARK = "<!-- icons-sprite -->"  # where the page takes the inline icon sprite
-LOOPBACK_CLIENTS = frozenset({"127.0.0.1", "::1"})
 LOOPBACK_NAMES = frozenset({"127.0.0.1", "localhost", "::1"})
 READ_METHODS = frozenset({"GET", "HEAD"})
 STOP_TIMEOUT_S = 5.0
 GZIP_MIN_BYTES = 1000  # below this the gzip header and CPU outweigh the bytes saved
 # The browser keeps the page but asks each time; a matching ETag gets a body-less 304.
 PAGE_CACHE = "no-cache, must-revalidate"
+# What a caller that has not signed in may fetch: the page that asks for the password, its code
+# and the login itself. None of it carries settings.
+SIGN_IN_PATHS = frozenset({"/", "/api/login"})
+SIGN_IN_PREFIXES = ("/static/",)
+THIS_PC_ONLY_BIND = Bind(LOOPBACK, VERSION_PORT, STATE_OFF)
 
 
 class Backend(Protocol):
@@ -71,21 +82,47 @@ def _host_name(host_header: str) -> str:
     return (urlsplit("//" + host_header).hostname or "").lower()
 
 
-def is_loopback(request: Request) -> bool:
+def is_this_pc(request: Request) -> bool:
+    """True for a call from this PC itself: a loopback client that names a loopback host.
+
+    A proxy on this PC that forwards another device's call arrives from loopback but names its
+    own host, so it is not this PC and signs in like any other device.
+    """
     client = request.client.host if request.client else ""
-    return client in LOOPBACK_CLIENTS and _host_name(request.headers.get("host", "")) in (
+    return address_is_loopback(client) and _host_name(request.headers.get("host", "")) in (
         LOOPBACK_NAMES
     )
 
 
 def loopback_guard(request: Request) -> None:
-    """The restart routes' guard: the same loopback rule as every other route."""
-    if not is_loopback(request):
+    """The guard of the routes that act on this PC (restart, folder dialog): this PC only."""
+    if not is_this_pc(request):
         raise HTTPException(status_code=403, detail="this PC only")
 
 
 def _error(status: int, message: str) -> JSONResponse:
     return JSONResponse({"error": message}, status_code=status)
+
+
+def _access_guard(bind: Bind, sessions: Sessions):
+    """The middleware every request passes: who may call, and a write must come from the page."""
+
+    async def access_guard(request: Request, call_next):
+        if not is_this_pc(request):
+            if not bind.remote:
+                return _error(403, "Overmark's settings open on this PC only")
+            open_path = request.url.path in SIGN_IN_PATHS or request.url.path.startswith(
+                SIGN_IN_PREFIXES
+            )
+            if not open_path and not sessions.valid(request.cookies.get(COOKIE)):
+                return _error(401, "Sign in to use Overmark's settings")
+        origin = request.headers.get("origin")
+        if request.method not in READ_METHODS and origin is not None:
+            if urlsplit(origin).netloc.lower() != request.headers.get("host", "").lower():
+                return _error(403, "a write must come from this page")
+        return await call_next(request)
+
+    return access_guard
 
 
 def create_app(
@@ -97,8 +134,12 @@ def create_app(
     restart_dir: Path,
     restart_root: Path | None = None,
     restart_spawn: Callable[[Path, Path], None] | None = None,
+    bind: Bind = THIS_PC_ONLY_BIND,
 ):
     """The FastAPI app; ``restart_dir`` holds the restart run's record (runtime data).
+
+    ``bind`` is where the server listens: a remote one lets a signed-in device in, any other
+    answers this PC only.
 
     ``restart_root`` and ``restart_spawn`` stand in for the checkout the update check reads and
     the restart launcher; only a throwaway instance sets them, so it never touches the real ones.
@@ -117,15 +158,9 @@ def create_app(
     # Logs a slow request with where its time went (a stuck Qt thread, a slow ffmpeg listing).
     app.add_middleware(RequestTimingMiddleware)
 
-    @app.middleware("http")
-    async def this_pc_only(request: Request, call_next):
-        if not is_loopback(request):
-            return _error(403, "Overmark's settings open on this PC only")
-        origin = request.headers.get("origin")
-        if request.method not in READ_METHODS and origin is not None:
-            if urlsplit(origin).netloc.lower() != request.headers.get("host", "").lower():
-                return _error(403, "a write must come from this page")
-        return await call_next(request)
+    sessions = Sessions()
+    app.middleware("http")(_access_guard(bind, sessions))
+    app.include_router(sign_in_router(bind, sessions, is_this_pc))
 
     @app.exception_handler(TimeoutError)
     async def app_stuck(_request: Request, exc: TimeoutError) -> JSONResponse:
@@ -169,7 +204,11 @@ def create_app(
         }
 
     @app.post("/api/pick-folder")
-    def pick_folder(body: Any = Body(default=None)) -> dict[str, str | None]:  # noqa: B008
+    def pick_folder(
+        request: Request,
+        body: Any = Body(default=None),  # noqa: B008
+    ) -> dict[str, str | None]:
+        loopback_guard(request)
         start = body.get("start") if isinstance(body, dict) else None
         return {"folder": backend.pick_folder(start if isinstance(start, str) else "")}
 
@@ -187,14 +226,14 @@ def create_app(
     return app
 
 
-def _bind(port: int) -> socket.socket:
+def _bind(host: str, port: int) -> socket.socket:
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     if sys.platform == "win32":
         # Windows lets a second process bind a listening port unless the first holds it
         # exclusively, so a stale tray could keep answering the build check.
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
     try:
-        sock.bind((HOST, port))
+        sock.bind((host, port))
     except OSError:
         sock.close()
         raise
@@ -202,11 +241,17 @@ def _bind(port: int) -> socket.socket:
 
 
 class WebServer:
-    """Serves the app on loopback for the lifetime of the tray, on a daemon thread."""
+    """Serves the app for the lifetime of the tray, on a daemon thread.
 
-    def __init__(self, app: FastAPI, port: int = VERSION_PORT) -> None:
+    Loopback HTTP unless ``bind`` (``src/remote_bind.py``'s answer) says otherwise.
+    """
+
+    def __init__(
+        self, app: FastAPI, port: int = VERSION_PORT, bind: Bind | None = None
+    ) -> None:
         self._app = app
-        self._port = port
+        self._bind = bind or Bind(HOST, port, STATE_OFF)
+        self._port = self._bind.port
         self._socket: socket.socket | None = None
         self._server: uvicorn.Server | None = None
         self._thread: threading.Thread | None = None
@@ -218,17 +263,17 @@ class WebServer:
 
     @property
     def url(self) -> str:
-        return f"http://{HOST}:{self.port}/"
+        return f"{self._bind.scheme}://{HOST}:{self.port}/"
 
     def start(self) -> bool:
         """Bind and serve; False (logged) when the port is taken, the tray carries on."""
         try:
-            self._socket = _bind(self._port)
+            self._socket = _bind(self._bind.host, self._port)
         except OSError as exc:
             log.warning(
                 "⚠️ settings server not serving on %s:%s (%s); Settings and tray.bat --restart "
                 "need it free",
-                HOST,
+                self._bind.host,
                 self._port,
                 exc,
             )
@@ -236,8 +281,15 @@ class WebServer:
         # lifespan="on": the restart router's startup update check runs from a startup handler,
         # which only fires when the server runs the app's lifespan.
         # log_config=None: the tray's own logging (a file under pythonw) keeps every record.
+        # ssl_*: the HTTPS pair a remote bind carries; None serves plain HTTP on loopback.
         config = uvicorn.Config(
-            self._app, log_config=None, access_log=False, lifespan="on", log_level="warning"
+            self._app,
+            log_config=None,
+            access_log=False,
+            lifespan="on",
+            log_level="warning",
+            ssl_certfile=str(self._bind.cert) if self._bind.cert else None,
+            ssl_keyfile=str(self._bind.key) if self._bind.key else None,
         )
         self._server = uvicorn.Server(config)
         self._thread = threading.Thread(
@@ -247,7 +299,13 @@ class WebServer:
             daemon=True,
         )
         self._thread.start()
-        log.info("ℹ️ settings server on %s", self.url)
+        log.info(
+            "ℹ️ settings server on %s (%s:%s, %s)",
+            self.url,
+            self._bind.host,
+            self.port,
+            self._bind.state,
+        )
         return True
 
     def stop(self) -> None:

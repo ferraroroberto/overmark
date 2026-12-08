@@ -5,3 +5,5 @@ PyAudioWPatch>=0.2.12.9
 # The settings page: a loopback web server inside the tray (src/overmark/web/).
 fastapi>=0.115
 uvicorn>=0.30
+# The self-signed HTTPS certificate remote access makes (src/remote_bind.py).
+cryptography>=42

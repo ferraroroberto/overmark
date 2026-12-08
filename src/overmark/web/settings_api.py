@@ -90,8 +90,8 @@ def _check(what: str, check, value: Any) -> None:
 def checked_update(current: Settings, raw: Any) -> Settings:
     """The settings a save asks for, or ``SettingsError`` saying why it is refused.
 
-    The in-draw keys, tool sizes and toolbar positions are not edited on the page, so
-    they come from ``current``: a toolbar drag made while the page was open survives.
+    The in-draw keys, tool sizes, toolbar positions and remote access are not edited on the
+    page, so they come from ``current``: a toolbar drag made while the page was open survives.
     """
     if not isinstance(raw, dict):
         raise SettingsError("The save is not a settings object")
@@ -129,4 +129,5 @@ def checked_update(current: Settings, raw: Any) -> Settings:
     updated.keys = dict(current.keys)
     updated.sizes = current.sizes
     updated.toolbar_positions = dict(current.toolbar_positions)
+    updated.remote_access = current.remote_access
     return updated

@@ -21,3 +21,7 @@ state/
 
 # Top-up backups of a settings file hold its values (src/installer.py)
 *.json.bak-*
+
+# The app password's hash and the HTTPS pair remote access makes (src/password.py, src/remote_bind.py)
+config/app_password.json
+webapp/certificates/

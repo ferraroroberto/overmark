@@ -11,6 +11,7 @@ import { initRestartSheet } from '/static/_vendored/page-foot/restart-sheet.js';
 import { initStartupUpdate } from '/static/_vendored/page-foot/startup-update.js';
 import { bindAutoUpdate } from '/static/_vendored/auto-update/auto-update.js';
 import { bindTextSize } from '/static/_vendored/text-size/text-size.js';
+import { requestSignIn } from '/static/_vendored/sign-in/sign-in.js';
 
 const $ = (id) => document.getElementById(id);
 const APP = 'overmark'; // the localStorage prefix the boot script reads
@@ -24,13 +25,27 @@ let devices = { microphones: [], system_audio: [], screens: [] };
 
 // ----- helpers ---------------------------------------------------------------------------
 
+// Another device signs in once; the server answers with a session cookie, which this page's calls
+// and the vendored footer's send on their own, so the sheet has no token to keep.
+function signIn() {
+  return requestSignIn({
+    endpoint: '/api/login',
+    hint: 'Enter the password to change these settings.',
+    onToken: () => {},
+  });
+}
+
 async function api(method, url, body) {
   const init = { method, cache: 'no-store', credentials: 'same-origin' };
   if (body !== undefined) {
     init.headers = { 'Content-Type': 'application/json' };
     init.body = JSON.stringify(body);
   }
-  const res = await fetch(url, init);
+  let res = await fetch(url, init);
+  if (res.status === 401) {
+    await signIn();
+    res = await fetch(url, init);
+  }
   let data = null;
   try { data = await res.json(); } catch (_) { data = null; }
   if (!res.ok) {
@@ -457,6 +472,13 @@ async function loadVersion() {
   bindAutoUpdate($('autoUpdateRow'));
 }
 
+// The Access row says where Overmark can be opened from, in the server's own words.
+async function loadAccess() {
+  try {
+    $('accessHint').textContent = (await api('GET', '/api/access')).hint;
+  } catch (_) { /* the row keeps its default line; the page already shows what failed */ }
+}
+
 async function loadDevices() {
   try {
     const query = '?ffmpeg_path=' + encodeURIComponent(settings.recording.ffmpeg_path || '');
@@ -488,6 +510,7 @@ async function start() {
   }
   $('settingsBody').removeAttribute('aria-busy');
   loadVersion();
+  loadAccess();
   if (settings) loadDevices();
 }
 
