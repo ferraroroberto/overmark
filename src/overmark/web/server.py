@@ -30,7 +30,7 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from src.remote_bind import LOOPBACK, STATE_OFF, Bind
-from src.remote_bind import is_loopback as is_loopback_address
+from src.remote_bind import is_loopback as address_is_loopback
 from src.request_timing import RequestTimingMiddleware
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
@@ -82,21 +82,21 @@ def _host_name(host_header: str) -> str:
     return (urlsplit("//" + host_header).hostname or "").lower()
 
 
-def is_loopback(request: Request) -> bool:
+def is_this_pc(request: Request) -> bool:
     """True for a call from this PC itself: a loopback client that names a loopback host.
 
     A proxy on this PC that forwards another device's call arrives from loopback but names its
     own host, so it is not this PC and signs in like any other device.
     """
     client = request.client.host if request.client else ""
-    return is_loopback_address(client) and _host_name(request.headers.get("host", "")) in (
+    return address_is_loopback(client) and _host_name(request.headers.get("host", "")) in (
         LOOPBACK_NAMES
     )
 
 
 def loopback_guard(request: Request) -> None:
     """The guard of the routes that act on this PC (restart, folder dialog): this PC only."""
-    if not is_loopback(request):
+    if not is_this_pc(request):
         raise HTTPException(status_code=403, detail="this PC only")
 
 
@@ -108,7 +108,7 @@ def _access_guard(bind: Bind, sessions: Sessions):
     """The middleware every request passes: who may call, and a write must come from the page."""
 
     async def access_guard(request: Request, call_next):
-        if not is_loopback(request):
+        if not is_this_pc(request):
             if not bind.remote:
                 return _error(403, "Overmark's settings open on this PC only")
             open_path = request.url.path in SIGN_IN_PATHS or request.url.path.startswith(
@@ -160,7 +160,7 @@ def create_app(
 
     sessions = Sessions()
     app.middleware("http")(_access_guard(bind, sessions))
-    app.include_router(sign_in_router(bind, sessions, is_loopback))
+    app.include_router(sign_in_router(bind, sessions, is_this_pc))
 
     @app.exception_handler(TimeoutError)
     async def app_stuck(_request: Request, exc: TimeoutError) -> JSONResponse:
