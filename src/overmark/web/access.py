@@ -43,6 +43,8 @@ class Sessions:
         # Every comparison runs, so the time taken says nothing about where a guess diverged.
         match = False
         for candidate in known:
+            # secret-compare-exempt: session tokens, not the password, and the
+            # vendored password module has no general compare helper
             match |= hmac.compare_digest(candidate.encode("ascii"), token.encode("utf-8"))
         return match
 

@@ -167,7 +167,8 @@ enabled = true
 
 [conventions_ratchet]
 enabled = true
-rules = ["no-window", "logging-not-print", "no-drive-path", "no-pwsh-stub", "subprocess-timeout", "host-identity", "state-literal", "state-set-repeat", "state-write", "path-sep", "launcher-tmp-ignored"]
+rules = ["no-window", "logging-not-print", "no-drive-path", "no-pwsh-stub", "subprocess-timeout", "host-identity", "state-literal", "state-set-repeat", "state-write", "path-sep", "launcher-tmp-ignored", "secret-compare", "password-input-vendored", "login-lockout", "browser-per-iteration"]
+secret_helpers = ["src/password.py"]
 
 [runtime_write_ratchet]
 enabled = true
