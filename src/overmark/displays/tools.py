@@ -25,6 +25,8 @@ REMOTE_TEXT = "Display profiles cannot change screens inside a Remote Desktop se
 # Windows reports a dock as several screen events in a row; one notice follows the last.
 SETTLE_MS = 2000
 
+Finished = Callable[[bool, str], None]  # (kept, what was said)
+
 
 class DisplayProfiles(QObject):
     notify = Signal(str)
@@ -63,18 +65,19 @@ class DisplayProfiles(QObject):
 
     # ----- applying ------------------------------------------------------------------
 
-    def apply(self, index: int) -> str | None:
-        """Apply profile ``index``, then ask to keep it; the reason when it cannot start."""
+    def apply(self, index: int, on_done: Finished | None = None) -> str | None:
+        """Apply profile ``index``, then ask to keep it; the reason when it cannot start.
+        ``on_done`` hears whether it was kept, and what was said, once it is kept or reverted."""
         if not 0 <= index < len(self.layouts.profiles):
             return "There is no such display profile."
         profile = self.layouts.profiles[index]
-        problem = self._start(profile)
+        problem = self._start(profile, on_done or (lambda _kept, _text: None))
         if problem:
             log.warning("⚠️ display profile %r not applied: %s", profile.name, problem)
             self.notify.emit(problem)
         return problem
 
-    def _start(self, profile: store.Profile) -> str | None:
+    def _start(self, profile: store.Profile, on_done: Finished) -> str | None:
         if self._prompt is not None:
             return "Keep or revert the last display change first."
         if self._api.remote_session():
@@ -92,13 +95,14 @@ class DisplayProfiles(QObject):
             return f'Could not apply "{profile.name}": {problem}'
         log.info("ℹ️ display profile %r applied; waiting for keep or revert", profile.name)
         prompt = self._make_prompt(profile.name)
-        prompt.kept.connect(lambda: self._kept(profile.name, steps))
-        prompt.reverted.connect(lambda: self._revert(profile.name, before))
+        prompt.kept.connect(lambda: on_done(True, self._kept(profile.name, steps)))
+        prompt.reverted.connect(lambda: on_done(False, self._revert(profile.name, before)))
         self._prompt = prompt
         prompt.start()
         return None
 
-    def _kept(self, name: str, steps: store.Plan) -> None:
+    def _kept(self, name: str, steps: store.Plan) -> str:
+        """Say what the kept profile could not place; the text, or "kept" when it placed all."""
         self._prompt = None
         log.info("✅ display profile %r kept", name)
         notes = []
@@ -106,18 +110,23 @@ class DisplayProfiles(QObject):
             notes.append("not connected: " + ", ".join(steps.missing))
         if steps.untouched:
             notes.append("left as they were: " + ", ".join(steps.untouched))
-        if notes:
-            self.notify.emit(f'"{name}" applied; ' + "; ".join(notes) + ".")
+        if not notes:
+            return "kept"
+        text = f'"{name}" applied; ' + "; ".join(notes) + "."
+        self.notify.emit(text)
+        return text
 
-    def _revert(self, name: str, before: list[Connected]) -> None:
+    def _revert(self, name: str, before: list[Connected]) -> str:
         self._prompt = None
         problem = self._api.apply(before)
         if problem:
             log.error("❌ display profile %r could not be reverted: %s", name, problem)
-            self.notify.emit(f"Could not put the previous display settings back: {problem}")
-            return
-        log.info("ℹ️ display profile %r reverted", name)
-        self.notify.emit(f'"{name}" was not kept: the previous display settings are back.')
+            text = f"Could not put the previous display settings back: {problem}"
+        else:
+            log.info("ℹ️ display profile %r reverted", name)
+            text = f'"{name}" was not kept: the previous display settings are back.'
+        self.notify.emit(text)
+        return text
 
     # ----- dock and undock -----------------------------------------------------------
 

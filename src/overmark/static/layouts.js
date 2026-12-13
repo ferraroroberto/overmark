@@ -1,15 +1,20 @@
 // The Screens tab's layouts.json lists: display profiles and workspaces, each with its sheet,
 // and the file's export and import. Every change goes to /api/layouts and the page shows
-// what the app saved.
+// what the app saved; scenes.js edits the file's scenes through the same calls.
 
 import { setSwitch } from '/static/_vendored/switch/switch.js';
 import { showToast } from '/static/_vendored/toast/toast.js';
-import { $, api, comboFromEvent, comboText, sheetToast, wireClose } from '/static/common.js';
+import { $, api, captureHotkey, comboText, glyph, sheetToast, wireClose } from '/static/common.js';
 
 let choices = null; // the settings answer's limits: how many profiles and workspaces fit
 let layouts = null; // the display profiles and workspaces the app holds, as layouts.json spells them
 let summaries = []; // one line per profile: its screens' modes
 let workspaceSummaries = []; // one line per workspace: its window count and programs
+const listeners = []; // told the layouts each time the app answers with them
+
+export function onLayouts(listener) { listeners.push(listener); }
+
+export function currentLayouts() { return layouts; }
 
 // ----- display profiles ------------------------------------------------------------------
 
@@ -19,10 +24,11 @@ function showLayouts(data) {
   workspaceSummaries = data.workspace_summaries;
   renderProfiles();
   renderWorkspaces();
+  listeners.forEach((listener) => listener(layouts));
 }
 
-// Sends a change to the profiles; resolves true when the app took it.
-async function sendLayouts(method, url, body, dialog, done) {
+// Sends a change to layouts.json; resolves true when the app took it.
+export async function sendLayouts(method, url, body, dialog, done) {
   try {
     showLayouts(await api(method, url, body));
     showToast(done);
@@ -31,14 +37,6 @@ async function sendLayouts(method, url, body, dialog, done) {
     showToast(err.message, 'error', { host: sheetToast(dialog) || undefined });
     return false;
   }
-}
-
-function glyph(className, name) {
-  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  icon.setAttribute('class', className);
-  icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = '<use href="#i-' + name + '"></use>';
-  return icon;
 }
 
 // One row of a saved list (a display profile or a workspace): its name, a summary line and its
@@ -156,16 +154,6 @@ async function profileDelete() {
   if (await sendLayouts('PUT', '/api/layouts', draft, dialog, 'Profile deleted')) dialog.close();
 }
 
-function captureProfileKey(event) {
-  const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
-  if (plain && (event.key === 'Escape' || event.key === 'Tab' || event.key === 'Enter')) return;
-  event.preventDefault();
-  const combo = comboFromEvent(event);
-  if (!combo) return;
-  profileCombo = combo;
-  $('profileHotkey').value = comboText(combo);
-}
-
 async function importLayouts() {
   const input = $('profileImportFile');
   const file = input.files && input.files[0];
@@ -180,7 +168,7 @@ async function importLayouts() {
   }
   const count = (key) => (Array.isArray(body && body[key]) ? body[key].length : 0);
   const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
-  const imported = plural(count('display_profiles'), 'display profile') + ' and ' + plural(count('workspaces'), 'workspace');
+  const imported = plural(count('display_profiles'), 'display profile') + ', ' + plural(count('workspaces'), 'workspace') + ' and ' + plural(count('scenes'), 'scene');
   await sendLayouts('PUT', '/api/layouts', body, null, 'Imported ' + imported);
 }
 
@@ -189,7 +177,10 @@ function bindProfiles() {
   $('profileNewRow').addEventListener('click', () => openProfile(null));
   $('profileSheetDone').addEventListener('click', profileDone);
   $('profileName').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); profileDone(); } });
-  $('profileHotkey').addEventListener('keydown', captureProfileKey);
+  $('profileHotkey').addEventListener('keydown', (event) => captureHotkey(event, (combo) => {
+    profileCombo = combo;
+    $('profileHotkey').value = comboText(combo);
+  }));
   $('profileHotkeyClear').addEventListener('click', () => { profileCombo = ''; $('profileHotkey').value = ''; });
   $('profileApply').addEventListener('click', profileApply);
   $('profileRecapture').addEventListener('click', profileRecapture);
@@ -374,23 +365,16 @@ async function workspaceDelete() {
   if (await sendLayouts('PUT', '/api/layouts', draft, dialog, 'Workspace deleted')) dialog.close();
 }
 
-function captureWorkspaceKey(event) {
-  const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
-  if (plain && (event.key === 'Escape' || event.key === 'Tab' || event.key === 'Enter')) return;
-  event.preventDefault();
-  const combo = comboFromEvent(event);
-  if (!combo) return;
-  workspaceCombo = combo;
-  $('workspaceHotkey').value = comboText(combo);
-}
-
 function bindWorkspaces() {
   wireClose($('workspaceSheet'));
   const move = $('workspaceMoveExisting');
   $('workspaceNewRow').addEventListener('click', () => openWorkspace(null));
   $('workspaceSheetDone').addEventListener('click', workspaceDone);
   $('workspaceName').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); workspaceDone(); } });
-  $('workspaceHotkey').addEventListener('keydown', captureWorkspaceKey);
+  $('workspaceHotkey').addEventListener('keydown', (event) => captureHotkey(event, (combo) => {
+    workspaceCombo = combo;
+    $('workspaceHotkey').value = comboText(combo);
+  }));
   $('workspaceHotkeyClear').addEventListener('click', () => { workspaceCombo = ''; $('workspaceHotkey').value = ''; });
   move.addEventListener('click', (event) => {
     event.preventDefault();

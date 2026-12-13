@@ -242,3 +242,19 @@ def test_switching_the_border_off_removes_it_and_the_tools_off_unpins(desk, tool
     options.enabled = False
     tools.apply_options()
     assert tools.pinned() == [] and 1 not in desk.topmost
+
+
+def test_a_scene_pins_a_window_by_its_program_and_title(desk, tools) -> None:
+    desk.add(1, Rect(100, 100, 500, 400), "Budget", "sheets.exe")
+    desk.add(2, Rect(100, 100, 500, 400), "Agenda", "notes.exe")
+    assert tools.pin_matching("Notes.exe", "agenda*") == (True, 'pinned "Agenda" (notes.exe)')
+    assert 2 in desk.topmost
+    assert tools.pin_matching("notes.exe", "*") == (True, '"Agenda" (notes.exe) is already pinned')
+    assert tools.pin_matching("notes.exe", "Minutes") == (
+        False,
+        "no open window of notes.exe has a title like Minutes",
+    )
+    desk.elevated.add(1)
+    pinned, reason = tools.pin_matching("sheets.exe", "*")
+    assert not pinned
+    assert "runs as administrator" in reason

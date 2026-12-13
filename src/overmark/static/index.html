@@ -454,6 +454,20 @@
       </section>
       <p class="settings-footnote">Applying a workspace moves each open app into its place and starts the ones that are closed. Browsers, Office and Teams often open inside a window already running: an app that shows no new window in time is named in a notice, never guessed.</p>
 
+      <h2 class="settings-group-label" id="groupScenes">Scenes</h2>
+      <div class="scene-pads" id="scenePads" aria-label="Run a scene" hidden></div>
+      <section class="card settings-group" id="sceneList" aria-labelledby="groupScenes">
+        <button type="button" class="settings-row" id="sceneNewRow" aria-haspopup="dialog" data-track="settings.scene-new">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">New scene</span>
+            <span class="settings-row-hint">Steps run in order: display profile, workspace, pin, keep-awake, preset, recording</span>
+          </span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+      </section>
+      <p class="settings-footnote">Tap a scene above to run it. Each step ends done, skipped or failed with its reason, and a failed step does not stop the ones after it. Other apps run a scene by name with <code>POST /api/scenes/&lt;name&gt;/run</code>; the README shows how.</p>
+
       <h2 class="settings-group-label" id="groupLayoutsFile">Layouts file</h2>
       <section class="card settings-group" aria-labelledby="groupLayoutsFile">
         <a class="settings-row" id="profileExportRow" href="/api/layouts/export" download="layouts.json" data-track="settings.profile-export">
@@ -464,7 +478,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-save"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Import layouts.json</span>
-            <span class="settings-row-hint">Replaces every display profile and workspace</span>
+            <span class="settings-row-hint">Replaces every display profile, workspace and scene</span>
           </span>
         </button>
         <input type="file" id="profileImportFile" accept=".json,application/json" hidden>
@@ -751,6 +765,54 @@
     </div>
     <div class="detail-actions">
       <button type="button" class="button-primary detail-save-btn" id="workspaceSheetDone" data-track="settings.workspace-done">Done</button>
+    </div>
+    <div class="sheet-toast" hidden></div>
+  </div>
+</dialog>
+
+<dialog class="detail-dialog settings-sheet" id="sceneSheet" aria-labelledby="sceneSheetTitle" data-track-view="settings.scene">
+  <div class="detail-card">
+    <div class="detail-header">
+      <h2 id="sceneSheetTitle" tabindex="-1" autofocus></h2>
+      <button type="button" class="icon-button detail-close" aria-label="Close" data-close data-track="settings.scene-close">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="settings-sheet-body">
+      <label class="row"><span>Name</span><input class="input-native" id="sceneName" type="text" maxlength="40" autocomplete="off" data-track="settings.scene-name"></label>
+      <label class="row"><span>Hotkey</span><input class="input-native hotkey-capture" id="sceneHotkey" type="text" placeholder="None" readonly aria-describedby="sceneHotkeyHint" data-track="settings.scene-hotkey"></label>
+      <p class="sheet-hint" id="sceneHotkeyHint">Click the box and press the combination.</p>
+      <div class="profile-actions">
+        <button type="button" class="button-surface" id="sceneHotkeyClear" data-track="settings.scene-hotkey-clear">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>Clear hotkey
+        </button>
+      </div>
+      <h3 class="workspace-spots-head">Steps</h3>
+      <ol class="scene-steps" id="sceneSteps"></ol>
+      <div class="profile-actions">
+        <button type="button" class="button-surface" id="sceneAddStep" data-track="settings.scene-add-step">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>Add a step
+        </button>
+      </div>
+      <p class="sheet-hint">A step names a display profile or workspace by its name. A pin step pins the frontmost window of that program whose title fits the pattern (* matches any text).</p>
+      <div id="sceneExisting">
+        <h3 class="workspace-spots-head">Last run</h3>
+        <p class="sheet-hint" id="sceneLastWhen"></p>
+        <ol class="scene-outcomes" id="sceneLastRun"></ol>
+        <div class="profile-actions">
+          <button type="button" class="button-surface" id="sceneRun" data-track="settings.scene-run-now">
+            <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>Run now
+          </button>
+        </div>
+        <div class="profile-actions">
+          <button type="button" class="button-tint danger" id="sceneDelete" data-track="settings.scene-delete">
+            <svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg>Delete
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="detail-actions">
+      <button type="button" class="button-primary detail-save-btn" id="sceneSheetDone" data-track="settings.scene-done">Done</button>
     </div>
     <div class="sheet-toast" hidden></div>
   </div>

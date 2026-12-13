@@ -1,5 +1,6 @@
 // The settings page's shared helpers: element lookup, the JSON API with its sign-in, the
-// hotkey spelling and the sheets' close and toast hooks. app.js and layouts.js import them.
+// hotkey spelling and capture, the sprite glyphs and the sheets' close and toast hooks. app.js,
+// layouts.js and scenes.js import them.
 
 import { requestSignIn } from '/static/_vendored/sign-in/sign-in.js';
 
@@ -59,6 +60,24 @@ export function comboFromEvent(event) {
   if (event.shiftKey) mods.push('shift');
   if (event.metaKey) mods.push('win');
   return [...mods, key].join('+');
+}
+
+// A key press in a sheet's hotkey box: the combination it makes goes to set(); Escape, Tab and
+// Enter alone keep their usual job.
+export function captureHotkey(event, set) {
+  const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
+  if (plain && (event.key === 'Escape' || event.key === 'Tab' || event.key === 'Enter')) return;
+  event.preventDefault();
+  const combo = comboFromEvent(event);
+  if (combo) set(combo);
+}
+
+export function glyph(className, name) {
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.setAttribute('class', className);
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = '<use href="#i-' + name + '"></use>';
+  return icon;
 }
 
 export function sheetToast(dialog) {

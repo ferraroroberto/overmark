@@ -45,6 +45,7 @@ from overmark.recording.options import (
     parse_bitrate,
     parse_screen,
 )
+from overmark.scenes.model import MAX_SCENES, MAX_STEPS
 from overmark.snap.options import QUALITY_CHOICES, parse_quality, validate_prefix
 from overmark.windows.options import (
     GRID_COLUMN_CHOICES,
@@ -87,6 +88,8 @@ CHOICES: dict[str, Any] = {
     "grid_rows": list(GRID_ROW_CHOICES),
     "max_profiles": MAX_PROFILES,
     "max_workspaces": MAX_WORKSPACES,
+    "max_scenes": MAX_SCENES,
+    "max_scene_steps": MAX_STEPS,
     "min_timeout_s": MIN_TIMEOUT_S,
     "max_timeout_s": MAX_TIMEOUT_S,
     "name_tokens": list(TOKENS),

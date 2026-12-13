@@ -10,6 +10,7 @@ import sys
 import time
 import webbrowser
 from collections.abc import Callable
+from datetime import datetime
 from functools import partial
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -33,6 +34,9 @@ from overmark.keymap import parse_hotkey
 from overmark.overlay import OverlayWindow, screen_under_cursor
 from overmark.recording.controls import RecordingControls
 from overmark.recording.segments import State
+from overmark.scenes.actions import SceneActions
+from overmark.scenes.model import MAX_SCENES, find
+from overmark.scenes.runner import SceneRun, SceneRunner
 from overmark.snap.overlay import SnapTool
 from overmark.toolbar import CheatSheet, Toolbar
 from overmark.web.bridge import QtBridge
@@ -61,6 +65,8 @@ WINDOW_HOTKEY_IDS = {key: 0x4F60 + n for n, (key, _default, _label) in enumerate
 PROFILE_HOTKEY_IDS = tuple(range(0x4F80, 0x4F80 + MAX_PROFILES))
 # One id per workspace, in workspace order.
 WORKSPACE_HOTKEY_IDS = tuple(range(0x4F90, 0x4F90 + MAX_WORKSPACES))
+# One id per scene, in scene order.
+SCENE_HOTKEY_IDS = tuple(range(0x4FA0, 0x4FA0 + MAX_SCENES))
 HOTKEY_LABELS = {
     DRAW_HOTKEY_ID: "Draw",
     RECORD_HOTKEY_ID: "Start/stop recording",
@@ -70,10 +76,24 @@ HOTKEY_LABELS = {
     **{WINDOW_HOTKEY_IDS[key]: label for key, _default, label in WINDOW_HOTKEYS},
     **{hotkey_id: f"Display profile {n}" for n, hotkey_id in enumerate(PROFILE_HOTKEY_IDS, 1)},
     **{hotkey_id: f"Workspace {n}" for n, hotkey_id in enumerate(WORKSPACE_HOTKEY_IDS, 1)},
+    **{hotkey_id: f"Scene {n}" for n, hotkey_id in enumerate(SCENE_HOTKEY_IDS, 1)},
 }
 TRAY_SIZES = (16, 20, 24, 32, 40, 48, 64)  # Windows picks per DPI; small sizes stay crisp
 # Long enough for the tray menu to close, so it is not in the frozen frame.
 MENU_CLOSE_MS = 300
+
+
+def qt_schedule(ms: int, work: Callable[[], None]) -> Callable[[], None]:
+    """Run ``work`` once after ``ms`` on the Qt thread; the returned call cancels it."""
+    timer = QTimer()
+    timer.setSingleShot(True)
+    timer.timeout.connect(work)
+    timer.start(ms)
+    return timer.stop
+
+
+def local_now() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 class HotkeyFilter(QAbstractNativeEventFilter):
@@ -148,6 +168,16 @@ class OvermarkApp:
         self.displays.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
         self.workspaces = Workspaces(lambda: self.displays.layouts)
         self.workspaces.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
+        actions = SceneActions(
+            lambda: self.controller.settings,
+            lambda: self.displays.layouts,
+            self.controller,
+            self.displays,
+            self.workspaces,
+            self.windows,
+            self.recording,
+        )
+        self.scenes = SceneRunner(actions.perform, qt_schedule, local_now, self._scene_finished)
 
         self.hotkey_filter = HotkeyFilter(self._hotkey_actions())
         qapp.installNativeEventFilter(self.hotkey_filter)
@@ -211,6 +241,10 @@ class OvermarkApp:
             **{
                 hotkey_id: partial(self.workspaces.apply, index)
                 for index, hotkey_id in enumerate(WORKSPACE_HOTKEY_IDS)
+            },
+            **{
+                hotkey_id: partial(self._scene_hotkey, index)
+                for index, hotkey_id in enumerate(SCENE_HOTKEY_IDS)
             },
         }
 
@@ -284,12 +318,13 @@ class OvermarkApp:
 
     @staticmethod
     def wanted_hotkeys(settings: Settings, layouts: Layouts | None = None) -> dict[int, str]:
-        """Id to combo for every hotkey the settings, display profiles and workspaces define;
-        an unset preset, window tool, profile or workspace, or the screenshot or window tools
-        while switched off, has none."""
+        """Id to combo for every hotkey the settings, display profiles, workspaces and scenes
+        define; an unset preset, window tool, profile, workspace or scene, or the screenshot or
+        window tools while switched off, has none."""
         presets = zip(PRESET_HOTKEY_IDS, settings.preset_hotkeys, strict=True)
         profiles = zip(PROFILE_HOTKEY_IDS, layouts.profiles if layouts else [], strict=False)
         workspaces = zip(WORKSPACE_HOTKEY_IDS, layouts.workspaces if layouts else [], strict=False)
+        scenes = zip(SCENE_HOTKEY_IDS, layouts.scenes if layouts else [], strict=False)
         windows = settings.window_hotkeys if settings.windows.enabled else {}
         return {
             DRAW_HOTKEY_ID: settings.toggle_hotkey,
@@ -300,6 +335,7 @@ class OvermarkApp:
             **{WINDOW_HOTKEY_IDS[key]: combo for key, combo in windows.items() if combo},
             **{hotkey_id: profile.hotkey for hotkey_id, profile in profiles if profile.hotkey},
             **{hotkey_id: space.hotkey for hotkey_id, space in workspaces if space.hotkey},
+            **{hotkey_id: scene.hotkey for hotkey_id, scene in scenes if scene.hotkey},
         }
 
     def register_startup_hotkeys(self) -> None:
@@ -405,6 +441,25 @@ class OvermarkApp:
             self._switch_hotkeys(after, before)
             return f"Could not save layouts.json: {exc}"
         return None
+
+    # ----- scenes --------------------------------------------------------------------
+
+    def run_scene(self, name: str) -> str | None:
+        """Start the scene called ``name``; the reason when it cannot start."""
+        scene = find(self.displays.layouts.scenes, name)
+        if scene is None:
+            return f'There is no scene named "{name}".'
+        return self.scenes.run(scene)
+
+    def _scene_hotkey(self, index: int) -> None:
+        scenes = self.displays.layouts.scenes
+        if index < len(scenes):
+            problem = self.scenes.run(scenes[index])
+            if problem:
+                self.tray.showMessage("Overmark", problem)
+
+    def _scene_finished(self, run: SceneRun) -> None:
+        self.tray.showMessage("Overmark", run.headline())
 
     def _save_show_loupe(self, shown: bool) -> None:
         """F6 on the screenshot overlay: keep the loupe choice for the next capture."""
@@ -609,6 +664,8 @@ def start_settings_server(app: OvermarkApp) -> WebServer:
         app.displays,
         app.workspaces,
         app.apply_layouts,
+        app.scenes,
+        app.run_scene,
     )
     web_app = create_app(
         backend,
