@@ -9,7 +9,12 @@ import pytest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from overmark import win32  # noqa: E402
-from overmark.app import DRAW_HOTKEY_ID, PRESET_HOTKEY_IDS, OvermarkApp  # noqa: E402
+from overmark.app import (  # noqa: E402
+    DRAW_HOTKEY_ID,
+    PRESET_HOTKEY_IDS,
+    SNAP_HOTKEY_ID,
+    OvermarkApp,
+)
 from overmark.config import Settings  # noqa: E402
 from overmark.keymap import parse_hotkey  # noqa: E402
 
@@ -144,3 +149,20 @@ def test_clearing_and_swapping_preset_hotkeys(make_app, windows: Windows) -> Non
 
     assert app.apply_settings(edited(app, preset_hotkeys=presets())) is None
     assert not set(windows.registered) & set(PRESET_HOTKEY_IDS)
+
+
+def test_the_screenshot_hotkey_follows_its_switch(make_app, windows: Windows) -> None:
+    app = make_app()
+    assert windows.registered[SNAP_HOTKEY_ID] == ord("S")
+    assert app.snap_action.isVisible()
+
+    off = edited(app)
+    off.snap.enabled = False
+    assert app.apply_settings(off) is None
+    assert SNAP_HOTKEY_ID not in windows.registered
+    assert not app.snap_action.isVisible()
+
+    on = edited(app)
+    on.snap.enabled = True
+    assert app.apply_settings(on) is None
+    assert SNAP_HOTKEY_ID in windows.registered

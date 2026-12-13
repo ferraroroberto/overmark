@@ -2,8 +2,8 @@
 
 A save carries the whole ``config.json`` shape. It gets the same checks the settings
 window ran before the page replaced it: every hotkey must parse (a preset's may be empty),
-no two hotkeys may share a combo or take an in-draw key, and the keep-awake and recording
-values must be valid.
+no two hotkeys may share a combo or take an in-draw key, and the keep-awake, recording and
+screenshot values must be valid.
 A failed check names the problem and changes nothing.
 """
 
@@ -35,12 +35,14 @@ from overmark.recording.options import (
     parse_bitrate,
     parse_screen,
 )
+from overmark.snap.options import QUALITY_CHOICES, parse_quality, validate_prefix
 
 # Label shown in errors, then the key under ``hotkey`` in config.json.
 HOTKEYS = (
     ("Draw", "toggle_draw"),
     ("Start/stop recording", "record_toggle"),
     ("Pause recording", "record_pause"),
+    ("Screenshot", "screenshot"),
 )
 # The same, for the hotkeys that may be left empty.
 PRESET_HOTKEYS = tuple((f"Preset {n}", key) for n, key in enumerate(PRESET_HOTKEY_KEYS, 1))
@@ -59,6 +61,7 @@ CHOICES: dict[str, Any] = {
         ["gdigrab", "GDI (slower)"],
     ],
     "frame_rates": list(FRAME_RATES),
+    "jpeg_qualities": list(QUALITY_CHOICES),
     "name_tokens": list(TOKENS),
     "min_interval_s": MIN_INTERVAL_S,
     "max_interval_s": MAX_INTERVAL_S,
@@ -124,6 +127,10 @@ def checked_update(current: Settings, raw: Any) -> Settings:
         device = microphone.get("device")
         if not isinstance(device, str) or not device.strip():
             raise SettingsError("Recording: pick a microphone, or switch the microphone off")
+
+    snap = _block(raw, "snap")
+    _check("Screenshot", parse_quality, snap.get("jpeg_quality"))
+    _check("Screenshot", validate_prefix, snap.get("file_prefix"))
 
     updated = settings_from_dict(raw)
     updated.keys = dict(current.keys)

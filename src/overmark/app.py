@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import logging
 import os
 import sys
+import time
 import webbrowser
 from collections.abc import Callable
 from functools import partial
@@ -29,6 +31,7 @@ from overmark.keymap import parse_hotkey
 from overmark.overlay import OverlayWindow, screen_under_cursor
 from overmark.recording.controls import RecordingControls
 from overmark.recording.segments import State
+from overmark.snap.overlay import SnapTool
 from overmark.toolbar import CheatSheet, Toolbar
 from overmark.web.bridge import QtBridge
 from overmark.web.qt_backend import QtBackend
@@ -46,13 +49,17 @@ DRAW_HOTKEY_ID = 0x4F4D
 RECORD_HOTKEY_ID = 0x4F4E
 PAUSE_HOTKEY_ID = 0x4F4F
 PRESET_HOTKEY_IDS = tuple(range(0x4F50, 0x4F50 + PRESET_COUNT))
+SNAP_HOTKEY_ID = 0x4F50 + PRESET_COUNT
 HOTKEY_LABELS = {
     DRAW_HOTKEY_ID: "Draw",
     RECORD_HOTKEY_ID: "Start/stop recording",
     PAUSE_HOTKEY_ID: "Pause recording",
+    SNAP_HOTKEY_ID: "Screenshot",
     **{hotkey_id: f"Preset {n}" for n, hotkey_id in enumerate(PRESET_HOTKEY_IDS, 1)},
 }
 TRAY_SIZES = (16, 20, 24, 32, 40, 48, 64)  # Windows picks per DPI; small sizes stay crisp
+# Long enough for the tray menu to close, so it is not in the frozen frame.
+MENU_CLOSE_MS = 300
 
 
 class HotkeyFilter(QAbstractNativeEventFilter):
@@ -114,11 +121,17 @@ class OvermarkApp:
         self.recording.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
         self.recording.state_changed.connect(self._update_menu)
 
+        self.snap = SnapTool(
+            lambda: self.controller.settings.snap, self._save_show_loupe, pictures_folder
+        )
+        self.snap.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
+
         self.hotkey_filter = HotkeyFilter(
             {
                 DRAW_HOTKEY_ID: self.controller.toggle_draw,
                 RECORD_HOTKEY_ID: self.recording.toggle,
                 PAUSE_HOTKEY_ID: self.recording.toggle_pause,
+                SNAP_HOTKEY_ID: lambda: self.snap.begin(time.perf_counter()),
                 **{
                     hotkey_id: partial(self.controller.draw_with_preset, index)
                     for index, hotkey_id in enumerate(PRESET_HOTKEY_IDS)
@@ -224,13 +237,15 @@ class OvermarkApp:
 
     @staticmethod
     def wanted_hotkeys(settings: Settings) -> dict[int, str]:
-        """Id to combo for every hotkey the settings define; an unset preset has none."""
+        """Id to combo for every hotkey the settings define; an unset preset, or the screenshot
+        while it is switched off, has none."""
         presets = zip(PRESET_HOTKEY_IDS, settings.preset_hotkeys, strict=True)
         return {
             DRAW_HOTKEY_ID: settings.toggle_hotkey,
             RECORD_HOTKEY_ID: settings.record_hotkey,
             PAUSE_HOTKEY_ID: settings.pause_hotkey,
             **{hotkey_id: combo for hotkey_id, combo in presets if combo},
+            **({SNAP_HOTKEY_ID: settings.screenshot_hotkey} if settings.snap.enabled else {}),
         }
 
     def register_startup_hotkeys(self) -> None:
@@ -307,6 +322,12 @@ class OvermarkApp:
         self._update_menu()
         return None
 
+    def _save_show_loupe(self, shown: bool) -> None:
+        """F6 on the screenshot overlay: keep the loupe choice for the next capture."""
+        new = copy.deepcopy(self.controller.settings)
+        new.snap.show_loupe = shown
+        self.apply_settings(new)
+
     def apply_keep_awake(self) -> None:
         """Push the keep-awake setting to the engine, the poll timer, the tray and its menu."""
         self.keep_awake.configure(self.controller.settings.keep_awake)
@@ -341,6 +362,11 @@ class OvermarkApp:
         self.pause_action = QAction("Pause recording", menu)
         self.pause_action.triggered.connect(lambda _c: self.recording.toggle_pause())
         menu.addAction(self.pause_action)
+        self.snap_action = QAction("Screenshot", menu)
+        self.snap_action.triggered.connect(
+            lambda _c: QTimer.singleShot(MENU_CLOSE_MS, self.snap.begin)
+        )
+        menu.addAction(self.snap_action)
         keys_action = menu.addAction("Cheat-sheet", self.cheat_sheet.toggle)
         settings_action = menu.addAction("Settings…", self.open_settings)
         menu.addSeparator()
@@ -350,6 +376,7 @@ class OvermarkApp:
             self.draw_action: theme.BRAND_GLYPH,
             clear_action: "trash-2",
             self.awake_action: "sun",
+            self.snap_action: "camera",
             keys_action: "keyboard",
             settings_action: "settings",
             quit_action: "power",
@@ -383,6 +410,8 @@ class OvermarkApp:
                 f"({settings.pause_hotkey.upper()})"
             )
             self.pause_action.setEnabled(not idle and not self.recording.busy)
+            self.snap_action.setText(f"Screenshot ({settings.screenshot_hotkey.upper()})")
+            self.snap_action.setVisible(settings.snap.enabled)
 
     def _on_tray_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         if reason == QSystemTrayIcon.ActivationReason.Trigger:
@@ -405,6 +434,12 @@ def data_dir() -> Path:
     )
     folder.mkdir(parents=True, exist_ok=True)
     return folder
+
+
+def pictures_folder() -> Path:
+    """This user's Pictures folder, under which screenshots go by default."""
+    pictures = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.PicturesLocation)
+    return Path(pictures) if pictures else Path.home() / "Pictures"
 
 
 def setup_logging() -> Path:
