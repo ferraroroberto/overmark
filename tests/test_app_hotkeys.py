@@ -13,6 +13,7 @@ from overmark.app import (  # noqa: E402
     DRAW_HOTKEY_ID,
     PRESET_HOTKEY_IDS,
     PROFILE_HOTKEY_IDS,
+    SCENE_HOTKEY_IDS,
     SNAP_HOTKEY_ID,
     WINDOW_HOTKEY_IDS,
     WORKSPACE_HOTKEY_IDS,
@@ -21,6 +22,7 @@ from overmark.app import (  # noqa: E402
 from overmark.config import Settings  # noqa: E402
 from overmark.displays.profiles import Layouts, Profile, Screen  # noqa: E402
 from overmark.keymap import parse_hotkey  # noqa: E402
+from overmark.scenes.model import Scene, Step  # noqa: E402
 from overmark.workspaces.model import Spot, Workspace  # noqa: E402
 
 
@@ -207,3 +209,15 @@ def test_a_workspace_hotkey_registers_and_is_bound_to_that_workspace(make_app, w
     # Pressing it would apply against this PC's real windows, so the test reads what it calls.
     action = app.hotkey_filter._callbacks[WORKSPACE_HOTKEY_IDS[0]]
     assert (action.func, action.args) == (app.workspaces.apply, (0,))
+
+
+def test_a_scene_hotkey_runs_that_scene_and_its_outcome_is_a_notice(make_app, windows) -> None:
+    app = make_app()
+    # Unpinning with nothing pinned is the one step that leaves this PC as it was.
+    layouts = Layouts(scenes=[Scene("Talk", "ctrl+alt+k", [Step("unpin_all")])])
+    assert app.apply_layouts(layouts) is None
+    assert windows.registered[SCENE_HOTKEY_IDS[0]] == ord("K")
+    app.hotkey_filter._callbacks[SCENE_HOTKEY_IDS[0]]()
+    assert app.notices == ['Scene "Talk": 1 skipped.']
+    assert app.run_scene("talk") is None
+    assert app.run_scene("Lecture") == 'There is no scene named "Lecture".'

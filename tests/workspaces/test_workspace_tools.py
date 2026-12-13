@@ -226,3 +226,22 @@ def test_a_second_apply_waits_for_the_first(tools, desk: Desk) -> None:
     tools.apply(0)
     assert tools.apply(0) == 'Workspace "Writing" is still opening; wait for it to finish.'
     assert tools.apply(5) == "There is no such workspace."
+
+
+def test_a_scene_hears_how_the_workspace_went(tools, desk: Desk) -> None:
+    notes = desk.open(Win(NOTES, "NotesWindow", "a.txt", Rect(100, 100, 900, 700)))
+    save(tools)
+    heard = []
+    tools.apply(0, lambda placed, text: heard.append((placed, text)))
+    del desk.windows[notes]
+    tools.apply(0, lambda placed, text: heard.append((placed, text)))
+    desk.now = 15.0
+    tools._tick()
+    assert heard == [
+        (True, 'Workspace "Writing": 1 of 1 windows in place.'),
+        (
+            False,
+            'Workspace "Writing": 0 of 1 windows in place. '
+            "Could not place notes.exe: no new window within 15 s.",
+        ),
+    ]

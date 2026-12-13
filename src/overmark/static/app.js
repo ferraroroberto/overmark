@@ -13,8 +13,9 @@ import { bindAutoUpdate } from '/static/_vendored/auto-update/auto-update.js';
 import { bindTextSize } from '/static/_vendored/text-size/text-size.js';
 import { bindSecuritySettings } from '/static/_vendored/security-settings/security-settings.js';
 import { initNavTabs } from '/static/_vendored/nav/nav-tabs.js';
-import { $, api, comboFromEvent, comboText, sheetToast, wireClose } from '/static/common.js';
+import { $, api, captureHotkey, comboText, sheetToast, wireClose } from '/static/common.js';
 import { bindLayouts, loadLayouts } from '/static/layouts.js';
+import { bindScenes, loadScenes } from '/static/scenes.js';
 
 const APP = 'overmark'; // the localStorage prefix the boot script reads
 const THEME_KEY = APP + '.theme';
@@ -273,16 +274,6 @@ function openHotkey(row) {
   $('hotkeyCapture').focus();
 }
 
-function captureKey(event) {
-  const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
-  if (plain && (event.key === 'Escape' || event.key === 'Tab' || event.key === 'Enter')) return;
-  event.preventDefault();
-  const combo = comboFromEvent(event);
-  if (!combo) return;
-  pendingCombo = combo;
-  $('hotkeyCapture').value = comboText(combo);
-}
-
 function clearHotkey() {
   pendingCombo = '';
   $('hotkeyCapture').value = '';
@@ -377,7 +368,10 @@ function bindSheets() {
   $('textSheetDone').addEventListener('click', textDone);
   $('textSheetInput').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); textDone(); } });
   $('textSheetBrowse').addEventListener('click', browseFolder);
-  $('hotkeyCapture').addEventListener('keydown', captureKey);
+  $('hotkeyCapture').addEventListener('keydown', (event) => captureHotkey(event, (combo) => {
+    pendingCombo = combo;
+    $('hotkeyCapture').value = comboText(combo);
+  }));
   $('hotkeyClear').addEventListener('click', clearHotkey);
   $('hotkeySheetDone').addEventListener('click', hotkeyDone);
   $('presetSheetDone').addEventListener('click', presetDone);
@@ -496,6 +490,7 @@ async function start() {
   bindInline();
   bindSheets();
   bindLayouts();
+  bindScenes();
   try {
     const data = await api('GET', '/api/settings');
     settings = data.settings;
@@ -518,6 +513,7 @@ async function start() {
   });
   if (settings) {
     loadDevices();
+    loadScenes(choices, settings.presets.length);
     loadLayouts(choices);
   }
 }

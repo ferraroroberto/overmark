@@ -14,6 +14,8 @@ from src.remote_bind import STATE_NO_PASSWORD, STATE_SELF_SIGNED, Bind, hint, re
 from overmark.buildprobe import VERSION_PATH
 from overmark.config import Settings, settings_to_dict
 from overmark.displays.profiles import Layouts, LayoutsError, Screen
+from overmark.scenes.model import DONE, Scene, Step, find
+from overmark.scenes.runner import SceneRunner, report
 from overmark.web import server
 from overmark.web.server import WebServer, create_app
 from overmark.workspaces.model import Spot, WorkspaceError
@@ -36,6 +38,14 @@ class FakeApp:
         self.windows_now = [NOTES]
         self.left_out = ["\"Admin Console\" (console.exe)"]
         self.applied_workspaces: list[int] = []
+        self.waiting: list = []  # a workspace step's answer, held until the test gives it
+        self.scenes = SceneRunner(self._perform, lambda _ms, _work: lambda: None, lambda: "t")
+
+    def _perform(self, step: Step, done) -> None:
+        if step.kind == "workspace":
+            self.waiting.append(done)
+        else:
+            done(DONE, "")
 
     def settings(self) -> Settings:
         return copy.deepcopy(self.current)
@@ -89,6 +99,12 @@ class FakeApp:
             return "There is no such workspace."
         self.applied_workspaces.append(index)
         return None
+
+    def scene_report(self) -> dict:
+        return report(self.current_layouts.scenes, self.scenes)
+
+    def run_scene(self, name: str) -> str | None:
+        return self.scenes.run(find(self.current_layouts.scenes, name))
 
 
 @pytest.fixture
@@ -664,3 +680,81 @@ def test_apply_starts_a_workspace_or_says_why_not(client, fake) -> None:
     again = client.post("/api/layouts/workspaces/capture", json={"index": 0}, headers=ORIGIN)
     assert again.status_code == 409
     assert again.json()["error"] == "No open window to save."
+
+
+# ----- scenes: listed and run by name, from this PC or a signed-in device -----------------
+
+PRESENTING = Scene(
+    "Presenting",
+    "ctrl+alt+p",
+    [Step("keep_awake", {"on": True}), Step("workspace", {"workspace": "Writing"})],
+)
+
+
+def test_a_scene_runs_by_name_and_its_steps_report_as_they_finish(client, fake) -> None:
+    fake.current_layouts.scenes = [PRESENTING]
+    assert client.get("/api/scenes").json() == {
+        "scenes": [
+            {
+                "name": "Presenting",
+                "hotkey": "ctrl+alt+p",
+                "steps": ["Keep the display awake", 'Open workspace "Writing"'],
+                "last_run": None,
+            }
+        ],
+        "running": None,
+    }
+    started = client.post("/api/scenes/presenting/run")
+    assert (started.status_code, started.json()) == (202, {"running": "Presenting"})
+    busy = client.post("/api/scenes/Presenting/run")
+    assert busy.status_code == 409
+    assert busy.json()["error"] == 'Scene "Presenting" is still running; wait for it to finish.'
+    run = client.get("/api/scenes").json()["scenes"][0]["last_run"]
+    assert [step["status"] for step in run["steps"]] == ["done", "running"]
+
+    fake.waiting[0]("failed", "Could not place notes.exe: no new window within 15 s.")
+    answer = client.get("/api/scenes").json()
+    assert answer["running"] is None
+    assert answer["scenes"][0]["last_run"]["steps"][1] == {
+        "label": 'Open workspace "Writing"',
+        "status": "failed",
+        "reason": "Could not place notes.exe: no new window within 15 s.",
+    }
+
+
+def test_an_unknown_scene_is_a_404(client, fake) -> None:
+    missing = client.post("/api/scenes/Teaching/run")
+    assert (missing.status_code, missing.json()) == (
+        404,
+        {"error": 'There is no scene named "Teaching".'},
+    )
+
+
+def test_scenes_save_with_layouts_json_and_a_hotkey_clash_is_refused(client, fake) -> None:
+    raw = client.get("/api/layouts").json()["layouts"]
+    raw["scenes"] = [{"name": "Teaching", "hotkey": "", "steps": [{"kind": "unpin_all"}]}]
+    saved = client.put("/api/layouts", json=raw)
+    assert saved.status_code == 200
+    assert saved.json()["layouts"]["scenes"][0]["steps"] == [{"kind": "unpin_all"}]
+    raw["scenes"][0]["hotkey"] = settings_to_dict(Settings())["hotkey"]["toggle_draw"]
+    clash = client.put("/api/layouts", json=raw)
+    assert clash.status_code == 422
+    assert 'Scene "Teaching"' in clash.json()["error"]
+
+
+def test_another_device_runs_a_scene_only_once_signed_in(remote: TestClient, fake) -> None:
+    fake.current_layouts.scenes = [PRESENTING]
+    origin = {"Origin": REMOTE_BASE}
+    assert remote.get("/api/scenes").status_code == 401
+    assert remote.post("/api/scenes/Presenting/run", headers=origin).status_code == 401
+    assert fake.scenes.running is None
+    _sign_in(remote)
+    assert remote.post("/api/scenes/Presenting/run", headers=origin).status_code == 202
+    assert remote.get("/api/scenes").json()["running"] == "Presenting"
+
+
+def test_a_scene_run_from_another_site_is_refused(client, fake) -> None:
+    fake.current_layouts.scenes = [PRESENTING]
+    forged = client.post("/api/scenes/Presenting/run", headers={"Origin": "https://example.org"})
+    assert forged.status_code == 403
+    assert fake.scenes.running is None

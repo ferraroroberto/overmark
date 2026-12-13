@@ -5,8 +5,9 @@ page reads and saves the same ``config.json`` the app uses, through a ``Backend`
 applies each save live; a save the app refuses (a hotkey another program holds) changes
 nothing and says why. The same server answers ``/api/version`` for ``tray.bat --restart``
 and the page footer, ``/api/restart`` for the footer's restart and update sheet,
-``/api/security/password`` for the Security group, and ``/api/layouts`` for the display
-profiles and workspaces kept in ``layouts.json`` (``layouts_routes.py``).
+``/api/security/password`` for the Security group, ``/api/layouts`` for the display
+profiles, workspaces and scenes kept in ``layouts.json`` (``layouts_routes.py``), and
+``/api/scenes`` to list and run the scenes (``scenes_routes.py``), from the page or another app.
 
 Where it listens is ``src/remote_bind.py``'s answer. Without a password, or with remote access
 off, the socket binds 127.0.0.1, every request must come from loopback and name a loopback
@@ -44,6 +45,7 @@ from overmark.glyphs import SPRITE
 from overmark.web.access import Sessions
 from overmark.web.fingerprint import StaticFingerprint, matches
 from overmark.web.layouts_routes import layouts_router
+from overmark.web.scenes_routes import scenes_router
 from overmark.web.settings_api import CHOICES, SettingsError, checked_update
 from overmark.web.signin import sign_in_router, signed_in
 from overmark.workspaces.model import Spot
@@ -100,6 +102,12 @@ class Backend(Protocol):
     def apply_workspace(self, index: int) -> str | None:
         """Start putting a workspace back; a message when it cannot start."""
 
+    def scene_report(self) -> dict[str, Any]:
+        """Every scene, its steps and its last run (``scenes/runner.py``'s ``report``)."""
+
+    def run_scene(self, name: str) -> str | None:
+        """Start the scene called ``name``; a message when there is none or one is running."""
+
 
 def _host_name(host_header: str) -> str:
     return (urlsplit("//" + host_header).hostname or "").lower()
@@ -148,6 +156,18 @@ def _access_guard(bind: Bind, sessions: Sessions):
     return access_guard
 
 
+def _add_compression_and_timing(app: FastAPI) -> None:
+    # Added first so it sits inside every other middleware and sees whole responses; PNGs are
+    # already compressed.
+    app.add_middleware(
+        GZipMiddleware,
+        minimum_size=GZIP_MIN_BYTES,
+        exclude_content_types=(*DEFAULT_EXCLUDED_CONTENT_TYPES, "image/png"),
+    )
+    # Logs a slow request with where its time went (a stuck Qt thread, a slow ffmpeg listing).
+    app.add_middleware(RequestTimingMiddleware)
+
+
 def create_app(
     backend: Backend,
     *,
@@ -171,20 +191,12 @@ def create_app(
     sprite = SPRITE.read_text(encoding="utf-8")
     version = version_payload(git_sha, pid, built_at)
     fingerprint = StaticFingerprint(STATIC_DIR)
-    # Added first so it sits inside every other middleware and sees whole responses; PNGs are
-    # already compressed.
-    app.add_middleware(
-        GZipMiddleware,
-        minimum_size=GZIP_MIN_BYTES,
-        exclude_content_types=(*DEFAULT_EXCLUDED_CONTENT_TYPES, "image/png"),
-    )
-    # Logs a slow request with where its time went (a stuck Qt thread, a slow ffmpeg listing).
-    app.add_middleware(RequestTimingMiddleware)
-
+    _add_compression_and_timing(app)
     sessions = Sessions()
     app.middleware("http")(_access_guard(bind, sessions))
     app.include_router(sign_in_router(bind, sessions, is_this_pc))
     app.include_router(layouts_router(backend))
+    app.include_router(scenes_router(backend))
 
     @app.exception_handler(TimeoutError)
     async def app_stuck(_request: Request, exc: TimeoutError) -> JSONResponse:

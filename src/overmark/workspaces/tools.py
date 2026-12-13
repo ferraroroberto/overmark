@@ -80,6 +80,7 @@ class _Run:
     placed: int = 0
     problems: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    on_done: Callable[[bool, str], None] | None = None  # (every window placed, the notice)
 
 
 class Workspaces(QObject):
@@ -163,8 +164,9 @@ class Workspaces(QObject):
 
     # ----- applying ------------------------------------------------------------------
 
-    def apply(self, index: int) -> str | None:
-        """Start putting workspace ``index`` back; the reason when it cannot start."""
+    def apply(self, index: int, on_done: Callable[[bool, str], None] | None = None) -> str | None:
+        """Start putting workspace ``index`` back; the reason when it cannot start. ``on_done``
+        hears whether every window went into place, and the notice, once the run ends."""
         workspaces = self._layouts().workspaces
         if not 0 <= index < len(workspaces):
             return "There is no such workspace."
@@ -184,6 +186,7 @@ class Workspaces(QObject):
         run = _Run(
             workspace.name, len(spots), workspace.timeout_s, areas, {w.hwnd for w in windows}
         )
+        run.on_done = on_done
         self._run = run
         log.info("ℹ️ applying workspace %r (%d window(s))", workspace.name, len(spots))
         deadline = self._clock() + workspace.timeout_s
@@ -282,3 +285,5 @@ class Workspaces(QObject):
         else:
             log.info("✅ %s", text)
         self.notify.emit(text)
+        if run.on_done is not None:
+            run.on_done(not run.problems, text)

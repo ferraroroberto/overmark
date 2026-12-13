@@ -56,6 +56,7 @@ def test_each_settings_sheet_opens_and_closes(page: Page) -> None:
             "#workspaceList [data-workspace] >> nth=0",
             "#workspaceSheet",
         ),
+        ("settings.scene", "screens", "#sceneList [data-scene] >> nth=0", "#sceneSheet"),
     )
     for name, tab, opener, selector in sheets:
         page.locator(f'.tabs .tab[data-tab="{tab}"]').click()
@@ -65,6 +66,24 @@ def test_each_settings_sheet_opens_and_closes(page: Page) -> None:
         surface(page, name)
         sheet.locator(".detail-close").click()
         expect(sheet).to_be_hidden()
+
+
+def test_a_scene_runs_from_its_button_and_its_sheet_edits_the_steps(page: Page) -> None:
+    _open_settings(page, "screens")
+    pad = page.locator("#scenePads .scene-pad", has_text="Presenting")
+    pad.click()
+    expect(page.locator("#toast")).to_contain_text('Running "Presenting"')
+    expect(pad.locator(".scene-pad-status")).to_contain_text("4 done")
+    surface(page, "settings.scenes")
+
+    page.locator("#sceneList [data-scene] >> nth=0").click()
+    sheet = page.locator("#sceneSheet")
+    expect(sheet.locator(".scene-outcome")).to_have_count(4)
+    sheet.locator("#sceneAddStep").click()
+    sheet.locator(".scene-step-kind >> nth=4").select_option("recording")
+    sheet.locator("#sceneSheetDone").click()
+    expect(sheet).to_be_hidden()
+    expect(page.locator("#sceneList [data-scene] >> nth=0")).to_contain_text("5 steps")
 
 
 def test_the_password_sheet_stores_a_password(page: Page) -> None:

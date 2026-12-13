@@ -199,3 +199,36 @@ a.settings-row { color: inherit; text-decoration: none; }
 .workspace-spot-head { display: flex; align-items: center; gap: var(--space-sm); }
 .workspace-spot-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .workspace-spot-where { color: var(--muted); font-size: var(--font-body-sm); }
+
+/* The scenes' run buttons: large tiles a thumb can hit on a phone, two to a row where the page
+   is wide enough, each with its last run below the name. */
+.scene-pads {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+.scene-pads .scene-pad {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--space-sm);
+  min-height: 64px;
+  height: auto;
+  padding: var(--space-sm) var(--space-md);
+  text-align: left;
+}
+.scene-pad .icon { grid-row: span 2; }
+.scene-pad-name { font-weight: 600; overflow-wrap: anywhere; }
+.scene-pad-status { color: var(--muted); font-size: var(--font-body-sm); }
+.scene-pad[data-tone="warn"] .scene-pad-status { color: var(--danger-text); }
+.scene-pad[data-tone="busy"] .scene-pad-status { color: var(--accent-text); }
+
+/* The scene sheet: each step a kind picker with its move and remove buttons, then its fields;
+   the last run lists each step's outcome under its name. */
+.scene-steps, .scene-outcomes { list-style: none; margin: 0; padding: 0; }
+.scene-step-kind { flex: 1; min-width: 0; }
+.scene-outcome { display: flex; flex-direction: column; margin-top: var(--space-sm); }
+.scene-outcome-status { color: var(--muted); font-size: var(--font-body-sm); }
+.scene-outcome[data-status="failed"] .scene-outcome-status { color: var(--danger-text); }
+.scene-outcome[data-status="done"] .scene-outcome-status { color: var(--success); }

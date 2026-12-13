@@ -1,8 +1,8 @@
 """Pin the focused window on top, and snap, step, move and tile windows from hotkeys.
 
-Each action works on the foreground window. A window that cannot be moved or pinned (a
-program running as administrator, while Overmark does not) is named in a notice, never
-skipped in silence.
+Each action works on the foreground window; a scene pins a window found by its program. A
+window that cannot be moved or pinned (a program running as administrator, while Overmark does
+not) is named in a notice, never skipped in silence.
 """
 
 from __future__ import annotations
@@ -10,6 +10,8 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
+from pathlib import PureWindowsPath
 from types import ModuleType
 
 from PySide6.QtCore import QObject, QTimer, Signal
@@ -235,21 +237,41 @@ class WindowTools(QObject):
         if hwnd in self._pins:
             self.unpin(hwnd)
             return
+        reason = self._pin(hwnd)
+        if reason:
+            self.notify.emit(reason)
+
+    def pin_matching(self, program: str, title: str) -> tuple[bool, str]:
+        """Pin the frontmost window of ``program`` (its file name) whose title fits the pattern
+        ``title`` (case ignored): whether a window is pinned now, and what happened."""
+        api = self._api
+        wanted = PureWindowsPath(program).name.casefold()
+        for hwnd in api.application_windows():
+            if api.process_name(hwnd).casefold() != wanted:
+                continue
+            if not fnmatchcase(api.title(hwnd).casefold(), title.casefold()):
+                continue
+            if hwnd in self._pins:
+                return True, f"{describe(api, hwnd)} is already pinned"
+            reason = self._pin(hwnd)
+            return (False, reason) if reason else (True, f"pinned {describe(api, hwnd)}")
+        return False, f"no open window of {program} has a title like {title}"
+
+    def _pin(self, hwnd: int) -> str | None:
+        """Pin ``hwnd`` on top; the reason when it cannot be."""
         api = self._api
         reason = self._out_of_reach(hwnd, "pin")
         if reason:
-            self.notify.emit(reason)
-            return
+            return reason
         was_topmost = api.is_topmost(hwnd)
         error = api.set_topmost(hwnd, True)
         if error or not api.is_topmost(hwnd):
             log.warning("⚠️ pin refused (error %d)", error)
-            self.notify.emit(
+            return (
                 f"Windows refused to pin {describe(api, hwnd)}"
                 + (f" (error {error})" if error else "")
                 + "; it may run as administrator."
             )
-            return
         pin = _Pin(hwnd, describe(api, hwnd), was_topmost, None, None)
         pin.watch = api.WindowWatch(hwnd, lambda h, event, own=hwnd: self._on_event(own, h, event))
         self._pins[hwnd] = pin
@@ -258,6 +280,7 @@ class WindowTools(QObject):
         if pin.border is None:
             self.notify.emit(f"Pinned {pin.name} on top.")
         self.pins_changed.emit()
+        return None
 
     def _sync_border(self, pin: _Pin) -> None:
         wanted = self._options().pin_border

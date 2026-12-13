@@ -1,6 +1,6 @@
 # Overmark
 
-Screens, screenshots, annotation and recording. Today it is screen annotation for live facilitation: draw on any screen (pen, highlighter, arrow, text, laser) while the toolbar stays out of the capture, so an audience sees only the ink, record the screen, take region screenshots, pin a window on top, snap windows by keyboard, switch display profiles by hotkey and put saved workspaces of apps back in their places. Scenes that compose them, and a remote API, are the next step in this repo's tracker.
+Screens, screenshots, annotation and recording. Today it is screen annotation for live facilitation: draw on any screen (pen, highlighter, arrow, text, laser) while the toolbar stays out of the capture, so an audience sees only the ink, record the screen, take region screenshots, pin a window on top, snap windows by keyboard, switch display profiles by hotkey, put saved workspaces of apps back in their places, and run scenes that compose all of these from a hotkey, a phone or another app.
 
 > **Name.** "Overmark" is a working name. A trademark and store-name check is still pending; do not treat it as final.
 
@@ -24,6 +24,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 - Window tools (see [Windows](#windows)): pin the focused window on top with a ring around it, snap it to halves, thirds or a grid cell, move it to the next screen, or tile every open window on the screen, all by hotkey.
 - Display profiles (see [Display profiles](#display-profiles)): save the screens' arrangement, resolution, refresh rate, orientation and primary screen, apply one from its hotkey, and keep it or let it go back after 15 seconds.
 - Workspaces (see [Workspaces](#workspaces)): save which apps are open and where, then move each one back into place, or start it if it is closed, from Settings or a hotkey of your choice.
+- Scenes (see [Scenes](#scenes)): ordered steps over display profiles, workspaces, pinning, keep-awake, drawing presets and recording, run from a hotkey, a button on the settings page (a phone included) or another app through `POST /api/scenes/<name>/run`, each step reporting done, skipped or failed with its reason.
 - Settings is a web page: Settings in the tray menu or on the toolbar opens `http://127.0.0.1:8467/` in the browser (see [Settings](#settings)); once an app password is set it is also open from a phone (see [Remote access](#remote-access)).
 - The toolbar, cheat-sheet, recording chip and tray menu follow the fleet design system in light and dark, switching with the Windows theme, with Lucide icons throughout ([docs/design-tokens.md](docs/design-tokens.md)); the settings page is built from the fleet's vendored web components.
 - Mouse, touch and pen share one input path; pen pressure varies the width and the pen's eraser end (or barrel button) erases whole strokes.
@@ -66,7 +67,7 @@ Settings in the tray menu or on the toolbar stops drawing and opens the settings
 
 - **Draw**: Drawing (cover all screens, fading), Presets, Preset hotkeys (one optional hotkey per preset, with Clear).
 - **Record**: Recording, Recording file, Recording audio.
-- **Screens**: Screenshot (on or off, its hotkey, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, JPEG quality), Windows (on or off, the pin border, the grid size), Window hotkeys (each optional, with Clear), Display profiles (save, rename, rebind, apply, delete), Workspaces (save, rename, bind a hotkey, edit each window's title and start arguments, apply, delete) and Layouts file (export and import).
+- **Screens**: Screenshot (on or off, its hotkey, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, JPEG quality), Windows (on or off, the pin border, the grid size), Window hotkeys (each optional, with Clear), Display profiles (save, rename, rebind, apply, delete), Workspaces (save, rename, bind a hotkey, edit each window's title and start arguments, apply, delete), Scenes (run, add, edit steps, bind a hotkey, delete) and Layouts file (export and import).
 - **General**: Hotkeys (the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Keep-awake, Display (text size), Security (the app password and the Access row) and About.
 
 Each tab has a deep link, `#draw`, `#record`, `#screens` or `#general` (for example `http://127.0.0.1:8467/#record`), so the tray or another app can open one directly; without one the page opens the tab last used. A sun or moon button in each tab's header switches the page between light and dark.
@@ -172,13 +173,61 @@ A display profile is the screens as they were when you saved it: where each one 
 
 Applying a profile changes every screen in one step and then asks on this PC whether to keep it. Enter or **Keep** keeps it; Esc, **Revert**, or doing nothing for 15 seconds puts the previous settings back, so a profile that leaves a screen dark never strands you. A profile finds its screens by their EDID (maker, model and serial number), so it follows the monitors whichever port or dock they come back on; a screen it holds that is not connected, or a connected one it does not hold, is named in a notification, and a profile whose primary screen is missing is not applied. A screen connected or disconnected (a dock or undock) is named in a notification too. Windows refuses display changes inside a Remote Desktop session, and Overmark says so rather than trying. Nothing here needs administrator rights. The per-screen scale percentage is not part of a profile: Windows has no documented way to set it.
 
-Profiles live in `layouts.json` beside `config.json` (git-ignored; setup creates an empty one from `layouts.sample.json`), with the workspaces. **Export layouts.json** downloads it; **Import layouts.json** replaces every profile and workspace with the file's, after the same checks a save gets (a hotkey that clashes is refused with the reason). An unreadable `layouts.json` is moved aside as `layouts.json.unreadable-<stamp>` and never overwritten.
+Profiles live in `layouts.json` beside `config.json` (git-ignored; setup creates an empty one from `layouts.sample.json`), with the workspaces and scenes. **Export layouts.json** downloads it; **Import layouts.json** replaces every profile, workspace and scene with the file's, after the same checks a save gets (a hotkey that clashes is refused with the reason). An unreadable `layouts.json` is moved aside as `layouts.json.unreadable-<stamp>` and never overwritten.
 
 ## Workspaces
 
 A workspace is the apps that were open when you saved it and where each one sat. **Save the open windows as a workspace** in Settings > Screens keeps, for every visible window, its program, window class, a title pattern, its screen (numbered left to right, then top to bottom) and its place on that screen, and whether it was maximised; up to nine workspaces. Minimised windows are not saved, and a window whose program Overmark may not read (one running as administrator) is left out and named. A workspace's sheet renames it, binds or clears a hotkey (none by default), switches **Move open windows**, sets how long to wait for each app (15 seconds by default), edits each window's title pattern and start arguments or leaves a window out, applies it, saves the open windows into it, or deletes it.
 
 Applying a workspace moves each open window that matches a saved one into its place, then starts the program of every saved window left over and places the new window as soon as it appears. With **Move open windows** off, every app is started again and the windows already open are left alone. A window matches when its program file name and window class are the same and its title fits the pattern: `*` matches any text, and a program's only window is saved with `*`, while two windows of one program keep their own titles so each finds its own. Matching is best-effort and never guesses: browsers, Office and Teams often open a new document inside a window already running, so an app that shows no new window in time is named in the notice ("Could not place notes.exe: no new window within 15 s."). A program that is no longer installed, a Store app (which cannot be started from its window), a window running as administrator, and a saved screen that is not connected (its window goes to screen 1) are each named too. One notification says how many windows are in place.
+
+## Scenes
+
+A scene is an ordered list of steps that puts the screens into one state in one go: apply a display profile, open a workspace, pin a window (the frontmost window of a program whose title fits a pattern), unpin every window, switch keep-awake on or off, pick a drawing preset (and start drawing, or not), and start or stop a recording. **New scene** in Settings > Screens opens its sheet: a name, a hotkey (none by default), and its steps, each added, changed, moved up or down, or removed; up to nine scenes of up to twenty steps. Scenes live in `layouts.json` with the profiles and workspaces, so export and import carry them too. A step names its profile or workspace by name: a renamed or deleted one makes that step fail with the reason, and the sheet marks it "not found".
+
+A scene runs from its hotkey, from its button at the top of the Scenes group (the page's phone view shows them as large tiles), from **Run now** in its sheet, or from another app through the API below. Its steps run one after another; each ends **done**, **skipped** (already so: keep-awake already on, nothing pinned, a recording already running, the window tools switched off) or **failed**, with the reason, and a failed step does not stop the ones after it. A display profile step waits for its keep-or-revert prompt on this PC, so it is kept only when someone clicks Keep within 15 seconds, and a workspace step waits until its windows are placed or timed out. A recording step where ffmpeg is missing or blocked fails as "recording is unavailable". One scene runs at a time. When it ends, one notification names each failure, and the Scenes group and the sheet show each step's outcome until Overmark quits.
+
+### Running a scene from another app
+
+The settings server answers two routes, on the same address and under the same access rule as the page: free from this PC, a signed-in session from any other device (see [Remote access](#remote-access)).
+
+| Route | Answer |
+|---|---|
+| `GET /api/scenes` | `{"scenes": [{"name", "hotkey", "steps": [label, ...], "last_run": null or {"started_at", "finished_at", "running", "current_step", "counts": {"done", "skipped", "failed"}, "steps": [{"label", "status", "reason"}, ...]}}, ...], "running": name or null}`; a step's `status` is `pending`, `running`, `done`, `skipped` or `failed` |
+| `POST /api/scenes/<name>/run` | `202 {"running": name}` once it starts; `404` when no scene has that name (case ignored), `409` while another scene runs, each with `{"error": reason}` |
+
+The run returns at once; read `GET /api/scenes` for the outcome. From this PC (a launcher job, a button deck):
+
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:8467/api/scenes/Presenting/run
+Invoke-RestMethod http://127.0.0.1:8467/api/scenes
+```
+
+From another device, sign in once with the app password and send the session cookie with each call (the certificate is self-signed unless you supplied one, hence `-k`):
+
+```bash
+curl -k -c overmark.cookies -H "Content-Type: application/json" -d '{"password": "..."}' https://<this PC's address>:8467/api/login
+curl -k -b overmark.cookies -X POST https://<this PC's address>:8467/api/scenes/Presenting/run
+```
+
+A scene name with spaces or other characters goes URL-encoded (`Board%20review`). A call that is not signed in gets `401`, and a write sent from another site's page gets `403`.
+
+A sample app-launcher job, its `http-check` kind with no script (a phone tap or a Stream Deck button on the Jobs tab runs it; the job succeeds when the scene starts):
+
+```json
+{
+  "id": "overmark-presenting",
+  "name": "Overmark: Presenting",
+  "kind": "http-check",
+  "kind_config": {
+    "url": "http://127.0.0.1:8467/api/scenes/Presenting/run",
+    "method": "POST",
+    "expect_status": 202
+  }
+}
+```
+
+Once an app password is set the server serves HTTPS, so the URL becomes `https://127.0.0.1:8467/...`.
 
 ## Install
 

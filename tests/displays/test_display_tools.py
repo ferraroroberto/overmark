@@ -152,3 +152,15 @@ def test_the_real_prompt_reverts_when_its_time_runs_out(qapp) -> None:
         prompt._tick()
     prompt.keep()  # too late: the prompt already reverted
     assert outcome == ["reverted"]
+
+
+def test_a_scene_hears_whether_the_profile_was_kept(tools) -> None:
+    heard = []
+    tools.apply(0, lambda kept, text: heard.append((kept, text)))
+    tools.prompts[0].kept.emit()
+    tools.apply(0, lambda kept, text: heard.append((kept, text)))
+    tools.prompts[1].reverted.emit()
+    assert heard == [
+        (True, "kept"),
+        (False, '"Swap" was not kept: the previous display settings are back.'),
+    ]

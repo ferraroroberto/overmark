@@ -18,6 +18,7 @@ import tempfile
 import time
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
@@ -25,6 +26,8 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from overmark.buildprobe import VERSION_PATH  # noqa: E402
 from overmark.config import Settings  # noqa: E402
 from overmark.displays.profiles import Layouts, Profile, Screen  # noqa: E402
+from overmark.scenes.model import DONE, Scene, Step, find  # noqa: E402
+from overmark.scenes.runner import SceneRunner, report  # noqa: E402
 from overmark.web.server import WebServer, create_app  # noqa: E402
 from overmark.workspaces.model import Spot, Workspace  # noqa: E402
 
@@ -34,6 +37,16 @@ SPOTS = [
     Spot(r"Apps\Notes\notes.exe", "NotesWindow", "*", 1, 0, 0, 960, 1040),
     Spot(r"Apps\Sheets\sheets.exe", "SheetsFrame", "*", 1, 960, 0, 960, 1040, True),
 ]
+SCENE = Scene(
+    "Presenting",
+    "",
+    [
+        Step("display_profile", {"profile": "Desk"}),
+        Step("workspace", {"workspace": "Writing"}),
+        Step("keep_awake", {"on": True}),
+        Step("preset", {"preset": 2, "draw": False}),
+    ],
+)
 READY_TIMEOUT_S = 15
 
 
@@ -43,7 +56,15 @@ class SyntheticBackend:
     def __init__(self) -> None:
         self.current = Settings()
         self.current_layouts = Layouts(
-            [Profile("Desk", "ctrl+alt+1", [SCREEN])], [Workspace("Writing", spots=list(SPOTS))]
+            [Profile("Desk", "ctrl+alt+1", [SCREEN])],
+            [Workspace("Writing", spots=list(SPOTS))],
+            [copy.deepcopy(SCENE)],
+        )
+        # The real runner over steps that all succeed at once: nothing on this PC changes.
+        self.scenes = SceneRunner(
+            lambda _step, done: done(DONE, ""),
+            lambda _ms, _work: lambda: None,
+            lambda: time.strftime("%Y-%m-%dT%H:%M:%S"),
         )
 
     def settings(self) -> Settings:
@@ -83,6 +104,13 @@ class SyntheticBackend:
 
     def apply_workspace(self, index: int) -> str | None:
         return None
+
+    def scene_report(self) -> dict[str, Any]:
+        return report(self.current_layouts.scenes, self.scenes)
+
+    def run_scene(self, name: str) -> str | None:
+        scene = find(self.current_layouts.scenes, name)
+        return self.scenes.run(scene) if scene else f'There is no scene named "{name}".'
 
 
 def _no_restart(_spec_path: Path, _root: Path) -> None:

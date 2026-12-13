@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import logging
 from collections.abc import Callable
+from typing import Any
 
 from PySide6.QtCore import QDir
 from PySide6.QtWidgets import QFileDialog
@@ -16,6 +17,7 @@ from overmark.displays.tools import DisplayProfiles
 from overmark.recording.controls import list_microphones
 from overmark.recording.loopback import list_loopback_devices
 from overmark.recording.monitors import describe
+from overmark.scenes.runner import SceneRunner, report
 from overmark.web.bridge import QtBridge
 from overmark.workspaces.model import Spot
 from overmark.workspaces.tools import Workspaces
@@ -36,6 +38,8 @@ class QtBackend:
         displays: DisplayProfiles,
         workspaces: Workspaces,
         apply_layouts: Callable[[Layouts], str | None],
+        scenes: SceneRunner,
+        run_scene: Callable[[str], str | None],
     ) -> None:
         self._bridge = bridge
         self._read = read
@@ -43,6 +47,8 @@ class QtBackend:
         self._displays = displays
         self._workspaces = workspaces
         self._apply_layouts = apply_layouts
+        self._scenes = scenes
+        self._run_scene = run_scene
 
     def settings(self) -> Settings:
         return self._bridge.call(lambda: copy.deepcopy(self._read()))
@@ -86,3 +92,9 @@ class QtBackend:
 
     def apply_workspace(self, index: int) -> str | None:
         return self._bridge.call(lambda: self._workspaces.apply(index))
+
+    def scene_report(self) -> dict[str, Any]:
+        return self._bridge.call(lambda: report(self._displays.layouts.scenes, self._scenes))
+
+    def run_scene(self, name: str) -> str | None:
+        return self._bridge.call(lambda: self._run_scene(name))
