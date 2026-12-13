@@ -10,7 +10,16 @@
     "preset_4": "",
     "preset_5": "",
     "preset_6": "",
-    "preset_7": ""
+    "preset_7": "",
+    "window_pin": "ctrl+alt+p",
+    "window_left": "ctrl+alt+left",
+    "window_right": "ctrl+alt+right",
+    "window_up": "ctrl+alt+up",
+    "window_down": "ctrl+alt+down",
+    "window_centre": "ctrl+alt+c",
+    "window_grid": "ctrl+alt+g",
+    "window_next_screen": "ctrl+alt+n",
+    "window_distribute": "ctrl+alt+w"
   },
   "screens": {
     "cover_all": true
@@ -173,6 +182,12 @@
     "file_prefix": "snap",
     "show_loupe": true,
     "hold_to_capture": false
+  },
+  "windows": {
+    "enabled": true,
+    "pin_border": true,
+    "grid_columns": 2,
+    "grid_rows": 2
   },
   "toolbar": {
     "positions": {}

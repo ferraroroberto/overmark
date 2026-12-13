@@ -309,6 +309,124 @@
         </label>
       </section>
       <p class="settings-footnote">Files are named prefix_date_time.jpg; an existing file is never overwritten.</p>
+
+      <h2 class="settings-group-label" id="groupWindows">Windows</h2>
+      <section class="card settings-group" aria-labelledby="groupWindows">
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Pin and snap windows</span>
+            <span class="settings-row-hint">Hotkeys act on the window you are using</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="windows.enabled" data-track="settings.windows"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pin"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Border on pinned windows</span>
+            <span class="settings-row-hint">Left out of screenshots and recordings</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="windows.pin_border" data-track="settings.windows-border"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
+          <span class="settings-row-label">Grid columns</span>
+          <select class="settings-row-select" id="gridColumnsSelect" data-path="windows.grid_columns" data-kind="int" data-track="settings.windows-columns"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
+          <span class="settings-row-label">Grid rows</span>
+          <select class="settings-row-select" id="gridRowsSelect" data-path="windows.grid_rows" data-kind="int" data-track="settings.windows-rows"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
+      </section>
+
+      <h2 class="settings-group-label" id="groupWindowKeys">Window hotkeys</h2>
+      <section class="card settings-group" aria-labelledby="groupWindowKeys">
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_pin" data-optional="true" data-title="Pin on top hotkey" data-track="settings.hotkey-pin">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pin"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Pin on top</span>
+            <span class="settings-row-hint">Again to unpin</span>
+          </span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_left" data-optional="true" data-title="Snap left hotkey" data-track="settings.hotkey-left">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Snap left</span>
+            <span class="settings-row-hint">Half, third, two thirds</span>
+          </span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_right" data-optional="true" data-title="Snap right hotkey" data-track="settings.hotkey-right">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Snap right</span>
+            <span class="settings-row-hint">Half, third, two thirds</span>
+          </span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_up" data-optional="true" data-title="Snap up hotkey" data-track="settings.hotkey-up">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Snap up</span>
+            <span class="settings-row-hint">Top half, full screen</span>
+          </span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_down" data-optional="true" data-title="Snap down hotkey" data-track="settings.hotkey-down">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Snap down</span>
+            <span class="settings-row-hint">Bottom half</span>
+          </span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_centre" data-optional="true" data-title="Snap centre hotkey" data-track="settings.hotkey-centre">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-square"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Snap centre</span>
+            <span class="settings-row-hint">Middle third, middle two thirds</span>
+          </span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_grid" data-optional="true" data-title="Step through the grid hotkey" data-track="settings.hotkey-grid">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Step through the grid</span>
+            <span class="settings-row-hint">One cell at a time, in reading order</span>
+          </span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_next_screen" data-optional="true" data-title="Move to the next screen hotkey" data-track="settings.hotkey-next-screen">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Move to the next screen</span>
+            <span class="settings-row-hint">Same spot, left to right</span>
+          </span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_distribute" data-optional="true" data-title="Distribute windows hotkey" data-track="settings.hotkey-distribute">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-square-kanban"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Distribute windows</span>
+            <span class="settings-row-hint">Tile every open window on the screen</span>
+          </span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+      </section>
+      <p class="settings-footnote">Press a snap hotkey again to step to its next place. A window running as administrator cannot be moved or pinned: Overmark names it instead.</p>
     </div>
   </section>
 
@@ -473,7 +591,7 @@
     </div>
     <div class="settings-sheet-body">
       <input class="input-native hotkey-capture" id="hotkeyCapture" type="text" placeholder="None" readonly autofocus aria-describedby="hotkeyHint" aria-labelledby="hotkeySheetTitle">
-      <p class="sheet-hint" id="hotkeyHint">Press the new combination: Ctrl, Alt or Win with a letter, a digit, F1 to F24, Space, Pause, Insert, Home or End.</p>
+      <p class="sheet-hint" id="hotkeyHint">Press the new combination: Ctrl, Alt or Win with a letter, a digit, an arrow, F1 to F24, Space, Pause, Insert, Home or End.</p>
       <button type="button" class="button-surface" id="hotkeyClear" data-track="settings.hotkey-clear" hidden>
         <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg> Clear
       </button>

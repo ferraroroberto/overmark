@@ -20,7 +20,10 @@ const APP = 'overmark'; // the localStorage prefix the boot script reads
 const THEME_KEY = APP + '.theme';
 const TAB_KEY = APP + '.tab';
 const MODIFIERS = ['Control', 'Alt', 'Shift', 'Meta', 'OS'];
-const NAMED_KEYS = { Space: 'space', Pause: 'pause', Insert: 'insert', Home: 'home', End: 'end' };
+const NAMED_KEYS = {
+  Space: 'space', Pause: 'pause', Insert: 'insert', Home: 'home', End: 'end',
+  ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down',
+};
 const FOLLOW_AFTER_MS = 10000; // how long the old server stays silent before the page moves on
 
 let settings = null; // the last settings the app confirmed
@@ -175,8 +178,8 @@ function render() {
     if (document.activeElement !== input) input.value = getPath(settings, input.dataset.path);
   });
   // The fixed rows only: renderPresetHotkeys fills its own.
-  document.querySelectorAll('[data-hotkey]:not([data-optional]) .settings-row-value').forEach((el) => {
-    el.textContent = comboText(settings.hotkey[el.parentElement.dataset.hotkey]);
+  document.querySelectorAll('[data-hotkey] .settings-row-value').forEach((el) => {
+    el.textContent = comboText(settings.hotkey[el.parentElement.dataset.hotkey]) || 'None';
   });
   document.querySelectorAll('[data-text]').forEach((row) => {
     const value = getPath(settings, row.dataset.text);
@@ -194,6 +197,8 @@ function render() {
   const qualities = [...new Set([...choices.jpeg_qualities, settings.snap.jpeg_quality])].sort((a, b) => a - b);
   fillSelect($('jpegSelect'), qualities.map((q) => [q, String(q)]), settings.snap.jpeg_quality);
   fillSelect($('awakeModeSelect'), choices.awake_modes, settings.keep_awake.mode);
+  fillSelect($('gridColumnsSelect'), choices.grid_columns.map((n) => [n, String(n)]), settings.windows.grid_columns);
+  fillSelect($('gridRowsSelect'), choices.grid_rows.map((n) => [n, String(n)]), settings.windows.grid_rows);
   fillSelect($('micSelect'), deviceOptions(devices.microphones, rec.microphone.device, 'No microphone found'), rec.microphone.device);
   const outputs = devices.system_audio;
   const outputOptions = outputs.length ? [['', 'Default output'], ...deviceOptions(outputs, rec.system_audio.device, '')] : deviceOptions([], rec.system_audio.device, 'No output found');

@@ -24,7 +24,7 @@ from overmark import config as config_mod
 from overmark import icons, theme, win32
 from overmark._vendored.single_instance import SingleInstance
 from overmark.buildprobe import VERSION_PORT, read_git_sha, started_at
-from overmark.config import PRESET_COUNT, Settings
+from overmark.config import PRESET_COUNT, WINDOW_HOTKEYS, Settings
 from overmark.controller import Controller
 from overmark.keepawake import POLL_MS, KeepAwakeEngine
 from overmark.keymap import parse_hotkey
@@ -36,6 +36,7 @@ from overmark.toolbar import CheatSheet, Toolbar
 from overmark.web.bridge import QtBridge
 from overmark.web.qt_backend import QtBackend
 from overmark.web.server import WebServer, create_app
+from overmark.windows.tools import WindowTools
 
 log = logging.getLogger(__name__)
 
@@ -50,12 +51,15 @@ RECORD_HOTKEY_ID = 0x4F4E
 PAUSE_HOTKEY_ID = 0x4F4F
 PRESET_HOTKEY_IDS = tuple(range(0x4F50, 0x4F50 + PRESET_COUNT))
 SNAP_HOTKEY_ID = 0x4F50 + PRESET_COUNT
+# Key under ``hotkey`` to id, for each window tool.
+WINDOW_HOTKEY_IDS = {key: 0x4F60 + n for n, (key, _default, _label) in enumerate(WINDOW_HOTKEYS)}
 HOTKEY_LABELS = {
     DRAW_HOTKEY_ID: "Draw",
     RECORD_HOTKEY_ID: "Start/stop recording",
     PAUSE_HOTKEY_ID: "Pause recording",
     SNAP_HOTKEY_ID: "Screenshot",
     **{hotkey_id: f"Preset {n}" for n, hotkey_id in enumerate(PRESET_HOTKEY_IDS, 1)},
+    **{WINDOW_HOTKEY_IDS[key]: label for key, _default, label in WINDOW_HOTKEYS},
 }
 TRAY_SIZES = (16, 20, 24, 32, 40, 48, 64)  # Windows picks per DPI; small sizes stay crisp
 # Long enough for the tray menu to close, so it is not in the frozen frame.
@@ -126,6 +130,21 @@ class OvermarkApp:
         )
         self.snap.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
 
+        self.windows = WindowTools(lambda: self.controller.settings.windows)
+        self.windows.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
+        self.windows.pins_changed.connect(self._update_menu)
+        window_actions = {
+            "window_pin": self.windows.toggle_pin,
+            "window_left": partial(self.windows.snap, "left"),
+            "window_right": partial(self.windows.snap, "right"),
+            "window_up": partial(self.windows.snap, "up"),
+            "window_down": partial(self.windows.snap, "down"),
+            "window_centre": partial(self.windows.snap, "centre"),
+            "window_grid": self.windows.grid,
+            "window_next_screen": self.windows.next_screen,
+            "window_distribute": self.windows.distribute,
+        }
+
         self.hotkey_filter = HotkeyFilter(
             {
                 DRAW_HOTKEY_ID: self.controller.toggle_draw,
@@ -136,6 +155,7 @@ class OvermarkApp:
                     hotkey_id: partial(self.controller.draw_with_preset, index)
                     for index, hotkey_id in enumerate(PRESET_HOTKEY_IDS)
                 },
+                **{WINDOW_HOTKEY_IDS[key]: action for key, action in window_actions.items()},
             }
         )
         qapp.installNativeEventFilter(self.hotkey_filter)
@@ -237,15 +257,17 @@ class OvermarkApp:
 
     @staticmethod
     def wanted_hotkeys(settings: Settings) -> dict[int, str]:
-        """Id to combo for every hotkey the settings define; an unset preset, or the screenshot
-        while it is switched off, has none."""
+        """Id to combo for every hotkey the settings define; an unset preset or window tool, or
+        the screenshot or window tools while switched off, has none."""
         presets = zip(PRESET_HOTKEY_IDS, settings.preset_hotkeys, strict=True)
+        windows = settings.window_hotkeys if settings.windows.enabled else {}
         return {
             DRAW_HOTKEY_ID: settings.toggle_hotkey,
             RECORD_HOTKEY_ID: settings.record_hotkey,
             PAUSE_HOTKEY_ID: settings.pause_hotkey,
             **{hotkey_id: combo for hotkey_id, combo in presets if combo},
             **({SNAP_HOTKEY_ID: settings.screenshot_hotkey} if settings.snap.enabled else {}),
+            **{WINDOW_HOTKEY_IDS[key]: combo for key, combo in windows.items() if combo},
         }
 
     def register_startup_hotkeys(self) -> None:
@@ -317,6 +339,7 @@ class OvermarkApp:
             return f"{combo.upper()} is already used by another application."
         screens_changed = new.cover_all_screens != old.cover_all_screens
         self.controller.apply_settings(new)
+        self.windows.apply_options()
         if screens_changed:
             self.rebuild_overlays()
         self._update_menu()
@@ -343,6 +366,7 @@ class OvermarkApp:
     def apply_theme(self) -> None:
         self.toolbar.apply_theme()
         self.cheat_sheet.rebuild()
+        self.windows.repaint_borders()
         self._theme_menu()
 
     # ----- tray ----------------------------------------------------------------------
@@ -367,6 +391,9 @@ class OvermarkApp:
             lambda _c: QTimer.singleShot(MENU_CLOSE_MS, self.snap.begin)
         )
         menu.addAction(self.snap_action)
+        self.pins_menu = QMenu("Pinned windows", menu)
+        self.pins_menu.aboutToShow.connect(self._fill_pins_menu)
+        self.pins_action = menu.addMenu(self.pins_menu)
         keys_action = menu.addAction("Cheat-sheet", self.cheat_sheet.toggle)
         settings_action = menu.addAction("Settings…", self.open_settings)
         menu.addSeparator()
@@ -377,6 +404,7 @@ class OvermarkApp:
             clear_action: "trash-2",
             self.awake_action: "sun",
             self.snap_action: "camera",
+            self.pins_action: "pin",
             keys_action: "keyboard",
             settings_action: "settings",
             quit_action: "power",
@@ -387,6 +415,7 @@ class OvermarkApp:
 
     def _theme_menu(self) -> None:
         self._menu.setStyleSheet(theme.stylesheet(theme.tokens()))
+        self.pins_menu.setStyleSheet(theme.stylesheet(theme.tokens()))
         for action, glyph in self._menu_glyphs.items():
             action.setIcon(menu_icon(glyph))
         self._update_menu()
@@ -412,6 +441,19 @@ class OvermarkApp:
             self.pause_action.setEnabled(not idle and not self.recording.busy)
             self.snap_action.setText(f"Screenshot ({settings.screenshot_hotkey.upper()})")
             self.snap_action.setVisible(settings.snap.enabled)
+            pinned = len(self.windows.pinned())
+            self.pins_action.setText(f"Pinned windows ({pinned})" if pinned else "Pinned windows")
+            self.pins_action.setEnabled(bool(pinned))
+            self.pins_action.setVisible(settings.windows.enabled)
+
+    def _fill_pins_menu(self) -> None:
+        """One entry per pinned window (choosing it unpins it), then Unpin all."""
+        self.pins_menu.clear()
+        for hwnd, name in self.windows.pinned():
+            action = self.pins_menu.addAction(f"Unpin {name}")
+            action.triggered.connect(lambda _c=False, h=hwnd: self.windows.unpin(h))
+        self.pins_menu.addSeparator()
+        self.pins_menu.addAction("Unpin all", self.windows.unpin_all)
 
     def _on_tray_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         if reason == QSystemTrayIcon.ActivationReason.Trigger:
@@ -421,6 +463,7 @@ class OvermarkApp:
         self._awake_timer.stop()
         self.keep_awake.release()
         self.recording.shutdown()
+        self.windows.unpin_all()  # nothing stays on top once Overmark is gone
         for hotkey_id in list(self._hotkeys):
             self.unregister_hotkey(hotkey_id)
         self.tray.hide()

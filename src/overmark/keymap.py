@@ -133,7 +133,17 @@ def _virtual_key(key: str) -> int | None:
         return ord(key.upper())
     if key.startswith("f") and key[1:].isdigit() and 1 <= int(key[1:]) <= 24:
         return 0x70 + int(key[1:]) - 1  # VK_F1 .. VK_F24 are contiguous
-    named = {"space": 0x20, "pause": 0x13, "insert": 0x2D, "home": 0x24, "end": 0x23}
+    named = {
+        "space": 0x20,
+        "pause": 0x13,
+        "insert": 0x2D,
+        "home": 0x24,
+        "end": 0x23,
+        "left": 0x25,
+        "up": 0x26,
+        "right": 0x27,
+        "down": 0x28,
+    }
     return named.get(key)
 
 

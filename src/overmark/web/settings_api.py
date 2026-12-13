@@ -1,9 +1,9 @@
 """What the settings page reads and how a save from it is checked. Pure Python, no Qt.
 
 A save carries the whole ``config.json`` shape. It gets the same checks the settings
-window ran before the page replaced it: every hotkey must parse (a preset's may be empty),
-no two hotkeys may share a combo or take an in-draw key, and the keep-awake, recording and
-screenshot values must be valid.
+window ran before the page replaced it: every hotkey must parse (a preset's or a window
+tool's may be empty), no two hotkeys may share a combo or take an in-draw key, and the
+keep-awake, recording, screenshot and window-tool values must be valid.
 A failed check names the problem and changes nothing.
 """
 
@@ -14,6 +14,7 @@ from typing import Any
 from overmark.config import (
     MAX_TRANSPARENCY_PERCENT,
     PRESET_HOTKEY_KEYS,
+    WINDOW_HOTKEYS,
     Settings,
     settings_from_dict,
 )
@@ -36,6 +37,12 @@ from overmark.recording.options import (
     parse_screen,
 )
 from overmark.snap.options import QUALITY_CHOICES, parse_quality, validate_prefix
+from overmark.windows.options import (
+    GRID_COLUMN_CHOICES,
+    GRID_ROW_CHOICES,
+    parse_grid_columns,
+    parse_grid_rows,
+)
 
 # Label shown in errors, then the key under ``hotkey`` in config.json.
 HOTKEYS = (
@@ -45,7 +52,11 @@ HOTKEYS = (
     ("Screenshot", "screenshot"),
 )
 # The same, for the hotkeys that may be left empty.
-PRESET_HOTKEYS = tuple((f"Preset {n}", key) for n, key in enumerate(PRESET_HOTKEY_KEYS, 1))
+OPTIONAL_HOTKEYS = (
+    *((f"Preset {n}", key) for n, key in enumerate(PRESET_HOTKEY_KEYS, 1)),
+    *((label, key) for key, _default, label in WINDOW_HOTKEYS),
+)
+_OPTIONAL_KEYS = frozenset(key for _label, key in OPTIONAL_HOTKEYS)
 
 # The page's pickers: value and label pairs, so the page holds no list of its own.
 CHOICES: dict[str, Any] = {
@@ -62,6 +73,8 @@ CHOICES: dict[str, Any] = {
     ],
     "frame_rates": list(FRAME_RATES),
     "jpeg_qualities": list(QUALITY_CHOICES),
+    "grid_columns": list(GRID_COLUMN_CHOICES),
+    "grid_rows": list(GRID_ROW_CHOICES),
     "name_tokens": list(TOKENS),
     "min_interval_s": MIN_INTERVAL_S,
     "max_interval_s": MAX_INTERVAL_S,
@@ -100,8 +113,8 @@ def checked_update(current: Settings, raw: Any) -> Settings:
         raise SettingsError("The save is not a settings object")
     hotkeys = _block(raw, "hotkey")
     combos = {}
-    for label, key in (*HOTKEYS, *PRESET_HOTKEYS):
-        optional = key in PRESET_HOTKEY_KEYS
+    for label, key in (*HOTKEYS, *OPTIONAL_HOTKEYS):
+        optional = key in _OPTIONAL_KEYS
         combo = hotkeys.get(key, "" if optional else None)
         if optional and combo == "":
             continue
@@ -131,6 +144,10 @@ def checked_update(current: Settings, raw: Any) -> Settings:
     snap = _block(raw, "snap")
     _check("Screenshot", parse_quality, snap.get("jpeg_quality"))
     _check("Screenshot", validate_prefix, snap.get("file_prefix"))
+
+    windows = _block(raw, "windows")
+    _check("Windows", parse_grid_columns, windows.get("grid_columns"))
+    _check("Windows", parse_grid_rows, windows.get("grid_rows"))
 
     updated = settings_from_dict(raw)
     updated.keys = dict(current.keys)
