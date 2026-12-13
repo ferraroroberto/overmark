@@ -52,9 +52,9 @@ Keys reach the app only while drawing, so they never collide with the applicatio
 
 ## Settings
 
-Settings in the tray menu or on the toolbar stops drawing and opens the settings page in the default browser. It is one page of grouped sections: Drawing (cover all screens, fading), Presets, Hotkeys (the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Preset hotkeys (one optional hotkey per preset, with Clear), Recording, Recording file, Recording audio, Keep-awake, Display (text size) and About. A sun or moon button in the header switches the page between light and dark.
+Settings in the tray menu or on the toolbar stops drawing and opens the settings page in the default browser. It is one page of grouped sections: Drawing (cover all screens, fading), Presets, Hotkeys (the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Preset hotkeys (one optional hotkey per preset, with Clear), Recording, Recording file, Recording audio, Keep-awake, Display (text size), Security (the app password and the Access row) and About. A sun or moon button in the header switches the page between light and dark.
 
-Every change is applied at once and nothing needs a restart; app settings are saved to `config.json` (where the rest is kept: [docs/quick-reference.md](docs/quick-reference.md#where-state-lives)). A change the app refuses changes nothing and says why: a hotkey that clashes with another hotkey or an in-draw key, a hotkey another program already holds, an invalid keep-awake interval or file-name pattern, or the microphone on with no device. The folder row's Browse opens a folder picker on this PC.
+Every change is applied at once and nothing needs a restart (the one exception is the first password, see [Remote access](#remote-access)); app settings are saved to `config.json` (where the rest is kept: [docs/quick-reference.md](docs/quick-reference.md#where-state-lives)). A change the app refuses changes nothing and says why: a hotkey that clashes with another hotkey or an in-draw key, a hotkey another program already holds, an invalid keep-awake interval or file-name pattern, or the microphone on with no device. The folder row's Browse opens a folder picker on this PC.
 
 The footer shows the running build. Tapping it opens the fleet restart sheet: check for an update, pull it when the checkout is only behind, and restart Overmark through `tray.bat --restart`. Overmark checks for an update once each time it starts and offers **Pull and restart** when it is behind; the **Update automatically** switch in Settings (off by default) pulls at start and then offers **Restart**.
 
@@ -64,15 +64,15 @@ The page is served by the tray itself (FastAPI on port 8467, bound to 127.0.0.1)
 
 Remote access is on by default, and the fleet's vendored `src/remote_bind.py` decides where the page listens:
 
-| State | Listens on | The Access row in About says |
+| State | Listens on | The Access row in Security says |
 |---|---|---|
 | remote access off (`remote_access` is `false`) | `127.0.0.1`, HTTP | this PC only |
 | on, no app password yet (the default on a new install) | `127.0.0.1`, HTTP | set a password to open it from a phone |
 | on, a password set | every interface, HTTPS | reachable from the phone, other devices sign in |
 
-Set the password once from the repo root with `.\.venv\Scripts\python.exe -m src.password set` (it asks twice and stores only a hash in `config/app_password.json`, git-ignored), then restart Overmark (`tray.bat --restart`): the app reads the password and the setting at start. Open `https://<this PC's address>:8467/` on the phone. The first start with a password makes a self-signed certificate in `webapp/certificates/` (git-ignored; renewed a month before it expires), so the browser warns once and the visit goes on with Proceed. A certificate pair already in that folder (for example from `tailscale cert`) is used as it is. On this PC the tray and the page then open at `https://127.0.0.1:8467/`, which the browser also warns about once.
+Set the password in Settings: **Security**, **Password**, type it twice and save. Only a hash is stored, in `config/app_password.json` (git-ignored). A changed password applies to the next sign-in, with no restart. The first password needs one, because the app chooses where it listens at start: the sheet offers **Restart now**, and once the old server has stopped answering, the page moves to the HTTPS address. From a terminal, `.\.venv\Scripts\python.exe -m src.password set` in the repo root stores the same hash (then `tray.bat --restart` for a first password). The `remote_access` setting is also read at start. Open `https://<this PC's address>:8467/` on the phone. The first start with a password makes a self-signed certificate in `webapp/certificates/` (git-ignored; renewed a month before it expires), so the browser warns once and the visit goes on with Proceed. A certificate pair already in that folder (for example from `tailscale cert`) is used as it is. On this PC the tray and the page then open at `https://127.0.0.1:8467/`, which the browser also warns about once.
 
-Another device signs in with the password before it reads or saves anything (five wrong guesses in a row start a growing wait); this PC never signs in. The folder dialog and the restart sheet act on this PC, so they answer this PC only. Windows may ask once to let Python through the firewall; allow it on private networks. A session lasts until Overmark restarts.
+Another device signs in with the password before it reads or saves anything (five wrong guesses in a row start a growing wait); this PC never signs in. The folder dialog and the restart sheet act on this PC, so they answer this PC only. Windows may ask once to let Python through the firewall; allow it on private networks. A signed-in device can change the password too. A new password signs nobody out: a session lasts until Overmark restarts.
 
 ## Configuration
 

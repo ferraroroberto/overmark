@@ -60,6 +60,7 @@
 /src/overmark/static/_vendored/icon-button
 /src/overmark/static/_vendored/modal
 /src/overmark/static/_vendored/page-foot
+/src/overmark/static/_vendored/security-settings
 /src/overmark/static/_vendored/segmented
 /src/overmark/static/_vendored/select-native
 /src/overmark/static/_vendored/settings-group
@@ -73,6 +74,7 @@
 /src/remote_bind.py
 /src/request_timing.py
 /src/restart_check.py
+/src/security_routes.py
 /src/self_restart.py
 /tests/e2e/_surface.py
 /tests/host/_synthetic_host.py

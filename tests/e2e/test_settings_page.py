@@ -4,6 +4,8 @@ Each ``surface`` call also adds that surface to the design review's inventory; i
 the normal gate.
 """
 
+import re
+
 from playwright.sync_api import Page, expect
 from tests.e2e._surface import surface
 
@@ -38,6 +40,61 @@ def test_each_settings_sheet_opens_and_closes(page: Page) -> None:
         surface(page, name)
         sheet.locator(".detail-close").click()
         expect(sheet).to_be_hidden()
+
+
+def test_the_password_sheet_stores_a_password(page: Page) -> None:
+    _open_settings(page)
+    surface(page, "shared.security")
+    row = page.locator("#securityPasswordRow")
+    expect(row.locator("[data-security-password-state]")).to_have_text("Not set")
+    row.click()
+    sheet = page.locator("dialog.security-password")
+    expect(sheet).to_be_visible()
+    surface(page, "shared.set-password")
+    sheet.locator(".security-password-new").fill("invented pass")
+    sheet.locator(".security-password-confirm").fill("invented pass")
+    sheet.locator(".security-password-save").click()
+    expect(sheet).to_contain_text("Sign-ins use the new password from now on.")
+    expect(sheet.locator(".security-password-restart")).to_be_hidden()
+    sheet.locator(".security-password-done").click()
+    expect(row.locator("[data-security-password-state]")).to_have_text("Set")
+
+
+def test_a_restart_that_moves_to_https_takes_the_page_there(page: Page) -> None:
+    """The server is faked from the save on: it asks for a restart and then goes quiet on HTTP."""
+    access = {"state": "no-password", "remote": False, "hint": "x", "restart_to_https": True}
+    page.route("**/api/access", lambda route: route.fulfill(json=access))
+    answers = {"GET": {"configured": False}, "POST": {"restart_needed": True}}
+    page.route(
+        "**/api/security/password",
+        lambda route: route.fulfill(json=answers[route.request.method]),
+    )
+    page.route("https://**", lambda route: route.fulfill(body="moved", content_type="text/html"))
+    page.clock.install()
+    _open_settings(page)
+    expect(page.locator("#buildReadout")).to_have_attribute("role", "button")
+    page.locator("#securityPasswordRow").click()
+    sheet = page.locator("dialog.security-password")
+    sheet.locator(".security-password-new").fill("invented pass")
+    sheet.locator(".security-password-confirm").fill("invented pass")
+    sheet.locator(".security-password-save").click()
+    sheet.locator(".security-password-restart").click()
+    restart = page.locator("dialog.restart-sheet")
+    expect(restart).to_be_visible()
+    page.route(
+        "**/api/restart",
+        lambda route: route.fulfill(status=202, json={"restart_id": "1"})
+        if route.request.method == "POST"
+        else route.abort(),
+    )
+    page.route("**/api/version", lambda route: route.abort())
+    restart.locator('[data-track="build.restart-confirm"]').click()
+    for _ in range(12):
+        page.clock.run_for(1500)
+        page.wait_for_timeout(100)  # real time, for the aborted polls to come back
+        if page.url.startswith("https://"):
+            break
+    expect(page).to_have_url(re.compile(r"^https://127\.0\.0\.1:\d+/$"))
 
 
 def test_the_build_line_opens_the_restart_sheet(page: Page) -> None:

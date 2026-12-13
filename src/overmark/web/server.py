@@ -4,7 +4,8 @@ Clicking Settings (tray or toolbar) opens ``http://127.0.0.1:8467/`` in the brow
 page reads and saves the same ``config.json`` the app uses, through a ``Backend`` that
 applies each save live; a save the app refuses (a hotkey another program holds) changes
 nothing and says why. The same server answers ``/api/version`` for ``tray.bat --restart``
-and the page footer, and ``/api/restart`` for the footer's restart and update sheet.
+and the page footer, ``/api/restart`` for the footer's restart and update sheet, and
+``/api/security/password`` for the Security group.
 
 Where it listens is ``src/remote_bind.py``'s answer. Without a password, or with remote access
 off, the socket binds 127.0.0.1, every request must come from loopback and name a loopback
@@ -38,10 +39,10 @@ from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddle
 from overmark.buildprobe import HOST, VERSION_PATH, VERSION_PORT, version_payload
 from overmark.config import Settings, settings_to_dict
 from overmark.glyphs import SPRITE
-from overmark.web.access import COOKIE, Sessions
+from overmark.web.access import Sessions
 from overmark.web.fingerprint import StaticFingerprint, matches
 from overmark.web.settings_api import CHOICES, SettingsError, checked_update
-from overmark.web.signin import sign_in_router
+from overmark.web.signin import sign_in_router, signed_in
 
 log = logging.getLogger(__name__)
 
@@ -114,7 +115,7 @@ def _access_guard(bind: Bind, sessions: Sessions):
             open_path = request.url.path in SIGN_IN_PATHS or request.url.path.startswith(
                 SIGN_IN_PREFIXES
             )
-            if not open_path and not sessions.valid(request.cookies.get(COOKIE)):
+            if not open_path and not signed_in(request, bind, sessions, is_this_pc):
                 return _error(401, "Sign in to use Overmark's settings")
         origin = request.headers.get("origin")
         if request.method not in READ_METHODS and origin is not None:
