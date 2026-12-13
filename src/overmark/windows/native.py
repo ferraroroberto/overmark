@@ -309,8 +309,8 @@ def _open_process(pid: int) -> int:
     return int(_kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid) or 0)
 
 
-def process_name(hwnd: int) -> str:
-    """The file name of the program that owns ``hwnd`` (``notepad.exe``), or "" if unknown."""
+def process_path(hwnd: int) -> str:
+    """The full path of the program that owns ``hwnd``, or "" if unknown."""
     if not IS_WINDOWS:
         return ""
     handle = _open_process(thread_and_process(hwnd)[1])
@@ -321,9 +321,15 @@ def process_name(hwnd: int) -> str:
         buffer = ctypes.create_unicode_buffer(size.value)
         if not _kernel32.QueryFullProcessImageNameW(handle, 0, buffer, ctypes.byref(size)):
             return ""
-        return PureWindowsPath(buffer.value).name
+        return buffer.value
     finally:
         _kernel32.CloseHandle(handle)
+
+
+def process_name(hwnd: int) -> str:
+    """The file name of the program that owns ``hwnd`` (``notepad.exe``), or "" if unknown."""
+    path = process_path(hwnd)
+    return PureWindowsPath(path).name if path else ""
 
 
 def _token_elevated(process: int) -> bool | None:
@@ -385,14 +391,14 @@ def is_arrangeable(hwnd: int) -> bool:
     return bool(title(hwnd)) and not _cloaked(hwnd)
 
 
-def application_windows() -> list[int]:
-    """Every arrangeable window that is not minimised, front to back."""
+def application_windows(include_minimized: bool = False) -> list[int]:
+    """Every arrangeable window, front to back; minimised ones only when asked for."""
     if not IS_WINDOWS:
         return []
     found: list[int] = []
 
     def visit(hwnd, _data) -> bool:
-        if is_arrangeable(hwnd) and not _user32.IsIconic(hwnd):
+        if is_arrangeable(hwnd) and (include_minimized or not _user32.IsIconic(hwnd)):
             found.append(int(hwnd))
         return True
 

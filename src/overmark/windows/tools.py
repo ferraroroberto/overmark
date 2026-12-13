@@ -50,6 +50,32 @@ def describe(api: ModuleType, hwnd: int) -> str:
     return f'"{text}"' if text else (program or "the window")
 
 
+def place(api: ModuleType, hwnd: int, target: Rect) -> str | None:
+    """Put the visible frame of ``hwnd`` at ``target``; a message when it would not go."""
+    if api.is_maximized(hwnd) or api.is_minimized(hwnd):
+        api.restore(hwnd)
+    start = api.frame_rect(hwnd)
+    after = start
+    for _ in range(PLACE_ATTEMPTS):
+        window, frame = api.window_rect(hwnd), api.frame_rect(hwnd)
+        if window is None or frame is None:
+            return f"Could not read where {describe(api, hwnd)} is."
+        error = api.set_window_rect(hwnd, outer_rect(target, window, frame))
+        if error:
+            log.warning("⚠️ SetWindowPos refused (error %d)", error)
+            return (
+                f"Windows refused to move {describe(api, hwnd)} (error {error}); "
+                "it may run as administrator."
+            )
+        after = api.frame_rect(hwnd)
+        if after is not None and same_place(after, target):
+            return None
+    if after == start and not same_place(start, target):
+        return f"{describe(api, hwnd)} did not move; it may run as administrator."
+    log.info("ℹ️ a window took %s for %s (it keeps a size of its own)", after, target)
+    return None
+
+
 @dataclass
 class _Pin:
     hwnd: int
@@ -102,30 +128,7 @@ class WindowTools(QObject):
         return [screen.work for screen in self._api.screens()]
 
     def _place(self, hwnd: int, target: Rect) -> str | None:
-        """Put the visible frame of ``hwnd`` at ``target``; a message when it would not go."""
-        api = self._api
-        if api.is_maximized(hwnd) or api.is_minimized(hwnd):
-            api.restore(hwnd)
-        start = api.frame_rect(hwnd)
-        after = start
-        for _ in range(PLACE_ATTEMPTS):
-            window, frame = api.window_rect(hwnd), api.frame_rect(hwnd)
-            if window is None or frame is None:
-                return f"Could not read where {describe(api, hwnd)} is."
-            error = api.set_window_rect(hwnd, outer_rect(target, window, frame))
-            if error:
-                log.warning("⚠️ SetWindowPos refused (error %d)", error)
-                return (
-                    f"Windows refused to move {describe(api, hwnd)} (error {error}); "
-                    "it may run as administrator."
-                )
-            after = api.frame_rect(hwnd)
-            if after is not None and same_place(after, target):
-                return None
-        if after == start and not same_place(start, target):
-            return f"{describe(api, hwnd)} did not move; it may run as administrator."
-        log.info("ℹ️ a window took %s for %s (it keeps a size of its own)", after, target)
-        return None
+        return place(self._api, hwnd, target)
 
     def _move(self, hwnd: int, pick: Callable[[Rect, Rect], Rect]) -> None:
         """Place ``hwnd`` where ``pick(work_area, frame)`` says, or name why it cannot go."""

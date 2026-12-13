@@ -16,9 +16,11 @@ from overmark.config import Settings, settings_to_dict
 from overmark.displays.profiles import Layouts, LayoutsError, Screen
 from overmark.web import server
 from overmark.web.server import WebServer, create_app
+from overmark.workspaces.model import Spot, WorkspaceError
 
 LOOPBACK = ("127.0.0.1", 50000)
 BASE = "http://127.0.0.1:8467"
+NOTES = Spot(r"C:\Apps\Notes\notes.exe", "NotesWindow", "*", 1, 0, 0, 960, 1040)
 
 
 class FakeApp:
@@ -31,6 +33,9 @@ class FakeApp:
         self.current_layouts = Layouts()
         self.screens_now = [Screen("ABC1234-0001", "Desk Screen", 0, 0, 1920, 1080, 60, 0, True)]
         self.applied_profiles: list[int] = []
+        self.windows_now = [NOTES]
+        self.left_out = ["\"Admin Console\" (console.exe)"]
+        self.applied_workspaces: list[int] = []
 
     def settings(self) -> Settings:
         return copy.deepcopy(self.current)
@@ -74,6 +79,16 @@ class FakeApp:
         self.applied_profiles.append(index)
         return None
 
+    def capture_windows(self) -> tuple[list[Spot], list[str]]:
+        if not self.windows_now:
+            raise WorkspaceError("No open window to save")
+        return list(self.windows_now), list(self.left_out)
+
+    def apply_workspace(self, index: int) -> str | None:
+        if index >= len(self.current_layouts.workspaces):
+            return "There is no such workspace."
+        self.applied_workspaces.append(index)
+        return None
 
 
 @pytest.fixture
@@ -602,3 +617,50 @@ def test_apply_starts_a_profile_or_says_why_not(client, fake) -> None:
     assert missing.status_code == 409
     fake.screens_now = []
     assert client.post("/api/layouts/capture", json={"index": 0}, headers=ORIGIN).status_code == 409
+
+
+def test_the_open_windows_are_saved_as_a_workspace_naming_those_left_out(client, fake) -> None:
+    answer = client.post(
+        "/api/layouts/workspaces/capture", json={"name": "Writing"}, headers=ORIGIN
+    )
+    assert answer.status_code == 200
+    body = answer.json()
+    workspace = body["layouts"]["workspaces"][0]
+    assert (workspace["name"], workspace["hotkey"], workspace["timeout_s"]) == ("Writing", "", 15)
+    assert workspace["windows"][0]["exe"] == NOTES.exe
+    assert body["workspace_summaries"] == ["1 window: notes.exe"]
+    assert body["left_out"] == fake.left_out
+    unnamed = client.post("/api/layouts/workspaces/capture", json={"name": ""}, headers=ORIGIN)
+    assert unnamed.status_code == 422
+
+
+def test_a_workspace_is_edited_rebound_and_refused_on_a_clash(client, fake) -> None:
+    client.post("/api/layouts/workspaces/capture", json={"name": "Writing"}, headers=ORIGIN)
+    layouts = client.get("/api/layouts").json()["layouts"]
+    layouts["workspaces"][0]["windows"][0]["title"] = "*notes*"
+    layouts["workspaces"][0]["move_existing"] = False
+    assert client.put("/api/layouts", json=layouts, headers=ORIGIN).status_code == 200
+    saved = fake.current_layouts.workspaces[0]
+    assert (saved.spots[0].title, saved.move_existing) == ("*notes*", False)
+
+    layouts["workspaces"][0]["hotkey"] = "ctrl+alt+d"  # the draw hotkey
+    refused = client.put("/api/layouts", json=layouts, headers=ORIGIN)
+    assert refused.status_code == 422
+    assert 'Draw and Workspace "Writing" both use CTRL+ALT+D' in refused.json()["error"]
+
+    layouts["workspaces"][0]["hotkey"] = ""
+    layouts["workspaces"][0]["timeout_s"] = 0
+    assert client.put("/api/layouts", json=layouts, headers=ORIGIN).status_code == 422
+
+
+def test_apply_starts_a_workspace_or_says_why_not(client, fake) -> None:
+    client.post("/api/layouts/workspaces/capture", json={"name": "Writing"}, headers=ORIGIN)
+    started = client.post("/api/layouts/workspaces/apply", json={"index": 0}, headers=ORIGIN)
+    assert started.json() == {"applied": 0}
+    assert fake.applied_workspaces == [0]
+    missing = client.post("/api/layouts/workspaces/apply", json={"index": 4}, headers=ORIGIN)
+    assert missing.status_code == 409
+    fake.windows_now = []
+    again = client.post("/api/layouts/workspaces/capture", json={"index": 0}, headers=ORIGIN)
+    assert again.status_code == 409
+    assert again.json()["error"] == "No open window to save."

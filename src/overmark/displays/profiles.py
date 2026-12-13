@@ -1,5 +1,7 @@
 """Display profiles and ``layouts.json``: the data, its checks, and matching a profile to screens.
 
+``layouts.json`` also keeps the workspaces, whose data and checks are in ``workspaces/model.py``.
+
 Pure Python, no Qt and no Win32, so all of it is unit-tested. A screen is known by its EDID
 fingerprint (maker, model and serial number), so a profile follows the physical monitors
 whichever port or dock they come back on.
@@ -15,6 +17,12 @@ from pathlib import Path
 from typing import Any
 
 from overmark.keymap import hotkey_clashes, normalize_combo, parse_hotkey
+from overmark.workspaces.model import (
+    Workspace,
+    WorkspaceError,
+    workspace_to_dict,
+    workspaces_from,
+)
 
 log = logging.getLogger(__name__)
 
@@ -72,6 +80,7 @@ class Profile:
 @dataclass
 class Layouts:
     profiles: list[Profile] = field(default_factory=list)
+    workspaces: list[Workspace] = field(default_factory=list)
 
 
 @dataclass
@@ -207,7 +216,11 @@ def layouts_from_dict(raw: Any) -> Layouts:
     for profile in parsed:
         if names.count(profile.name.casefold()) > 1:
             raise LayoutsError(f'Two profiles are named "{profile.name}"')
-    return Layouts(parsed)
+    try:
+        workspaces = workspaces_from(raw.get("workspaces", []))
+    except WorkspaceError as exc:
+        raise LayoutsError(str(exc)) from None
+    return Layouts(parsed, workspaces)
 
 
 def layouts_to_dict(layouts: Layouts) -> dict[str, Any]:
@@ -221,22 +234,22 @@ def layouts_to_dict(layouts: Layouts) -> dict[str, Any]:
             }
             for profile in layouts.profiles
         ],
+        "workspaces": [workspace_to_dict(workspace) for workspace in layouts.workspaces],
     }
 
 
 def hotkey_problems(
     layouts: Layouts, taken: dict[str, str], draw_keys: dict[str, str]
 ) -> list[str]:
-    """Clashes between profile hotkeys, the app's other hotkeys (label to combo) and the in-draw
-    keys."""
-    profile_keys = {
-        f'Profile "{profile.name}"': profile.hotkey
-        for profile in layouts.profiles
-        if profile.hotkey
+    """Clashes between profile and workspace hotkeys, the app's other hotkeys (label to combo)
+    and the in-draw keys."""
+    own_keys = {
+        **{f'Profile "{p.name}"': p.hotkey for p in layouts.profiles if p.hotkey},
+        **{f'Workspace "{w.name}"': w.hotkey for w in layouts.workspaces if w.hotkey},
     }
     # Clashes among the app's other hotkeys alone are the settings checks' to report.
     already = set(hotkey_clashes(taken, draw_keys))
-    return [p for p in hotkey_clashes({**taken, **profile_keys}, draw_keys) if p not in already]
+    return [p for p in hotkey_clashes({**taken, **own_keys}, draw_keys) if p not in already]
 
 
 def load(path: Path = LAYOUTS_PATH) -> Layouts:
@@ -262,7 +275,12 @@ def save(layouts: Layouts, path: Path = LAYOUTS_PATH) -> None:
     # the user exports, imports and may edit by hand
     tmp.write_text(json.dumps(layouts_to_dict(layouts), indent=2) + "\n", encoding="utf-8")
     tmp.replace(path)
-    log.info("✅ saved %d display profile(s) to %s", len(layouts.profiles), path.name)
+    log.info(
+        "✅ saved %d display profile(s) and %d workspace(s) to %s",
+        len(layouts.profiles),
+        len(layouts.workspaces),
+        path.name,
+    )
 
 
 # ----- profiles and screens ----------------------------------------------------------------
@@ -271,7 +289,7 @@ def save(layouts: Layouts, path: Path = LAYOUTS_PATH) -> None:
 def free_hotkey(layouts: Layouts, taken: list[str]) -> str:
     """The first default profile hotkey nothing else uses, or none."""
     used = {normalize_combo(combo) for combo in taken if combo}
-    used |= {profile.hotkey for profile in layouts.profiles if profile.hotkey}
+    used |= {item.hotkey for item in (*layouts.profiles, *layouts.workspaces) if item.hotkey}
     return next((combo for combo in DEFAULT_HOTKEYS if combo not in used), "")
 
 

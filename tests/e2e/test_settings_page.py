@@ -50,6 +50,12 @@ def test_each_settings_sheet_opens_and_closes(page: Page) -> None:
         ("settings.preset", "draw", "#presetList .settings-row >> nth=0", "#presetSheet"),
         ("settings.draw-keys", "general", "#keysRow", "#keysSheet"),
         ("settings.profile", "screens", "#profileList [data-profile] >> nth=0", "#profileSheet"),
+        (
+            "settings.workspace",
+            "screens",
+            "#workspaceList [data-workspace] >> nth=0",
+            "#workspaceSheet",
+        ),
     )
     for name, tab, opener, selector in sheets:
         page.locator(f'.tabs .tab[data-tab="{tab}"]').click()

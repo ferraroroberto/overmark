@@ -15,11 +15,13 @@ from overmark.app import (  # noqa: E402
     PROFILE_HOTKEY_IDS,
     SNAP_HOTKEY_ID,
     WINDOW_HOTKEY_IDS,
+    WORKSPACE_HOTKEY_IDS,
     OvermarkApp,
 )
 from overmark.config import Settings  # noqa: E402
 from overmark.displays.profiles import Layouts, Profile, Screen  # noqa: E402
 from overmark.keymap import parse_hotkey  # noqa: E402
+from overmark.workspaces.model import Spot, Workspace  # noqa: E402
 
 
 class Windows:
@@ -194,3 +196,14 @@ def test_display_profile_hotkeys_follow_the_saved_profiles(make_app, windows, tm
     assert app.apply_layouts(layouts) == "CTRL+ALT+2 is already used by another application."
     assert windows.registered[PROFILE_HOTKEY_IDS[0]] == ord("1")
     assert app.displays.layouts.profiles[0].hotkey == "ctrl+alt+1"
+
+
+def test_a_workspace_hotkey_registers_and_is_bound_to_that_workspace(make_app, windows) -> None:
+    app = make_app()
+    spot = Spot(r"C:\Apps\Notes\notes.exe", "NotesWindow", "*", 1, 0, 0, 800, 600)
+    layouts = Layouts([], [Workspace("Writing", "ctrl+alt+w", spots=[spot])])
+    assert app.apply_layouts(layouts) is None
+    assert windows.registered[WORKSPACE_HOTKEY_IDS[0]] == ord("W")
+    # Pressing it would apply against this PC's real windows, so the test reads what it calls.
+    action = app.hotkey_filter._callbacks[WORKSPACE_HOTKEY_IDS[0]]
+    assert (action.func, action.args) == (app.workspaces.apply, (0,))
