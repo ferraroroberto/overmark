@@ -5,6 +5,9 @@ port        = ":8467"
 depends_on  = ["project-scaffolding"]
 
 [vendored]
+security_ratchet = { src = "scripts/ratchets/security_ratchet.py", sha = "b7faf613f8203f45b02579aa2250c144dbd4e936", dest = "scripts/security_ratchet.py" }
+security_rules = { src = "scripts/ratchets/security_rules.yaml", sha = "b7faf613f8203f45b02579aa2250c144dbd4e936", dest = "scripts/security_rules.yaml" }
+security_ratchet_doc = { src = "docs/security-ratchet.md", sha = "b7faf613f8203f45b02579aa2250c144dbd4e936", dest = "docs/security-ratchet.md" }
 static_ratchet = { src = "scripts/ratchets/static_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/static_ratchet.py" }
 comment_ratchet = { src = "scripts/ratchets/comment_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/comment_ratchet.py" }
 docs_ratchet = { src = "scripts/ratchets/docs_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/docs_ratchet.py" }
@@ -24,7 +27,7 @@ runtime_write_ratchet = { src = "scripts/ratchets/runtime_write_ratchet.py", sha
 runtime_write_resolve = { src = "scripts/runtime_write_resolve.py", sha = "4952ab7d1b1528548ebedaff72e2222fb0c27447", dest = "scripts/runtime_write_resolve.py" }
 request_budget_ratchet = { src = "scripts/ratchets/request_budget_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/request_budget_ratchet.py" }
 request_budget_scan = { src = "scripts/request_budget_scan.py", sha = "5ba99b0a04b1b5d7b3689f8f7a59bd3fe625a9bc", dest = "scripts/request_budget_scan.py" }
-run_ratchets = { src = "scripts/ratchets/run_ratchets.py", sha = "ba5188e179daeb5032a0141cad6375731ed4fd5a", dest = "scripts/run_ratchets.py" }
+run_ratchets = { src = "scripts/ratchets/run_ratchets.py", sha = "b7faf613f8203f45b02579aa2250c144dbd4e936", dest = "scripts/run_ratchets.py" }
 synthetic_host = { src = "tests/host/_synthetic_host.py", sha = "160b54e2e0bcf76541d0a5f9bb4d6265dd493c31", dest = "tests/host/_synthetic_host.py" }
 icons = { src = "app/webapp/static/_vendored/icons", sha = "7b862566ec76aa8c907129d6e96b6b8948a1869a", dest = "src/overmark/_vendored/icons" }
 single_instance = { src = "app/tray/single_instance.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/overmark/_vendored/single_instance.py" }
@@ -196,3 +199,16 @@ exclude  = ["LICENSE"]
 [glossary_ratchet]
 enabled  = true
 baseline = ".ratchets/glossary.json"
+
+# ---------------------------------------------------------------------------
+# Security ratchet. scripts/security_ratchet.py runs maintained scanners (ruff's
+# bandit codes, Semgrep with the registry packs and scripts/security_rules.yaml,
+# pip-audit), keys their findings into one list and fails on a new High finding
+# or a new finding in a file the change touches, beyond .ratchets/security.json.
+# A listed tool that is not installed is exit 3 (not run), never a pass. semgrep
+# and pip-audit are isolated tools on PATH, not packages of this venv.
+# Mechanism + limits: docs/security-ratchet.md.
+[security_ratchet]
+enabled  = true
+baseline = ".ratchets/security.json"
+tools    = ["ruff", "semgrep", "pip-audit"]
