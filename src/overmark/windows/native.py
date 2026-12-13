@@ -177,10 +177,6 @@ if IS_WINDOWS:
     ]
 
 
-def _last_error() -> int:
-    return ctypes.get_last_error() if IS_WINDOWS else 0
-
-
 def _rect(raw: wintypes.RECT) -> Rect:
     return Rect(raw.left, raw.top, raw.right, raw.bottom)
 
@@ -237,7 +233,7 @@ def set_window_rect(hwnd: int, rect: Rect) -> int:
     flags = SWP_NOZORDER | SWP_NOACTIVATE
     if _user32.SetWindowPos(hwnd, None, rect.left, rect.top, rect.width, rect.height, flags):
         return 0
-    return _last_error() or -1
+    return ctypes.get_last_error() or -1
 
 
 def set_topmost(hwnd: int, topmost: bool) -> int:
@@ -247,7 +243,7 @@ def set_topmost(hwnd: int, topmost: bool) -> int:
     after = HWND_TOPMOST if topmost else HWND_NOTOPMOST
     if _user32.SetWindowPos(hwnd, after, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE):
         return 0
-    return _last_error() or -1
+    return ctypes.get_last_error() or -1
 
 
 def dpi_scale(hwnd: int) -> float:
@@ -437,7 +433,8 @@ class WindowWatch:
         )
         if not self._handle:
             log.warning(
-                "⚠️ SetWinEventHook failed (error %d); the pin border will not follow", _last_error()
+                "⚠️ SetWinEventHook failed (error %d); the pin border will not follow",
+                ctypes.get_last_error(),
             )
 
     @property
