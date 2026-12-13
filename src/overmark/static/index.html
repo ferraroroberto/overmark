@@ -427,6 +427,31 @@
         </button>
       </section>
       <p class="settings-footnote">Press a snap hotkey again to step to its next place. A window running as administrator cannot be moved or pinned: Overmark names it instead.</p>
+
+      <h2 class="settings-group-label" id="groupProfiles">Display profiles</h2>
+      <section class="card settings-group" id="profileList" aria-labelledby="groupProfiles">
+        <button type="button" class="settings-row" id="profileNewRow" aria-haspopup="dialog" data-track="settings.profile-new">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Save the screens as a profile</span>
+            <span class="settings-row-hint">Arrangement, resolution, refresh rate, orientation and primary screen</span>
+          </span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <a class="settings-row" id="profileExportRow" href="/api/layouts/export" download="layouts.json" data-track="settings.profile-export">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-download"></use></svg>
+          <span class="settings-row-label">Export layouts.json</span>
+        </a>
+        <button type="button" class="settings-row" id="profileImportRow" data-track="settings.profile-import">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-save"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Import layouts.json</span>
+            <span class="settings-row-hint">Replaces every display profile</span>
+          </span>
+        </button>
+        <input type="file" id="profileImportFile" accept=".json,application/json" hidden>
+      </section>
+      <p class="settings-footnote">Applying a profile asks to keep it and goes back after 15 seconds. A profile finds its screens by their EDID, whichever port or dock they are on. Display changes do not work inside a Remote Desktop session.</p>
     </div>
   </section>
 
@@ -622,6 +647,47 @@
     </div>
     <div class="detail-actions">
       <button type="button" class="button-primary detail-save-btn" id="presetSheetDone" data-track="settings.preset-done">Done</button>
+    </div>
+    <div class="sheet-toast" hidden></div>
+  </div>
+</dialog>
+
+<dialog class="detail-dialog settings-sheet" id="profileSheet" aria-labelledby="profileSheetTitle" data-track-view="settings.profile">
+  <div class="detail-card">
+    <div class="detail-header">
+      <h2 id="profileSheetTitle" tabindex="-1" autofocus></h2>
+      <button type="button" class="icon-button detail-close" aria-label="Close" data-close data-track="settings.profile-close">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="settings-sheet-body">
+      <label class="row"><span>Name</span><input class="input-native" id="profileName" type="text" maxlength="40" autocomplete="off" data-track="settings.profile-name"></label>
+      <div id="profileExisting">
+        <label class="row"><span>Hotkey</span><input class="input-native hotkey-capture" id="profileHotkey" type="text" placeholder="None" readonly aria-describedby="profileHotkeyHint" data-track="settings.profile-hotkey"></label>
+        <p class="sheet-hint" id="profileHotkeyHint">Click the box and press the combination.</p>
+        <div class="profile-actions">
+          <button type="button" class="button-surface" id="profileHotkeyClear" data-track="settings.profile-hotkey-clear">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>Clear hotkey
+          </button>
+        </div>
+        <p class="sheet-hint" id="profileSummary"></p>
+        <div class="profile-actions">
+          <button type="button" class="button-surface" id="profileApply" data-track="settings.profile-apply">
+            <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>Apply now
+          </button>
+          <button type="button" class="button-surface" id="profileRecapture" data-track="settings.profile-recapture">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>Save the screens into it
+          </button>
+        </div>
+        <div class="profile-actions">
+          <button type="button" class="button-tint danger" id="profileDelete" data-track="settings.profile-delete">
+            <svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg>Delete
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="detail-actions">
+      <button type="button" class="button-primary detail-save-btn" id="profileSheetDone" data-track="settings.profile-done">Done</button>
     </div>
     <div class="sheet-toast" hidden></div>
   </div>

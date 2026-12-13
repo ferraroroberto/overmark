@@ -4,8 +4,9 @@ Clicking Settings (tray or toolbar) opens ``http://127.0.0.1:8467/`` in the brow
 page reads and saves the same ``config.json`` the app uses, through a ``Backend`` that
 applies each save live; a save the app refuses (a hotkey another program holds) changes
 nothing and says why. The same server answers ``/api/version`` for ``tray.bat --restart``
-and the page footer, ``/api/restart`` for the footer's restart and update sheet, and
-``/api/security/password`` for the Security group.
+and the page footer, ``/api/restart`` for the footer's restart and update sheet,
+``/api/security/password`` for the Security group, and ``/api/layouts`` for the display
+profiles kept in ``layouts.json`` (``layouts_routes.py``).
 
 Where it listens is ``src/remote_bind.py``'s answer. Without a password, or with remote access
 off, the socket binds 127.0.0.1, every request must come from loopback and name a loopback
@@ -38,9 +39,11 @@ from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddle
 
 from overmark.buildprobe import HOST, VERSION_PATH, VERSION_PORT, version_payload
 from overmark.config import Settings, settings_to_dict
+from overmark.displays.profiles import Layouts, Screen
 from overmark.glyphs import SPRITE
 from overmark.web.access import Sessions
 from overmark.web.fingerprint import StaticFingerprint, matches
+from overmark.web.layouts_routes import layouts_router
 from overmark.web.settings_api import CHOICES, SettingsError, checked_update
 from overmark.web.signin import sign_in_router, signed_in
 
@@ -77,6 +80,17 @@ class Backend(Protocol):
 
     def pick_folder(self, start: str) -> str | None:
         """A folder chosen in a dialog on this PC, or None when cancelled."""
+
+    def layouts(self) -> Layouts: ...
+
+    def apply_layouts(self, layouts: Layouts) -> str | None:
+        """Register the profiles' hotkeys and save; a message (and no change) when refused."""
+
+    def capture_screens(self) -> list[Screen]:
+        """The connected screens; ``LayoutsError`` when they cannot be read or changed."""
+
+    def apply_display_profile(self, index: int) -> str | None:
+        """Start applying a profile (it reverts unless kept); a message when it cannot."""
 
 
 def _host_name(host_header: str) -> str:
@@ -162,6 +176,7 @@ def create_app(
     sessions = Sessions()
     app.middleware("http")(_access_guard(bind, sessions))
     app.include_router(sign_in_router(bind, sessions, is_this_pc))
+    app.include_router(layouts_router(backend))
 
     @app.exception_handler(TimeoutError)
     async def app_stuck(_request: Request, exc: TimeoutError) -> JSONResponse:
@@ -188,7 +203,7 @@ def create_app(
     @app.put("/api/settings")
     def save_settings(body: Any = Body(...)) -> Any:  # noqa: B008 (FastAPI's own idiom)
         try:
-            updated = checked_update(backend.settings(), body)
+            updated = checked_update(backend.settings(), body, backend.layouts())
         except SettingsError as exc:
             return _error(422, f"{exc}.")
         problem = backend.apply(updated)

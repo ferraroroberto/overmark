@@ -87,13 +87,18 @@ static_ratchet_doc = { src = "docs/static-ratchet.md", sha = "9a69719c9234af0f81
 structure_ratchet_doc = { src = "docs/structure-ratchet.md", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "docs/structure-ratchet.md" }
 
 # What setup.bat (src/installer.py) installs and checks. No registries and no autostart: config.json
-# is the one local file, and starting at log on is a manual shortcut (docs/install.md).
+# and layouts.json are the local files, and starting at log on is a manual shortcut (docs/install.md).
+# layouts.json is not a settings file: its sample is an empty profile list, never topped up.
 [install]
 settings = ["config.json"]
 
 [[install.config]]
 sample = "config.sample.json"
 target = "config.json"
+
+[[install.config]]
+sample = "layouts.sample.json"
+target = "layouts.json"
 
 [[install.check]]
 name   = "git"
@@ -122,10 +127,11 @@ hint    = "it comes from fleet-config's install.ps1; without it, quit from the t
 scheme       = "http"
 version_path = "/api/version"
 
-# config.json is the whole of this PC's state: no secret, no certificate, no runtime-data folder.
+# config.json and layouts.json are the whole of this PC's state: no secret, no certificate, no
+# runtime-data folder.
 # A plain start, not --restart: the old copy is already stopped, and --restart needs fleet-config.
 [install.migrate]
-copy    = ["config.json"]
+copy    = ["config.json", "layouts.json"]
 secrets = []
 shared  = []
 start   = ["tray.bat"]

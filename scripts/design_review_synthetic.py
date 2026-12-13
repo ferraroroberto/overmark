@@ -24,9 +24,11 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from overmark.buildprobe import VERSION_PATH  # noqa: E402
 from overmark.config import Settings  # noqa: E402
+from overmark.displays.profiles import Layouts, Profile, Screen  # noqa: E402
 from overmark.web.server import WebServer, create_app  # noqa: E402
 
 BUILD = "synthetic"
+SCREEN = Screen("ABC1234-0001", "Desk Screen", 0, 0, 1920, 1080, 60, 0, True)
 READY_TIMEOUT_S = 15
 
 
@@ -35,6 +37,7 @@ class SyntheticBackend:
 
     def __init__(self) -> None:
         self.current = Settings()
+        self.current_layouts = Layouts([Profile("Desk", "ctrl+alt+1", [SCREEN])])
 
     def settings(self) -> Settings:
         return copy.deepcopy(self.current)
@@ -53,6 +56,19 @@ class SyntheticBackend:
         return ["Screen 1: 1920×1080 at 0, 0"]
 
     def pick_folder(self, start: str) -> str | None:
+        return None
+
+    def layouts(self) -> Layouts:
+        return copy.deepcopy(self.current_layouts)
+
+    def apply_layouts(self, layouts: Layouts) -> str | None:
+        self.current_layouts = layouts
+        return None
+
+    def capture_screens(self) -> list[Screen]:
+        return [SCREEN]
+
+    def apply_display_profile(self, index: int) -> str | None:
         return None
 
 

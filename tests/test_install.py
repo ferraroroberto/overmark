@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def _configured_copy(tmp_path: Path) -> Path:
     """A copy with a stand-in .venv and a config holding one own value and lacking two keys."""
-    for name in (".fleet.toml", "config.sample.json", "requirements.txt"):
+    for name in (".fleet.toml", "config.sample.json", "layouts.sample.json", "requirements.txt"):
         shutil.copyfile(ROOT / name, tmp_path / name)
     python = installer.venv_python(tmp_path)
     python.parent.mkdir(parents=True)

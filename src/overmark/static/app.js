@@ -29,6 +29,8 @@ const FOLLOW_AFTER_MS = 10000; // how long the old server stays silent before th
 let settings = null; // the last settings the app confirmed
 let choices = null;
 let devices = { microphones: [], system_audio: [], screens: [] };
+let layouts = null; // the display profiles the app holds, as layouts.json spells them
+let summaries = []; // one line per profile: its screens' modes
 let restartToHttps = false; // the next restart serves HTTPS, on another origin than this page
 let silentSince = 0;
 
@@ -453,6 +455,190 @@ function bindSheets() {
   });
 }
 
+// ----- display profiles ------------------------------------------------------------------
+
+function showLayouts(data) {
+  layouts = data.layouts;
+  summaries = data.summaries;
+  renderProfiles();
+}
+
+// Sends a change to the profiles; resolves true when the app took it.
+async function sendLayouts(method, url, body, dialog, done) {
+  try {
+    showLayouts(await api(method, url, body));
+    showToast(done);
+    return true;
+  } catch (err) {
+    showToast(err.message, 'error', { host: sheetToast(dialog) || undefined });
+    return false;
+  }
+}
+
+function profileRow(profile, index) {
+  const row = document.createElement('button');
+  row.type = 'button';
+  row.className = 'settings-row';
+  row.setAttribute('aria-haspopup', 'dialog');
+  row.dataset.track = 'settings.profile';
+  row.dataset.profile = String(index);
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.setAttribute('class', 'icon settings-row-icon');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = '<use href="#i-monitor"></use>';
+  const text = document.createElement('span');
+  text.className = 'settings-row-text';
+  const label = document.createElement('span');
+  label.className = 'settings-row-label';
+  label.textContent = profile.name;
+  const hint = document.createElement('span');
+  hint.className = 'settings-row-hint';
+  hint.textContent = summaries[index] || '';
+  text.append(label, hint);
+  const value = document.createElement('span');
+  value.className = 'settings-row-value';
+  value.textContent = comboText(profile.hotkey) || 'No hotkey';
+  const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  chevron.setAttribute('class', 'icon settings-row-chevron');
+  chevron.setAttribute('aria-hidden', 'true');
+  chevron.innerHTML = '<use href="#i-chevron-right"></use>';
+  row.append(icon, text, value, chevron);
+  row.addEventListener('click', () => openProfile(index));
+  return row;
+}
+
+function renderProfiles() {
+  if (!layouts) return;
+  const profiles = layouts.display_profiles;
+  // The profiles' rows lead the card; the new, export and import rows stay below them.
+  $('profileList').querySelectorAll('[data-profile]').forEach((row) => row.remove());
+  $('profileNewRow').before(...profiles.map(profileRow));
+  $('profileNewRow').hidden = Boolean(choices) && profiles.length >= choices.max_profiles;
+}
+
+let profileCombo = '';
+
+function armDelete(armed) {
+  const button = $('profileDelete');
+  button.dataset.armed = armed ? 'true' : '';
+  button.lastChild.textContent = armed ? 'Click again to delete' : 'Delete';
+}
+
+// index null opens the sheet for a new profile: a name, then the screens as they are.
+function openProfile(index) {
+  const dialog = $('profileSheet');
+  const profile = index === null ? null : layouts.display_profiles[index];
+  dialog.dataset.index = index === null ? '' : String(index);
+  $('profileSheetTitle').textContent = profile ? profile.name : 'New display profile';
+  $('profileName').value = profile ? profile.name : '';
+  $('profileExisting').hidden = !profile;
+  $('profileSheetDone').textContent = profile ? 'Done' : 'Save the screens';
+  profileCombo = profile ? profile.hotkey : '';
+  $('profileHotkey').value = comboText(profileCombo);
+  $('profileSummary').textContent = profile ? 'Screens: ' + summaries[index] + '.' : '';
+  armDelete(false);
+  dialog.showModal();
+}
+
+function sheetIndex() {
+  const value = $('profileSheet').dataset.index;
+  return value === '' ? null : Number(value);
+}
+
+async function profileDone() {
+  const dialog = $('profileSheet');
+  const index = sheetIndex();
+  const name = $('profileName').value.trim();
+  if (!name) {
+    showToast('Give the profile a name.', 'error', { host: sheetToast(dialog) });
+    return;
+  }
+  if (index === null) {
+    if (await sendLayouts('POST', '/api/layouts/capture', { name }, dialog, 'Profile saved')) dialog.close();
+    return;
+  }
+  const current = layouts.display_profiles[index];
+  if (name === current.name && profileCombo === current.hotkey) { dialog.close(); return; }
+  const draft = structuredClone(layouts);
+  draft.display_profiles[index].name = name;
+  draft.display_profiles[index].hotkey = profileCombo;
+  if (await sendLayouts('PUT', '/api/layouts', draft, dialog, 'Saved')) dialog.close();
+}
+
+async function profileApply() {
+  const dialog = $('profileSheet');
+  try {
+    await api('POST', '/api/layouts/apply', { index: sheetIndex() });
+    dialog.close();
+    showToast('Applied: keep or revert it on the PC within 15 seconds.');
+  } catch (err) {
+    showToast(err.message, 'error', { host: sheetToast(dialog) });
+  }
+}
+
+async function profileRecapture() {
+  const dialog = $('profileSheet');
+  if (await sendLayouts('POST', '/api/layouts/capture', { index: sheetIndex() }, dialog, 'Screens saved into the profile')) {
+    $('profileSummary').textContent = 'Screens: ' + summaries[sheetIndex()] + '.';
+  }
+}
+
+async function profileDelete() {
+  if ($('profileDelete').dataset.armed !== 'true') { armDelete(true); return; }
+  const dialog = $('profileSheet');
+  const draft = structuredClone(layouts);
+  draft.display_profiles.splice(sheetIndex(), 1);
+  if (await sendLayouts('PUT', '/api/layouts', draft, dialog, 'Profile deleted')) dialog.close();
+}
+
+function captureProfileKey(event) {
+  const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
+  if (plain && (event.key === 'Escape' || event.key === 'Tab' || event.key === 'Enter')) return;
+  event.preventDefault();
+  const combo = comboFromEvent(event);
+  if (!combo) return;
+  profileCombo = combo;
+  $('profileHotkey').value = comboText(combo);
+}
+
+async function importLayouts() {
+  const input = $('profileImportFile');
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  let body;
+  try {
+    body = JSON.parse(await file.text());
+  } catch (_) {
+    showToast(file.name + ' is not a JSON file.', 'error');
+    return;
+  }
+  const count = Array.isArray(body && body.display_profiles) ? body.display_profiles.length : 0;
+  await sendLayouts('PUT', '/api/layouts', body, null, 'Imported ' + count + ' display profile' + (count === 1 ? '' : 's'));
+}
+
+function bindProfiles() {
+  wireClose($('profileSheet'));
+  $('profileNewRow').addEventListener('click', () => openProfile(null));
+  $('profileSheetDone').addEventListener('click', profileDone);
+  $('profileName').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); profileDone(); } });
+  $('profileHotkey').addEventListener('keydown', captureProfileKey);
+  $('profileHotkeyClear').addEventListener('click', () => { profileCombo = ''; $('profileHotkey').value = ''; });
+  $('profileApply').addEventListener('click', profileApply);
+  $('profileRecapture').addEventListener('click', profileRecapture);
+  $('profileDelete').addEventListener('click', profileDelete);
+  $('profileImportRow').addEventListener('click', () => $('profileImportFile').click());
+  $('profileImportFile').addEventListener('change', importLayouts);
+}
+
+async function loadLayouts() {
+  try {
+    showLayouts(await api('GET', '/api/layouts'));
+  } catch (err) {
+    showToast('Could not read the display profiles: ' + err.message, 'error');
+  }
+}
+
 // ----- theme, build line, start ----------------------------------------------------------
 
 // Every pane's header carries the same toggle, so they all show the one theme.
@@ -558,6 +744,7 @@ async function start() {
   bindTextSize($('textSizeControl'), APP);
   bindInline();
   bindSheets();
+  bindProfiles();
   try {
     const data = await api('GET', '/api/settings');
     settings = data.settings;
@@ -578,7 +765,10 @@ async function start() {
     postJson: savePassword,
     restart: openRestartSheet,
   });
-  if (settings) loadDevices();
+  if (settings) {
+    loadDevices();
+    loadLayouts();
+  }
 }
 
 start();

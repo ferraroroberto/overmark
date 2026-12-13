@@ -25,3 +25,7 @@ state/
 # The app password's hash and the HTTPS pair remote access makes (src/password.py, src/remote_bind.py)
 config/app_password.json
 webapp/certificates/
+# This PC's display profiles (export and import them from Settings), and a file Overmark could not read
+layouts.json
+layouts.json.tmp
+layouts.json.unreadable-*

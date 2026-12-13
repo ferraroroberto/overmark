@@ -13,6 +13,7 @@ from src.remote_bind import STATE_NO_PASSWORD, STATE_SELF_SIGNED, Bind, hint, re
 
 from overmark.buildprobe import VERSION_PATH
 from overmark.config import Settings, settings_to_dict
+from overmark.displays.profiles import Layouts, LayoutsError, Screen
 from overmark.web import server
 from overmark.web.server import WebServer, create_app
 
@@ -27,6 +28,9 @@ class FakeApp:
         self.current = Settings()
         self.applied: list[Settings] = []
         self.taken = "ctrl+alt+t"
+        self.current_layouts = Layouts()
+        self.screens_now = [Screen("ABC1234-0001", "Desk Screen", 0, 0, 1920, 1080, 60, 0, True)]
+        self.applied_profiles: list[int] = []
 
     def settings(self) -> Settings:
         return copy.deepcopy(self.current)
@@ -49,6 +53,27 @@ class FakeApp:
 
     def pick_folder(self, start: str) -> str | None:
         return start + "\\picked"
+
+    def layouts(self) -> Layouts:
+        return copy.deepcopy(self.current_layouts)
+
+    def apply_layouts(self, layouts: Layouts) -> str | None:
+        if any(profile.hotkey == self.taken for profile in layouts.profiles):
+            return f"{self.taken.upper()} is already used by another application."
+        self.current_layouts = layouts
+        return None
+
+    def capture_screens(self) -> list[Screen]:
+        if not self.screens_now:
+            raise LayoutsError("Could not read the connected screens")
+        return list(self.screens_now)
+
+    def apply_display_profile(self, index: int) -> str | None:
+        if index >= len(self.current_layouts.profiles):
+            return "There is no such display profile."
+        self.applied_profiles.append(index)
+        return None
+
 
 
 @pytest.fixture
@@ -520,3 +545,60 @@ def test_only_this_pc_or_a_signed_in_device_sets_the_password(
     assert password_file.read_bytes() == stored
     assert _set_password(remote, NEW_SECRET, REMOTE_BASE).status_code == 200
     assert password.check_password(NEW_SECRET, path=password_file)
+
+
+ORIGIN = {"Origin": BASE}
+
+
+def test_the_screens_are_saved_as_a_new_profile_with_a_free_hotkey(client, fake) -> None:
+    answer = client.post("/api/layouts/capture", json={"name": "Desk"}, headers=ORIGIN)
+    assert answer.status_code == 200
+    profile = answer.json()["layouts"]["display_profiles"][0]
+    assert (profile["name"], profile["hotkey"]) == ("Desk", "ctrl+alt+1")
+    assert answer.json()["summaries"] == ["1920×1080 60 Hz"]
+    assert client.post("/api/layouts/capture", json={"name": ""}, headers=ORIGIN).status_code == 422
+
+
+def test_a_profile_hotkey_that_clashes_is_refused_with_its_reason(client, fake) -> None:
+    client.post("/api/layouts/capture", json={"name": "Desk"}, headers=ORIGIN)
+    layouts = client.get("/api/layouts").json()["layouts"]
+
+    layouts["display_profiles"][0]["hotkey"] = "ctrl+alt+d"  # the draw hotkey
+    refused = client.put("/api/layouts", json=layouts, headers=ORIGIN)
+    assert refused.status_code == 422
+    assert 'Draw and Profile "Desk" both use CTRL+ALT+D' in refused.json()["error"]
+
+    layouts["display_profiles"][0]["hotkey"] = fake.taken  # held by another program
+    assert client.put("/api/layouts", json=layouts, headers=ORIGIN).status_code == 409
+
+    # The other way round: a settings hotkey may not take a profile's.
+    draft = settings_to_dict(fake.current)
+    draft["hotkey"]["toggle_draw"] = "ctrl+alt+1"
+    refused = client.put("/api/settings", json=draft, headers=ORIGIN)
+    assert refused.status_code == 422
+    assert 'Profile "Desk"' in refused.json()["error"]
+
+
+def test_export_downloads_layouts_json_and_import_replaces_it(client, fake) -> None:
+    client.post("/api/layouts/capture", json={"name": "Desk"}, headers=ORIGIN)
+    exported = client.get("/api/layouts/export")
+    assert exported.headers["content-disposition"] == 'attachment; filename="layouts.json"'
+    data = exported.json()
+    data["display_profiles"][0]["name"] = "Home"
+    assert client.put("/api/layouts", json=data, headers=ORIGIN).status_code == 200
+    assert fake.current_layouts.profiles[0].name == "Home"
+    broken = client.put("/api/layouts", json={"version": 7}, headers=ORIGIN)
+    assert broken.status_code == 422
+    assert fake.current_layouts.profiles[0].name == "Home"
+
+
+def test_apply_starts_a_profile_or_says_why_not(client, fake) -> None:
+    client.post("/api/layouts/capture", json={"name": "Desk"}, headers=ORIGIN)
+    assert client.post("/api/layouts/apply", json={"index": 0}, headers=ORIGIN).json() == {
+        "applied": 0
+    }
+    assert fake.applied_profiles == [0]
+    missing = client.post("/api/layouts/apply", json={"index": 3}, headers=ORIGIN)
+    assert missing.status_code == 409
+    fake.screens_now = []
+    assert client.post("/api/layouts/capture", json={"index": 0}, headers=ORIGIN).status_code == 409
