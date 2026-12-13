@@ -39,6 +39,7 @@
 <link rel="stylesheet" href="/static/_vendored/modal/modal.css">
 <link rel="stylesheet" href="/static/_vendored/sign-in/sign-in.css">
 <link rel="stylesheet" href="/static/_vendored/settings-group/settings-group.css">
+<link rel="stylesheet" href="/static/_vendored/security-settings/security-settings.css">
 <link rel="stylesheet" href="/static/_vendored/toast/toast.css">
 <link rel="stylesheet" href="/static/_vendored/page-foot/page-foot.css">
 <link rel="stylesheet" href="/static/_vendored/page-foot/restart-sheet.css">
@@ -273,19 +274,29 @@
       </div>
     </section>
 
-    <h2 class="settings-group-label" id="groupAbout">About</h2>
-    <section class="card settings-group" aria-labelledby="groupAbout">
-      <div class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-info"></use></svg>
-        <span class="settings-row-label">Build</span>
-        <span class="settings-row-value" id="aboutBuild"></span>
-      </div>
+    <h2 class="settings-group-label" id="settingsGroupSecurity">Security</h2>
+    <section class="card settings-group" aria-labelledby="settingsGroupSecurity" data-surface="shared.security">
+      <button type="button" class="settings-row" id="securityPasswordRow" aria-haspopup="dialog" data-track="security.password">
+        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+        <span class="settings-row-label">Password</span>
+        <span class="settings-row-value" data-security-password-state></span>
+        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+      </button>
       <div class="settings-row">
         <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-shield-check"></use></svg>
         <span class="settings-row-text">
           <span class="settings-row-label">Access</span>
           <span class="settings-row-hint" id="accessHint" aria-live="polite">This PC only</span>
         </span>
+      </div>
+    </section>
+
+    <h2 class="settings-group-label" id="groupAbout">About</h2>
+    <section class="card settings-group" aria-labelledby="groupAbout">
+      <div class="settings-row">
+        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-info"></use></svg>
+        <span class="settings-row-label">Build</span>
+        <span class="settings-row-value" id="aboutBuild"></span>
       </div>
       <label class="settings-row auto-update-row" id="autoUpdateRow" hidden>
         <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>

@@ -7,21 +7,25 @@
 import { setSwitch } from '/static/_vendored/switch/switch.js';
 import { showToast } from '/static/_vendored/toast/toast.js';
 import { buildReadoutText } from '/static/_vendored/page-foot/page-foot.js';
-import { initRestartSheet } from '/static/_vendored/page-foot/restart-sheet.js';
+import { defaultFetchJson, defaultPostJson, initRestartSheet, openRestartSheet } from '/static/_vendored/page-foot/restart-sheet.js';
 import { initStartupUpdate } from '/static/_vendored/page-foot/startup-update.js';
 import { bindAutoUpdate } from '/static/_vendored/auto-update/auto-update.js';
 import { bindTextSize } from '/static/_vendored/text-size/text-size.js';
 import { requestSignIn } from '/static/_vendored/sign-in/sign-in.js';
+import { bindSecuritySettings } from '/static/_vendored/security-settings/security-settings.js';
 
 const $ = (id) => document.getElementById(id);
 const APP = 'overmark'; // the localStorage prefix the boot script reads
 const THEME_KEY = APP + '.theme';
 const MODIFIERS = ['Control', 'Alt', 'Shift', 'Meta', 'OS'];
 const NAMED_KEYS = { Space: 'space', Pause: 'pause', Insert: 'insert', Home: 'home', End: 'end' };
+const FOLLOW_AFTER_MS = 10000; // how long the old server stays silent before the page moves on
 
 let settings = null; // the last settings the app confirmed
 let choices = null;
 let devices = { microphones: [], system_audio: [], screens: [] };
+let restartToHttps = false; // the next restart serves HTTPS, on another origin than this page
+let silentSince = 0;
 
 // ----- helpers ---------------------------------------------------------------------------
 
@@ -467,7 +471,7 @@ async function loadVersion() {
     $('buildReadout').textContent = '';
     $('aboutBuild').textContent = 'unknown';
   }
-  initRestartSheet();
+  initRestartSheet({ fetchJson: restartFetch });
   initStartupUpdate();
   bindAutoUpdate($('autoUpdateRow'));
 }
@@ -475,8 +479,33 @@ async function loadVersion() {
 // The Access row says where Overmark can be opened from, in the server's own words.
 async function loadAccess() {
   try {
-    $('accessHint').textContent = (await api('GET', '/api/access')).hint;
+    const access = await api('GET', '/api/access');
+    $('accessHint').textContent = access.hint;
+    restartToHttps = access.restart_to_https;
   } catch (_) { /* the row keeps its default line; the page already shows what failed */ }
+}
+
+// The restart sheet waits for the new build on this page's own origin. A restart that moves the
+// server to HTTPS never answers there, so once the old one has gone quiet, open the new address.
+async function restartFetch(url) {
+  try {
+    const data = await defaultFetchJson(url);
+    silentSince = 0;
+    return data;
+  } catch (err) {
+    if (restartToHttps && !err.status) {
+      silentSince = silentSince || Date.now();
+      if (Date.now() - silentSince >= FOLLOW_AFTER_MS) location.replace('https://' + location.host + '/');
+    }
+    throw err;
+  }
+}
+
+// A stored password changes what the Access row says, so read it again after a save.
+async function savePassword(url, body) {
+  const answer = await defaultPostJson(url, body);
+  if (answer.status === 200) await loadAccess();
+  return answer;
 }
 
 async function loadDevices() {
@@ -511,6 +540,11 @@ async function start() {
   $('settingsBody').removeAttribute('aria-busy');
   loadVersion();
   loadAccess();
+  bindSecuritySettings($('securityPasswordRow'), {
+    fetchJson: (url) => api('GET', url),
+    postJson: savePassword,
+    restart: openRestartSheet,
+  });
   if (settings) loadDevices();
 }
 

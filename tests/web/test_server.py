@@ -427,7 +427,9 @@ def test_a_loopback_only_bind_still_refuses_every_other_device(
 
 def test_the_access_line_says_what_the_bind_means(client: TestClient) -> None:
     answer = client.get("/api/access").json()
-    assert answer == {"state": "off", "remote": False, "hint": hint("off")}
+    assert answer == {
+        "state": "off", "remote": False, "hint": hint("off"), "restart_to_https": False,
+    }
 
 
 def test_a_remote_bind_serves_https_on_every_interface_and_this_pc_reads_it_free(
@@ -460,3 +462,61 @@ def test_a_remote_bind_serves_https_on_every_interface_and_this_pc_reads_it_free
                 time.sleep(0.05)
     finally:
         web.stop()
+
+
+# ----- setting the password from Settings ----------------------------------------------------
+
+NEW_SECRET = "battery staple"
+
+
+def _set_password(client: TestClient, value: str, origin: str = BASE):
+    body = {"password": value}
+    return client.post("/api/security/password", json=body, headers={"Origin": origin})
+
+
+def _signs_in(app, value: str) -> int:
+    device = TestClient(app, base_url=REMOTE_BASE, client=REMOTE)
+    answer = device.post("/api/login", json={"password": value}, headers={"Origin": REMOTE_BASE})
+    return answer.status_code
+
+
+def test_a_password_set_in_settings_signs_a_device_in_without_a_restart(
+    fake: FakeApp, tmp_path: Path, password_file: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    password.set_password(SECRET, password_file)
+    app = _remote_app(fake, tmp_path)
+    this_pc = TestClient(app, base_url=BASE, client=LOOPBACK)
+    with caplog.at_level("DEBUG"):
+        saved = _set_password(this_pc, NEW_SECRET)
+    assert saved.json() == {"restart_needed": False}
+    assert NEW_SECRET not in caplog.text
+    assert NEW_SECRET not in password_file.read_text(encoding="utf-8")
+    assert _signs_in(app, NEW_SECRET) == 200
+    assert _signs_in(app, SECRET) == 401
+
+
+def test_the_first_password_needs_a_restart_and_the_access_line_says_so(
+    fake: FakeApp, tmp_path: Path, password_file: Path
+) -> None:
+    app = _remote_app(fake, tmp_path, Bind("127.0.0.1", 8467, STATE_NO_PASSWORD))
+    this_pc = TestClient(app, base_url=BASE, client=LOOPBACK)
+    assert this_pc.get("/api/security/password").json() == {"configured": False}
+    assert this_pc.get("/api/access").json()["restart_to_https"] is False
+    assert _set_password(this_pc, NEW_SECRET).json() == {"restart_needed": True}
+    assert this_pc.get("/api/security/password").json() == {"configured": True}
+    access = this_pc.get("/api/access").json()
+    assert access["restart_to_https"] is True
+    assert "Restart Overmark" in access["hint"]
+
+
+def test_only_this_pc_or_a_signed_in_device_sets_the_password(
+    remote: TestClient, password_file: Path
+) -> None:
+    stored = password_file.read_bytes()
+    assert remote.get("/api/security/password").status_code == 401
+    assert _set_password(remote, NEW_SECRET, REMOTE_BASE).status_code == 401
+    _sign_in(remote)
+    assert _set_password(remote, NEW_SECRET, "http://other.example").status_code == 403
+    assert password_file.read_bytes() == stored
+    assert _set_password(remote, NEW_SECRET, REMOTE_BASE).status_code == 200
+    assert password.check_password(NEW_SECRET, path=password_file)

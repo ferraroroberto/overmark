@@ -4,13 +4,15 @@
 ``[design.review.synthetic]`` in ``.fleet.toml``: it prints ``URL=<base>`` once the page answers and
 exits when its stdin closes. This instance serves the real settings page and API over invented,
 in-memory state: no ``config.json`` is read or written, no tray or Qt runs, the update check reads
-an empty folder and a restart request launches nothing. It binds a free loopback port, never 8467,
+an empty folder, a password set on the page goes to a temporary file and a restart request launches
+nothing. It binds a free loopback port, never 8467,
 so the live tray is neither probed nor disturbed.
 """
 
 from __future__ import annotations
 
 import copy
+import os
 import sys
 import tempfile
 import time
@@ -78,6 +80,8 @@ def main() -> int:
         tempfile.TemporaryDirectory(prefix="overmark-synthetic-restart-") as restart_dir,
         tempfile.TemporaryDirectory(prefix="overmark-synthetic-checkout-") as checkout,
     ):
+        # The Set password sheet writes here, never to this checkout's password file.
+        os.environ["APP_PASSWORD_FILE"] = str(Path(restart_dir) / "app_password.json")
         app = create_app(
             SyntheticBackend(),
             git_sha=BUILD,
