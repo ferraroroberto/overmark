@@ -13,6 +13,7 @@ from overmark.app import (  # noqa: E402
     DRAW_HOTKEY_ID,
     PRESET_HOTKEY_IDS,
     SNAP_HOTKEY_ID,
+    WINDOW_HOTKEY_IDS,
     OvermarkApp,
 )
 from overmark.config import Settings  # noqa: E402
@@ -166,3 +167,12 @@ def test_the_screenshot_hotkey_follows_its_switch(make_app, windows: Windows) ->
     on.snap.enabled = True
     assert app.apply_settings(on) is None
     assert SNAP_HOTKEY_ID in windows.registered
+
+
+def test_window_hotkeys_register_and_leave_when_the_tools_are_off(make_app, windows) -> None:
+    app = make_app()
+    assert set(WINDOW_HOTKEY_IDS.values()) <= set(windows.registered)
+    off = copy.deepcopy(app.controller.settings)
+    off.windows.enabled = False
+    assert app.apply_settings(off) is None
+    assert not set(WINDOW_HOTKEY_IDS.values()) & set(windows.registered)

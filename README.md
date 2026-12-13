@@ -1,6 +1,6 @@
 # Overmark
 
-Screens, screenshots, annotation and recording. Today it is screen annotation for live facilitation: draw on any screen (pen, highlighter, arrow, text, laser) while the toolbar stays out of the capture, so an audience sees only the ink, record the screen, and take region screenshots. Pinning, snapping, display profiles and workspaces are the next steps in this repo's tracker.
+Screens, screenshots, annotation and recording. Today it is screen annotation for live facilitation: draw on any screen (pen, highlighter, arrow, text, laser) while the toolbar stays out of the capture, so an audience sees only the ink, record the screen, take region screenshots, pin a window on top and snap windows by keyboard. Display profiles and workspaces are the next steps in this repo's tracker.
 
 > **Name.** "Overmark" is a working name. A trademark and store-name check is still pending; do not treat it as final.
 
@@ -21,6 +21,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 - Keep-awake, off by default, for presentations and long sessions: a tray item and the toolbar's sun button toggle it, and the tray icon gets a green badge while it is armed. The default method asks Windows to keep the display on, so the pointer never moves; the alternative nudges the pointer 1 px and back after a whole interval of inactivity, and never while a stroke is drawn, a label typed or the laser held.
 - Screen recording through ffmpeg (see [Recording](#recording)): all screens in one video, or one screen, with the toolbar and the recording chip kept out of the video.
 - Region screenshot (see [Screenshot](#screenshot)): `Ctrl+Alt+S` freezes every monitor, you select an area with a pixel loupe, and it is saved as a JPEG and copied to the clipboard, as an image and as the file.
+- Window tools (see [Windows](#windows)): pin the focused window on top with a ring around it, snap it to halves, thirds or a grid cell, move it to the next screen, or tile every open window on the screen, all by hotkey.
 - Settings is a web page: Settings in the tray menu or on the toolbar opens `http://127.0.0.1:8467/` in the browser (see [Settings](#settings)); once an app password is set it is also open from a phone (see [Remote access](#remote-access)).
 - The toolbar, cheat-sheet, recording chip and tray menu follow the fleet design system in light and dark, switching with the Windows theme, with Lucide icons throughout ([docs/design-tokens.md](docs/design-tokens.md)); the settings page is built from the fleet's vendored web components.
 - Mouse, touch and pen share one input path; pen pressure varies the width and the pen's eraser end (or barrel button) erases whole strokes.
@@ -34,6 +35,10 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 | `Ctrl+Alt+F10` | pause and resume recording |
 | `Ctrl+Alt+S` | region screenshot |
 | unset, one per preset | pick preset 1 to 7 and start drawing |
+| `Ctrl+Alt+P` | pin the focused window on top, or unpin it |
+| `Ctrl+Alt+Left`, `Right`, `Up`, `Down` | snap the focused window (see [Windows](#windows)) |
+| `Ctrl+Alt+C`, `Ctrl+Alt+G` | snap to the middle; step through the grid |
+| `Ctrl+Alt+N`, `Ctrl+Alt+W` | move to the next screen; distribute the open windows |
 
 These work in any application, and each is set in Settings. A hotkey that clashes with another one or with an in-draw key is refused. One that Windows will not register (another program holds it) is refused when you save it, and named in a notification when Overmark starts.
 
@@ -58,7 +63,7 @@ Settings in the tray menu or on the toolbar stops drawing and opens the settings
 
 - **Draw**: Drawing (cover all screens, fading), Presets, Preset hotkeys (one optional hotkey per preset, with Clear).
 - **Record**: Recording, Recording file, Recording audio.
-- **Screens**: Screenshot (on or off, its hotkey, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, JPEG quality).
+- **Screens**: Screenshot (on or off, its hotkey, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, JPEG quality), Windows (on or off, the pin border, the grid size) and Window hotkeys (each optional, with Clear).
 - **General**: Hotkeys (the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Keep-awake, Display (text size), Security (the app password and the Access row) and About.
 
 Each tab has a deep link, `#draw`, `#record`, `#screens` or `#general` (for example `http://127.0.0.1:8467/#record`), so the tray or another app can open one directly; without one the page opens the tab last used. A sun or moon button in each tab's header switches the page between light and dark.
@@ -102,6 +107,8 @@ Another device signs in with the password before it reads or saves anything (fiv
 | `hotkey.record_toggle`, `hotkey.record_pause` | global recording hotkeys (default `ctrl+alt+f9`, `ctrl+alt+f10`) |
 | `hotkey.screenshot` | global screenshot hotkey (default `ctrl+alt+s`) |
 | `snap` | screenshot settings; see [Screenshot](#screenshot) |
+| `hotkey.window_pin`, `hotkey.window_left`, `hotkey.window_right`, `hotkey.window_up`, `hotkey.window_down`, `hotkey.window_centre`, `hotkey.window_grid`, `hotkey.window_next_screen`, `hotkey.window_distribute` | the window tools' hotkeys (defaults in [Global hotkeys](#global-hotkeys)); empty for none |
+| `windows` | window-tool settings; see [Windows](#windows) |
 | `hotkey.preset_1` to `hotkey.preset_7` | a global hotkey per preset that picks it and starts drawing; empty (default) for none |
 | `recording` | recording settings; see [Recording](#recording) |
 | `remote_access` | `true` (default): serve the settings page to other devices once an app password is set; `false`: this PC only. Read at start |
@@ -141,6 +148,20 @@ H.264 uses the first hardware encoder that passes a one-frame test (NVIDIA, Inte
 | `copy_to_clipboard`, `copy_as_file` | copy the image; also copy the saved file (both default `true`) |
 | `file_prefix` | start of every file name (default `snap`; at most 40 characters, none that Windows refuses in a file name) |
 | `show_loupe`, `hold_to_capture` | the loupe (default on, `F6` saves the choice); press-drag-release instead of two clicks (default off) |
+
+## Windows
+
+Every window tool acts on the window you are using. `Ctrl+Alt+P` pins it above every other window and draws a ring in the accent colour around it; the ring follows the window across screens and DPI scales, hides while it is minimised, and is never in a screenshot or a recording. **Pinned windows** in the tray menu lists each one (choose it to unpin it) and **Unpin all**; quitting Overmark unpins everything, and a window that was already on top before you pinned it stays on top.
+
+Snapping steps on with each press of the same hotkey: `Left` and `Right` give a half, a third, then two thirds of the screen; `Up` the top half, then the whole work area; `Down` the bottom half; `Ctrl+Alt+C` the middle third, then the middle two thirds; `Ctrl+Alt+G` each cell of the grid in reading order. `Ctrl+Alt+N` moves the window to the same spot on the next screen, left to right, scaled to that screen and still maximised if it was. `Ctrl+Alt+W` tiles every open window on the focused window's screen in a near-square grid. Places are measured on the visible frame, so snapped windows meet without gaps, and the taskbar is left free.
+
+A window of a program running as administrator cannot be moved or pinned by Overmark, which does not run as administrator: a notification names the window and its program instead, and distribute names each one it left out.
+
+| `windows` key | Meaning |
+|---|---|
+| `enabled` | the window hotkeys and the tray submenu (default `true`) |
+| `pin_border` | the ring around pinned windows (default `true`) |
+| `grid_columns`, `grid_rows` | the grid `Ctrl+Alt+G` steps through: 2 to 4 columns, 1 to 3 rows (default 2 by 2) |
 
 ## Install
 

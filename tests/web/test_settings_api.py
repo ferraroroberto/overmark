@@ -102,3 +102,15 @@ def test_a_save_missing_a_block_is_refused() -> None:
         checked_update(Settings(), raw)
     with pytest.raises(SettingsError, match="not a settings object"):
         checked_update(Settings(), [])
+
+
+def test_a_window_hotkey_may_be_cleared_but_not_shared() -> None:
+    updated = checked_update(Settings(), saved(hotkey__window_grid=""))
+    assert updated.window_hotkeys["window_grid"] == ""
+    with pytest.raises(SettingsError, match="Draw and Pin on top both use CTRL\\+ALT\\+D"):
+        checked_update(Settings(), saved(hotkey__window_pin="ctrl+alt+d"))
+
+
+def test_an_unknown_grid_size_is_refused() -> None:
+    with pytest.raises(SettingsError, match="Windows: grid columns"):
+        checked_update(Settings(), saved(windows__grid_columns=7))

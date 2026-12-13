@@ -2,6 +2,11 @@
 
 This app's own words. Read it, and the fleet glossary (`docs/fleet-glossary.md`), before naming anything. A fleet term is used as the fleet glossary defines it and never defined here again. Add a term when a decision settles it, in the PR that applies it. Format: docs/glossary.md in project-scaffolding.
 
+**Pinned window**: A window the pin hotkey keeps above every other window, until it is unpinned, closed or Overmark quits. Not the in-draw `F` key, which pins the ink so it stops fading.\
+_Spellings_: pin on top
+
+**Snap**: Put the focused window in a place on its screen by hotkey (a half, a third, a grid cell). In the code, `snap/` is the region screenshot and window snapping lives in `windows/`.
+
 <!-- One entry per term, replacing the example below:
 
 **Widget pane**: The panel that shows one widget. It opens from the home view.\
