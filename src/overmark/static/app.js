@@ -13,10 +13,12 @@ import { bindAutoUpdate } from '/static/_vendored/auto-update/auto-update.js';
 import { bindTextSize } from '/static/_vendored/text-size/text-size.js';
 import { requestSignIn } from '/static/_vendored/sign-in/sign-in.js';
 import { bindSecuritySettings } from '/static/_vendored/security-settings/security-settings.js';
+import { initNavTabs } from '/static/_vendored/nav/nav-tabs.js';
 
 const $ = (id) => document.getElementById(id);
 const APP = 'overmark'; // the localStorage prefix the boot script reads
 const THEME_KEY = APP + '.theme';
+const TAB_KEY = APP + '.tab';
 const MODIFIERS = ['Control', 'Alt', 'Shift', 'Meta', 'OS'];
 const NAMED_KEYS = { Space: 'space', Pause: 'pause', Insert: 'insert', Home: 'home', End: 'end' };
 const FOLLOW_AFTER_MS = 10000; // how long the old server stays silent before the page moves on
@@ -445,20 +447,44 @@ function bindSheets() {
 
 // ----- theme, build line, start ----------------------------------------------------------
 
+// Every pane's header carries the same toggle, so they all show the one theme.
 function showTheme() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  const toggle = $('themeToggle');
-  toggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-  toggle.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+  document.querySelectorAll('[data-theme-toggle]').forEach((toggle) => {
+    toggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    toggle.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+  });
 }
 
 function bindTheme() {
   showTheme();
-  $('themeToggle').addEventListener('click', () => {
+  document.querySelectorAll('[data-theme-toggle]').forEach((toggle) => toggle.addEventListener('click', () => {
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
     try { localStorage.setItem(THEME_KEY, next); } catch (_) { /* a private window keeps it for this visit */ }
     showTheme();
+  }));
+}
+
+// A deep link (#draw, #record, #screens, #general) opens that tab, so the tray and other apps can
+// point at one; the address then follows the open tab. Any other hash keeps the stored tab.
+function tabFromHash() {
+  const name = decodeURIComponent(location.hash.slice(1));
+  return name && document.querySelector('.tabs .tab[data-tab="' + CSS.escape(name) + '"]') ? name : null;
+}
+
+function bindTabs() {
+  // Read before the nav opens its stored tab, whose onChange rewrites the address.
+  const linked = tabFromHash();
+  const nav = initNavTabs({
+    storageKey: TAB_KEY,
+    defaultTab: 'draw',
+    onChange: (tab) => history.replaceState(null, '', '#' + tab),
+  });
+  if (linked && linked !== nav.getTab()) nav.setTab(linked);
+  window.addEventListener('hashchange', () => {
+    const tab = tabFromHash();
+    if (tab && tab !== nav.getTab()) nav.setTab(tab);
   });
 }
 
@@ -519,12 +545,11 @@ async function loadDevices() {
 }
 
 async function start() {
+  bindTabs();
   bindTheme();
   bindTextSize($('textSizeControl'), APP);
   bindInline();
   bindSheets();
-  // The page is the app's only view: Esc must not close it.
-  $('settingsPage').addEventListener('cancel', (event) => event.preventDefault());
   try {
     const data = await api('GET', '/api/settings');
     settings = data.settings;

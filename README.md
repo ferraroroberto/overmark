@@ -1,6 +1,6 @@
 # Overmark
 
-Screen annotation for live facilitation: draw on any screen (pen, highlighter, arrow, text, laser) while the toolbar stays out of the capture, so an audience sees only the ink.
+Screens, screenshots, annotation and recording. Today it is screen annotation for live facilitation: draw on any screen (pen, highlighter, arrow, text, laser) while the toolbar stays out of the capture, so an audience sees only the ink, and record the screen. Screenshots, pinning, snapping, display profiles and workspaces are the next steps in this repo's tracker.
 
 > **Name.** "Overmark" is a working name. A trademark and store-name check is still pending; do not treat it as final.
 
@@ -52,7 +52,14 @@ Keys reach the app only while drawing, so they never collide with the applicatio
 
 ## Settings
 
-Settings in the tray menu or on the toolbar stops drawing and opens the settings page in the default browser. It is one page of grouped sections: Drawing (cover all screens, fading), Presets, Hotkeys (the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Preset hotkeys (one optional hotkey per preset, with Clear), Recording, Recording file, Recording audio, Keep-awake, Display (text size), Security (the app password and the Access row) and About. A sun or moon button in the header switches the page between light and dark.
+Settings in the tray menu or on the toolbar stops drawing and opens the settings page in the default browser. It is a small app with four tabs, a floating bottom-tab pill on a phone and a top control (a left rail on a wide window) on a PC:
+
+- **Draw**: Drawing (cover all screens, fading), Presets, Preset hotkeys (one optional hotkey per preset, with Clear).
+- **Record**: Recording, Recording file, Recording audio.
+- **Screens**: the screen tools, still empty.
+- **General**: Hotkeys (the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Keep-awake, Display (text size), Security (the app password and the Access row) and About.
+
+Each tab has a deep link, `#draw`, `#record`, `#screens` or `#general` (for example `http://127.0.0.1:8467/#record`), so the tray or another app can open one directly; without one the page opens the tab last used. A sun or moon button in each tab's header switches the page between light and dark.
 
 Every change is applied at once and nothing needs a restart (the one exception is the first password, see [Remote access](#remote-access)); app settings are saved to `config.json` (where the rest is kept: [docs/quick-reference.md](docs/quick-reference.md#where-state-lives)). A change the app refuses changes nothing and says why: a hotkey that clashes with another hotkey or an in-draw key, a hotkey another program already holds, an invalid keep-awake interval or file-name pattern, or the microphone on with no device. The folder row's Browse opens a folder picker on this PC.
 

@@ -9,10 +9,27 @@ import re
 from playwright.sync_api import Page, expect
 from tests.e2e._surface import surface
 
+TABS = ("draw", "record", "screens", "general")
 
-def _open_settings(page: Page) -> None:
-    page.goto("/")
+
+def _open_settings(page: Page, tab: str = "") -> None:
+    page.goto("/#" + tab if tab else "/")
     expect(page.locator("#settingsBody")).not_to_have_attribute("aria-busy", "true")
+
+
+def test_a_deep_link_opens_its_tab_and_the_address_follows_the_tab(page: Page) -> None:
+    for tab in TABS:
+        page.goto("about:blank")  # a fresh load each time, not a hash change on the same page
+        _open_settings(page, tab)
+        tab_button = page.locator(f'.tabs .tab[data-tab="{tab}"]')
+        expect(tab_button).to_have_attribute("aria-selected", "true")
+        expect(page.locator(f"#pane{tab.capitalize()}")).to_be_visible()
+        surface(page, f"settings.{tab}")
+    page.locator('.tabs .tab[data-tab="record"]').click()
+    expect(page).to_have_url(re.compile(r"#record$"))
+    expect(page.locator("#paneGeneral")).to_be_hidden()
+    page.evaluate("location.hash = '#screens'")
+    expect(page.locator("#paneScreens")).to_be_visible()
 
 
 def test_the_page_renders_and_saves_a_switch(page: Page) -> None:
@@ -28,12 +45,13 @@ def test_the_page_renders_and_saves_a_switch(page: Page) -> None:
 def test_each_settings_sheet_opens_and_closes(page: Page) -> None:
     _open_settings(page)
     sheets = (
-        ("settings.hotkey", '[data-hotkey="toggle_draw"]', "#hotkeySheet"),
-        ("settings.text", '[data-text="recording.folder"]', "#textSheet"),
-        ("settings.preset", "#presetList .settings-row >> nth=0", "#presetSheet"),
-        ("settings.draw-keys", "#keysRow", "#keysSheet"),
+        ("settings.hotkey", "general", '[data-hotkey="toggle_draw"]', "#hotkeySheet"),
+        ("settings.text", "record", '[data-text="recording.folder"]', "#textSheet"),
+        ("settings.preset", "draw", "#presetList .settings-row >> nth=0", "#presetSheet"),
+        ("settings.draw-keys", "general", "#keysRow", "#keysSheet"),
     )
-    for name, opener, selector in sheets:
+    for name, tab, opener, selector in sheets:
+        page.locator(f'.tabs .tab[data-tab="{tab}"]').click()
         page.locator(opener).click()
         sheet = page.locator(selector)
         expect(sheet).to_be_visible()
@@ -43,7 +61,7 @@ def test_each_settings_sheet_opens_and_closes(page: Page) -> None:
 
 
 def test_the_password_sheet_stores_a_password(page: Page) -> None:
-    _open_settings(page)
+    _open_settings(page, "general")
     surface(page, "shared.security")
     row = page.locator("#securityPasswordRow")
     expect(row.locator("[data-security-password-state]")).to_have_text("Not set")
@@ -71,7 +89,7 @@ def test_a_restart_that_moves_to_https_takes_the_page_there(page: Page) -> None:
     )
     page.route("https://**", lambda route: route.fulfill(body="moved", content_type="text/html"))
     page.clock.install()
-    _open_settings(page)
+    _open_settings(page, "general")
     expect(page.locator("#buildReadout")).to_have_attribute("role", "button")
     page.locator("#securityPasswordRow").click()
     sheet = page.locator("dialog.security-password")

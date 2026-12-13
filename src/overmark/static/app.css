@@ -59,9 +59,6 @@
   --icon-inline: 16px;
   --icon-title: 18px;
   --icon-feature: 24px;
-  /* No bottom nav on a one-page app: the toast sits a gap above the window edge. */
-  --bottom-tabs-height: 0px;
-  --bottom-tabs-margin: var(--space-sm);
 }
 
 [data-theme="dark"] {
@@ -112,6 +109,22 @@ body {
   stroke-linecap: round;
   stroke-linejoin: round;
   vertical-align: -0.15em;
+}
+
+/* The page is the settings app itself, so the whole body is the settings canvas, one step under
+   the cards. Light also makes it the page colour the nav's fades and pane headers paint with;
+   dark's canvas already is --bg. */
+body.settings-page { background: var(--settings-canvas); }
+[data-theme="light"] body.settings-page { --bg: var(--settings-canvas); }
+
+/* Below the wide rail the nav is a sticky control at the top, so a pane's header scrolls away
+   under it rather than sticking to the same edge. */
+.pane > .settings-page-head { position: static; }
+
+/* On the phone pill .app already pads each side by --gap; the groups keep their 20px page inset
+   in total. */
+@media (pointer: coarse) and (max-width: 520px) {
+  body.settings-page { --settings-inset: calc(20px - var(--gap)); }
 }
 
 /* The build line ends the page column, inside the same 772px measure as the groups. */
