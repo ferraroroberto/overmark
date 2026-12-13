@@ -3,6 +3,7 @@
     "toggle_draw": "ctrl+alt+d",
     "record_toggle": "ctrl+alt+f9",
     "record_pause": "ctrl+alt+f10",
+    "screenshot": "ctrl+alt+s",
     "preset_1": "",
     "preset_2": "",
     "preset_3": "",
@@ -162,6 +163,16 @@
     },
     "backend": "auto",
     "ffmpeg_path": ""
+  },
+  "snap": {
+    "enabled": true,
+    "folder": "",
+    "jpeg_quality": 90,
+    "copy_to_clipboard": true,
+    "copy_as_file": true,
+    "file_prefix": "snap",
+    "show_loupe": true,
+    "hold_to_capture": false
   },
   "toolbar": {
     "positions": {}

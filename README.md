@@ -1,6 +1,6 @@
 # Overmark
 
-Screens, screenshots, annotation and recording. Today it is screen annotation for live facilitation: draw on any screen (pen, highlighter, arrow, text, laser) while the toolbar stays out of the capture, so an audience sees only the ink, and record the screen. Screenshots, pinning, snapping, display profiles and workspaces are the next steps in this repo's tracker.
+Screens, screenshots, annotation and recording. Today it is screen annotation for live facilitation: draw on any screen (pen, highlighter, arrow, text, laser) while the toolbar stays out of the capture, so an audience sees only the ink, record the screen, and take region screenshots. Pinning, snapping, display profiles and workspaces are the next steps in this repo's tracker.
 
 > **Name.** "Overmark" is a working name. A trademark and store-name check is still pending; do not treat it as final.
 
@@ -20,6 +20,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 - Compression-safe defaults: widths in capture pixels (pen 6, highlighter 28, text 32, laser dot 18 with a 6 px halo), a dark outline on every stroke (a light one on dark ink), and a brightness-first palette with no pure red or blue.
 - Keep-awake, off by default, for presentations and long sessions: a tray item and the toolbar's sun button toggle it, and the tray icon gets a green badge while it is armed. The default method asks Windows to keep the display on, so the pointer never moves; the alternative nudges the pointer 1 px and back after a whole interval of inactivity, and never while a stroke is drawn, a label typed or the laser held.
 - Screen recording through ffmpeg (see [Recording](#recording)): all screens in one video, or one screen, with the toolbar and the recording chip kept out of the video.
+- Region screenshot (see [Screenshot](#screenshot)): `Ctrl+Alt+S` freezes every monitor, you select an area with a pixel loupe, and it is saved as a JPEG and copied to the clipboard, as an image and as the file.
 - Settings is a web page: Settings in the tray menu or on the toolbar opens `http://127.0.0.1:8467/` in the browser (see [Settings](#settings)); once an app password is set it is also open from a phone (see [Remote access](#remote-access)).
 - The toolbar, cheat-sheet, recording chip and tray menu follow the fleet design system in light and dark, switching with the Windows theme, with Lucide icons throughout ([docs/design-tokens.md](docs/design-tokens.md)); the settings page is built from the fleet's vendored web components.
 - Mouse, touch and pen share one input path; pen pressure varies the width and the pen's eraser end (or barrel button) erases whole strokes.
@@ -31,6 +32,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 | `Ctrl+Alt+D` | draw on and off |
 | `Ctrl+Alt+F9` | start and stop recording |
 | `Ctrl+Alt+F10` | pause and resume recording |
+| `Ctrl+Alt+S` | region screenshot |
 | unset, one per preset | pick preset 1 to 7 and start drawing |
 
 These work in any application, and each is set in Settings. A hotkey that clashes with another one or with an in-draw key is refused. One that Windows will not register (another program holds it) is refused when you save it, and named in a notification when Overmark starts.
@@ -56,7 +58,7 @@ Settings in the tray menu or on the toolbar stops drawing and opens the settings
 
 - **Draw**: Drawing (cover all screens, fading), Presets, Preset hotkeys (one optional hotkey per preset, with Clear).
 - **Record**: Recording, Recording file, Recording audio.
-- **Screens**: the screen tools, still empty.
+- **Screens**: Screenshot (on or off, its hotkey, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, JPEG quality).
 - **General**: Hotkeys (the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Keep-awake, Display (text size), Security (the app password and the Access row) and About.
 
 Each tab has a deep link, `#draw`, `#record`, `#screens` or `#general` (for example `http://127.0.0.1:8467/#record`), so the tray or another app can open one directly; without one the page opens the tab last used. A sun or moon button in each tab's header switches the page between light and dark.
@@ -98,6 +100,8 @@ Another device signs in with the password before it reads or saves anything (fiv
 | `keep_awake.distance_px` | nudge mode: pixels moved out and back, 1 to 20 (default 1) |
 | `keys` | the in-draw key for each action |
 | `hotkey.record_toggle`, `hotkey.record_pause` | global recording hotkeys (default `ctrl+alt+f9`, `ctrl+alt+f10`) |
+| `hotkey.screenshot` | global screenshot hotkey (default `ctrl+alt+s`) |
+| `snap` | screenshot settings; see [Screenshot](#screenshot) |
 | `hotkey.preset_1` to `hotkey.preset_7` | a global hotkey per preset that picks it and starts drawing; empty (default) for none |
 | `recording` | recording settings; see [Recording](#recording) |
 | `remote_access` | `true` (default): serve the settings page to other devices once an app password is set; `false`: this PC only. Read at start |
@@ -124,6 +128,19 @@ Recording needs [ffmpeg](https://ffmpeg.org/download.html) on `PATH` (or `record
 | `ffmpeg_path` | ffmpeg's location if it is not on `PATH` |
 
 H.264 uses the first hardware encoder that passes a one-frame test (NVIDIA, Intel, AMD), else `libx264`. Pause ends a segment and resume starts the next; about a second around each pause is not recorded, and stop joins the segments into one file without re-encoding the video. System audio is captured beside each segment as `.<name>.part<N>.wav` (ffmpeg on Windows cannot record it, so [PyAudioWPatch](https://pypi.org/project/PyAudioWPatch/) does) and mixed in on stop: with the microphone also on, the two become one track, and only the audio is re-encoded. While recording, the segments are `.<name>.part<N>.mkv` files (plus their WAVs) in the destination folder, so an interrupted recording never looks finished; they can still be played or joined by hand. ffmpeg runs in a kill-on-close Windows job object, so if Overmark itself dies mid-recording (a crash, a kill, a forced log-off) the OS ends ffmpeg too; the segments written so far stay on disk. Each saved recording writes one log line with the screen choice, duration, size and encoder. If a hotkey does nothing, another application may be intercepting it even though registration succeeded; pick another combo. The capture checks behind this are in [docs/recording-probe.md](docs/recording-probe.md).
+
+## Screenshot
+
+`Ctrl+Alt+S` (rebindable in Settings, or **Screenshot** in the tray menu) freezes every monitor. Click one corner, move, click again; with `snap.hold_to_capture`, press, drag and release. The selection is saved as `<file_prefix>_YYYY-MM-DD_HH-MM-SS-mmm.jpg` (a taken name gets `_2`, `_3`, never overwritten) and copied to the clipboard, so Ctrl+V pastes the image inline in a mail client or a chat box and a copy of the file in a File Explorer folder. The loupe beside the cursor magnifies the pixels under it and shows the position and the selection's size; `F6` shows or hides it, the arrow keys move the pointer one pixel and `Shift`+arrow ten, and `Esc` or a right-click cancels. The toolbar and the recording chip are never in a screenshot; the ink is. A grab that Windows returns all black is not shown and a notification says so. How it works: [docs/snap.md](docs/snap.md).
+
+| `snap` key | Meaning |
+|---|---|
+| `enabled` | the hotkey and the tray item (default `true`) |
+| `folder` | where screenshots go; empty means `Pictures\Overmark`; `~` and `%VARS%` expand |
+| `jpeg_quality` | 1 to 100 (default 90; Settings offers 70, 80, 90, 95, 100) |
+| `copy_to_clipboard`, `copy_as_file` | copy the image; also copy the saved file (both default `true`) |
+| `file_prefix` | start of every file name (default `snap`; at most 40 characters, none that Windows refuses in a file name) |
+| `show_loupe`, `hold_to_capture` | the loupe (default on, `F6` saves the choice); press-drag-release instead of two clicks (default off) |
 
 ## Install
 

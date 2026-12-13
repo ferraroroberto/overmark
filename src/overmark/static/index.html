@@ -239,16 +239,76 @@
       </button>
     </header>
     <div class="settings-page-body">
-      <h2 class="settings-group-label" id="groupScreens">Screen tools</h2>
-      <section class="card settings-group" aria-labelledby="groupScreens">
-        <div class="settings-row">
-          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
+      <h2 class="settings-group-label" id="groupSnap">Screenshot</h2>
+      <section class="card settings-group" aria-labelledby="groupSnap">
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-camera"></use></svg>
           <span class="settings-row-text">
-            <span class="settings-row-label">Nothing to set yet</span>
-            <span class="settings-row-hint">Screenshots, pinning, snapping and display profiles will be set here</span>
+            <span class="settings-row-label">Region screenshot</span>
+            <span class="settings-row-hint">Freeze the screen, select an area, save and copy it</span>
           </span>
-        </div>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="snap.enabled" data-track="settings.snap"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="screenshot" data-title="Screenshot hotkey" data-track="settings.hotkey-snap">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-keyboard"></use></svg>
+          <span class="settings-row-label">Hotkey</span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mouse-pointer-2"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Hold to capture</span>
+            <span class="settings-row-hint">Press, drag and release instead of two clicks</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="snap.hold_to_capture" data-track="settings.snap-hold"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Show the loupe</span>
+            <span class="settings-row-hint">F6 while selecting</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="snap.show_loupe" data-track="settings.snap-loupe"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-clipboard"></use></svg>
+          <span class="settings-row-label">Copy to the clipboard</span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="snap.copy_to_clipboard" data-track="settings.snap-copy"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <label class="settings-row" id="snapAsFileRow">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-copy"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Copy the file too</span>
+            <span class="settings-row-hint">Pastes into a folder as a file</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="snap.copy_as_file" data-track="settings.snap-as-file"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
       </section>
+      <p class="settings-footnote">Click one corner, move, click again. Arrow keys move the pointer one pixel, Shift and an arrow ten. Esc or a right-click cancels.</p>
+
+      <h2 class="settings-group-label" id="groupSnapFile">Screenshot file</h2>
+      <section class="card settings-group" aria-labelledby="groupSnapFile">
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-text="snap.folder" data-title="Screenshot folder" data-placeholder="Pictures\Overmark" data-browse="true" data-track="settings.snap-folder">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-folder"></use></svg>
+          <span class="settings-row-label">Folder</span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-text="snap.file_prefix" data-title="File prefix" data-track="settings.snap-prefix">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-file-text"></use></svg>
+          <span class="settings-row-label">File prefix</span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-image"></use></svg>
+          <span class="settings-row-label">JPEG quality</span>
+          <select class="settings-row-select" id="jpegSelect" data-path="snap.jpeg_quality" data-kind="int" data-track="settings.snap-quality"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
+      </section>
+      <p class="settings-footnote">Files are named prefix_date_time.jpg; an existing file is never overwritten.</p>
     </div>
   </section>
 

@@ -191,6 +191,8 @@ function render() {
   fillSelect($('backendSelect'), choices.backends, rec.backend);
   fillSelect($('containerSelect'), choices.containers, rec.container);
   fillSelect($('qualitySelect'), choices.qualities, rec.quality);
+  const qualities = [...new Set([...choices.jpeg_qualities, settings.snap.jpeg_quality])].sort((a, b) => a - b);
+  fillSelect($('jpegSelect'), qualities.map((q) => [q, String(q)]), settings.snap.jpeg_quality);
   fillSelect($('awakeModeSelect'), choices.awake_modes, settings.keep_awake.mode);
   fillSelect($('micSelect'), deviceOptions(devices.microphones, rec.microphone.device, 'No microphone found'), rec.microphone.device);
   const outputs = devices.system_audio;
@@ -203,6 +205,7 @@ function render() {
   $('systemAudioSwitch').disabled = noOutput;
   $('systemAudioHint').textContent = noOutput ? 'No output device found' : 'What the computer plays';
   $('fadeDelayRow').hidden = !settings.fade.enabled;
+  $('snapAsFileRow').hidden = !settings.snap.copy_to_clipboard;
   const nudge = settings.keep_awake.mode === 'nudge';
   $('awakeIntervalRow').hidden = !nudge;
   $('awakeDistanceRow').hidden = !nudge;

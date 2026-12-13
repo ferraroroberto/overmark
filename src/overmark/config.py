@@ -22,6 +22,9 @@ from overmark.keepawake import (
 )
 from overmark.keymap import DEFAULT_KEYS, normalize_combo, parse_hotkey
 from overmark.recording.options import RecordingOptions, options_from_dict, options_to_dict
+from overmark.snap.options import SnapOptions
+from overmark.snap.options import options_from_dict as snap_from_dict
+from overmark.snap.options import options_to_dict as snap_to_dict
 
 log = logging.getLogger(__name__)
 
@@ -35,6 +38,7 @@ PRESET_HOTKEY_KEYS = tuple(f"preset_{n}" for n in range(1, PRESET_COUNT + 1))
 DEFAULT_HOTKEY = "ctrl+alt+d"
 DEFAULT_RECORD_HOTKEY = "ctrl+alt+f9"
 DEFAULT_PAUSE_HOTKEY = "ctrl+alt+f10"
+DEFAULT_SCREENSHOT_HOTKEY = "ctrl+alt+s"
 MAX_TRANSPARENCY_PERCENT = 95  # fully transparent ink would be invisible, not a useful preset
 
 
@@ -95,6 +99,7 @@ class Settings:
     toggle_hotkey: str = DEFAULT_HOTKEY
     record_hotkey: str = DEFAULT_RECORD_HOTKEY
     pause_hotkey: str = DEFAULT_PAUSE_HOTKEY
+    screenshot_hotkey: str = DEFAULT_SCREENSHOT_HOTKEY
     # One global hotkey per preset, in preset order; empty means none.
     preset_hotkeys: list[str] = field(default_factory=lambda: [""] * PRESET_COUNT)
     cover_all_screens: bool = True
@@ -104,6 +109,7 @@ class Settings:
     keys: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_KEYS))
     keep_awake: KeepAwake = field(default_factory=KeepAwake)
     recording: RecordingOptions = field(default_factory=RecordingOptions)
+    snap: SnapOptions = field(default_factory=SnapOptions)
     # Screen-layout key to the toolbar's top-centre point, written when it is dragged.
     toolbar_positions: dict[str, tuple[int, int]] = field(default_factory=dict)
     # Whether the settings page opens from other devices once an app password is set; read when
@@ -270,6 +276,7 @@ def settings_from_dict(raw: dict[str, Any]) -> Settings:
         toggle_hotkey=_hotkey(hotkeys, "toggle_draw", DEFAULT_HOTKEY),
         record_hotkey=_hotkey(hotkeys, "record_toggle", DEFAULT_RECORD_HOTKEY),
         pause_hotkey=_hotkey(hotkeys, "record_pause", DEFAULT_PAUSE_HOTKEY),
+        screenshot_hotkey=_hotkey(hotkeys, "screenshot", DEFAULT_SCREENSHOT_HOTKEY),
         preset_hotkeys=[_hotkey(hotkeys, key, "") for key in PRESET_HOTKEY_KEYS],
         cover_all_screens=_flag(screens_raw.get("cover_all"), base.cover_all_screens),
         fade=Fade(
@@ -288,6 +295,7 @@ def settings_from_dict(raw: dict[str, Any]) -> Settings:
         keys=_keys_from(raw.get("keys")),
         keep_awake=_keep_awake_from(raw.get("keep_awake")),
         recording=options_from_dict(raw.get("recording")),
+        snap=snap_from_dict(raw.get("snap")),
         toolbar_positions=_toolbar_positions_from(raw.get("toolbar")),
         remote_access=remote_access_enabled(raw),
     )
@@ -300,6 +308,7 @@ def settings_to_dict(settings: Settings) -> dict[str, Any]:
             "toggle_draw": settings.toggle_hotkey,
             "record_toggle": settings.record_hotkey,
             "record_pause": settings.pause_hotkey,
+            "screenshot": settings.screenshot_hotkey,
             **dict(zip(PRESET_HOTKEY_KEYS, settings.preset_hotkeys, strict=True)),
         },
         "screens": {"cover_all": settings.cover_all_screens},
@@ -334,6 +343,7 @@ def settings_to_dict(settings: Settings) -> dict[str, Any]:
             "distance_px": settings.keep_awake.distance_px,
         },
         "recording": options_to_dict(settings.recording),
+        "snap": snap_to_dict(settings.snap),
         "toolbar": {"positions": {k: list(v) for k, v in settings.toolbar_positions.items()}},
         "remote_access": settings.remote_access,
     }

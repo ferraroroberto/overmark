@@ -108,6 +108,7 @@ if IS_WINDOWS:
     _user32.SetForegroundWindow.argtypes = [wintypes.HWND]
     _user32.IsWindow.argtypes = [wintypes.HWND]
     _user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+    _user32.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
     _user32.SetWindowPos.argtypes = [
         wintypes.HWND,
         wintypes.HWND,
@@ -252,6 +253,11 @@ def cursor_position() -> tuple[int, int] | None:
     if not _user32.GetCursorPos(ctypes.byref(point)):
         return None
     return point.x, point.y
+
+
+def set_cursor_position(x: int, y: int) -> bool:
+    """Put the pointer at physical desktop pixel ``x``, ``y``."""
+    return bool(_user32.SetCursorPos(x, y)) if IS_WINDOWS else False
 
 
 def _com_call(obj: ctypes.c_void_p, slot: int, *argtypes):
