@@ -39,6 +39,7 @@
 <link rel="stylesheet" href="/static/_vendored/modal/modal.css">
 <link rel="stylesheet" href="/static/_vendored/sign-in/sign-in.css">
 <link rel="stylesheet" href="/static/_vendored/settings-group/settings-group.css">
+<link rel="stylesheet" href="/static/_vendored/nav/nav-tabs.css">
 <link rel="stylesheet" href="/static/_vendored/security-settings/security-settings.css">
 <link rel="stylesheet" href="/static/_vendored/toast/toast.css">
 <link rel="stylesheet" href="/static/_vendored/page-foot/page-foot.css">
@@ -47,275 +48,338 @@
 <link rel="stylesheet" href="/static/_vendored/auto-update/auto-update.css">
 <script type="module" src="/static/app.js"></script>
 </head>
-<body>
+<body class="settings-page">
 <!-- icons-sprite -->
 
-<dialog class="settings-page" id="settingsPage" open aria-labelledby="settingsTitle" data-track-view="settings">
-  <header class="settings-page-head">
-    <h1 class="settings-page-title" id="settingsTitle">Overmark settings</h1>
-    <button type="button" class="icon-button settings-page-close" id="themeToggle" aria-label="Switch to dark theme" data-track="settings.theme">
-      <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>
-    </button>
-  </header>
-  <div class="settings-page-body" id="settingsBody" aria-busy="true">
+<nav class="tabs" role="tablist" aria-label="Settings sections" data-active-tab="draw">
+  <button id="tabDraw" type="button" class="tab active" data-tab="draw" role="tab" aria-selected="true" aria-controls="paneDraw" data-track="settings.tab-draw">
+    <svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><use href="#i-pencil"></use></svg>
+    <span class="tab-label">Draw</span>
+  </button>
+  <button id="tabRecord" type="button" class="tab" data-tab="record" role="tab" aria-selected="false" aria-controls="paneRecord" tabindex="-1" data-track="settings.tab-record">
+    <svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><use href="#i-video"></use></svg>
+    <span class="tab-label">Record</span>
+  </button>
+  <button id="tabScreens" type="button" class="tab" data-tab="screens" role="tab" aria-selected="false" aria-controls="paneScreens" tabindex="-1" data-track="settings.tab-screens">
+    <svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><use href="#i-monitor"></use></svg>
+    <span class="tab-label">Screens</span>
+  </button>
+  <button id="tabGeneral" type="button" class="tab" data-tab="general" role="tab" aria-selected="false" aria-controls="paneGeneral" tabindex="-1" data-track="settings.tab-general">
+    <svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><use href="#i-settings"></use></svg>
+    <span class="tab-label">General</span>
+  </button>
+</nav>
 
-    <h2 class="settings-group-label" id="groupDrawing">Drawing</h2>
-    <section class="card settings-group" aria-labelledby="groupDrawing">
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
-        <span class="settings-row-text">
-          <span class="settings-row-label">Cover all screens</span>
-          <span class="settings-row-hint">Off: the main screen only</span>
-        </span>
-        <button type="button" class="toggle" role="switch" aria-checked="false" data-path="screens.cover_all" data-track="settings.cover-all"><span class="knob"></span><span class="toggle-label">OFF</span></button>
-      </label>
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-hourglass"></use></svg>
-        <span class="settings-row-label">Fade ink after a delay</span>
-        <button type="button" class="toggle" role="switch" aria-checked="false" data-path="fade.enabled" data-track="settings.fade"><span class="knob"></span><span class="toggle-label">OFF</span></button>
-      </label>
-      <label class="settings-row" id="fadeDelayRow">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-timer"></use></svg>
-        <span class="settings-row-label">Fade delay</span>
-        <span class="settings-row-number">
-          <input class="settings-row-input" type="number" inputmode="decimal" min="0.5" max="3600" step="0.5" data-path="fade.delay_seconds" data-what="Fade delay" data-track="settings.fade-delay">
-          <span class="settings-row-unit">s</span>
-        </span>
-      </label>
-    </section>
-    <p class="settings-footnote">Ink shows in OBS Display Capture (a whole monitor). Window Capture of another application does not include it.</p>
-
-    <h2 class="settings-group-label" id="groupPresets">Presets</h2>
-    <section class="card settings-group" id="presetList" aria-labelledby="groupPresets"></section>
-    <p class="settings-footnote">Keys 1 to 7 pick a preset while drawing.</p>
-
-    <h2 class="settings-group-label" id="groupHotkeys">Hotkeys</h2>
-    <section class="card settings-group" aria-labelledby="groupHotkeys">
-      <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="toggle_draw" data-title="Draw hotkey" data-track="settings.hotkey-draw">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pencil"></use></svg>
-        <span class="settings-row-label">Draw on and off</span>
-        <span class="settings-row-value"></span>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+<main class="app" id="settingsBody" aria-busy="true">
+  <section class="pane" id="paneDraw" role="tabpanel" aria-labelledby="tabDraw" data-track-view="settings.draw">
+    <header class="settings-page-head">
+      <h1 class="settings-page-title">Draw</h1>
+      <button type="button" class="icon-button settings-page-close" aria-label="Switch to dark theme" data-theme-toggle data-track="settings.theme">
+        <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>
       </button>
-      <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="record_toggle" data-title="Recording hotkey" data-track="settings.hotkey-record">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-video"></use></svg>
-        <span class="settings-row-label">Start and stop recording</span>
-        <span class="settings-row-value"></span>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+    </header>
+    <div class="settings-page-body">
+      <h2 class="settings-group-label" id="groupDrawing">Drawing</h2>
+      <section class="card settings-group" aria-labelledby="groupDrawing">
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Cover all screens</span>
+            <span class="settings-row-hint">Off: the main screen only</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="screens.cover_all" data-track="settings.cover-all"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-hourglass"></use></svg>
+          <span class="settings-row-label">Fade ink after a delay</span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="fade.enabled" data-track="settings.fade"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <label class="settings-row" id="fadeDelayRow">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-timer"></use></svg>
+          <span class="settings-row-label">Fade delay</span>
+          <span class="settings-row-number">
+            <input class="settings-row-input" type="number" inputmode="decimal" min="0.5" max="3600" step="0.5" data-path="fade.delay_seconds" data-what="Fade delay" data-track="settings.fade-delay">
+            <span class="settings-row-unit">s</span>
+          </span>
+        </label>
+      </section>
+      <p class="settings-footnote">Ink shows in OBS Display Capture (a whole monitor). Window Capture of another application does not include it.</p>
+
+      <h2 class="settings-group-label" id="groupPresets">Presets</h2>
+      <section class="card settings-group" id="presetList" aria-labelledby="groupPresets"></section>
+      <p class="settings-footnote">Keys 1 to 7 pick a preset while drawing.</p>
+
+      <h2 class="settings-group-label" id="groupPresetHotkeys">Preset hotkeys</h2>
+      <section class="card settings-group" id="presetHotkeyList" aria-labelledby="groupPresetHotkeys"></section>
+      <p class="settings-footnote">A preset hotkey works in any application: it picks the preset and starts drawing. None is set until you set one.</p>
+    </div>
+  </section>
+
+  <section class="pane" id="paneRecord" role="tabpanel" aria-labelledby="tabRecord" data-track-view="settings.record" hidden>
+    <header class="settings-page-head">
+      <h1 class="settings-page-title">Record</h1>
+      <button type="button" class="icon-button settings-page-close" aria-label="Switch to dark theme" data-theme-toggle data-track="settings.theme">
+        <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>
       </button>
-      <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="record_pause" data-title="Pause hotkey" data-track="settings.hotkey-pause">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pause"></use></svg>
-        <span class="settings-row-label">Pause and resume</span>
-        <span class="settings-row-value"></span>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-      </button>
-      <button type="button" class="settings-row" aria-haspopup="dialog" id="keysRow" data-track="settings.draw-keys">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-keyboard"></use></svg>
-        <span class="settings-row-label">Keys while drawing</span>
-        <span class="settings-row-value">Fixed</span>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-      </button>
-    </section>
+    </header>
+    <div class="settings-page-body">
+      <h2 class="settings-group-label" id="groupRecording">Recording</h2>
+      <section class="card settings-group" aria-labelledby="groupRecording">
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
+          <span class="settings-row-label">Screen</span>
+          <select class="settings-row-select" id="screenSelect" data-path="recording.screen" data-kind="screen" data-track="settings.rec-screen"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mouse-pointer-2"></use></svg>
+          <span class="settings-row-label">Show the pointer</span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="recording.cursor" data-track="settings.rec-cursor"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pencil"></use></svg>
+          <span class="settings-row-label">Include the ink</span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="recording.include_ink" data-track="settings.rec-ink"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-gauge"></use></svg>
+          <span class="settings-row-label">Frame rate</span>
+          <select class="settings-row-select" id="fpsSelect" data-path="recording.frame_rate" data-kind="int" data-track="settings.rec-fps"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-camera"></use></svg>
+          <span class="settings-row-label">Capture method</span>
+          <select class="settings-row-select" id="backendSelect" data-path="recording.backend" data-track="settings.rec-backend"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
+      </section>
+      <p class="settings-footnote">Pause ends the current part of the video and resume starts the next; about a second around each pause is not recorded. The parts are joined into one file on stop.</p>
 
-    <h2 class="settings-group-label" id="groupPresetHotkeys">Preset hotkeys</h2>
-    <section class="card settings-group" id="presetHotkeyList" aria-labelledby="groupPresetHotkeys"></section>
-    <p class="settings-footnote">A preset hotkey works in any application: it picks the preset and starts drawing. None is set until you set one.</p>
-
-    <h2 class="settings-group-label" id="groupRecording">Recording</h2>
-    <section class="card settings-group" aria-labelledby="groupRecording">
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
-        <span class="settings-row-label">Screen</span>
-        <select class="settings-row-select" id="screenSelect" data-path="recording.screen" data-kind="screen" data-track="settings.rec-screen"></select>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
-      </label>
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mouse-pointer-2"></use></svg>
-        <span class="settings-row-label">Show the pointer</span>
-        <button type="button" class="toggle" role="switch" aria-checked="false" data-path="recording.cursor" data-track="settings.rec-cursor"><span class="knob"></span><span class="toggle-label">OFF</span></button>
-      </label>
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pencil"></use></svg>
-        <span class="settings-row-label">Include the ink</span>
-        <button type="button" class="toggle" role="switch" aria-checked="false" data-path="recording.include_ink" data-track="settings.rec-ink"><span class="knob"></span><span class="toggle-label">OFF</span></button>
-      </label>
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-gauge"></use></svg>
-        <span class="settings-row-label">Frame rate</span>
-        <select class="settings-row-select" id="fpsSelect" data-path="recording.frame_rate" data-kind="int" data-track="settings.rec-fps"></select>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
-      </label>
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-camera"></use></svg>
-        <span class="settings-row-label">Capture method</span>
-        <select class="settings-row-select" id="backendSelect" data-path="recording.backend" data-track="settings.rec-backend"></select>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
-      </label>
-    </section>
-    <p class="settings-footnote">Pause ends the current part of the video and resume starts the next; about a second around each pause is not recorded. The parts are joined into one file on stop.</p>
-
-    <h2 class="settings-group-label" id="groupFile">Recording file</h2>
-    <section class="card settings-group" aria-labelledby="groupFile">
-      <button type="button" class="settings-row" aria-haspopup="dialog" data-text="recording.folder" data-title="Recording folder" data-placeholder="Videos\Overmark" data-browse="true" data-track="settings.rec-folder">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-folder"></use></svg>
-        <span class="settings-row-label">Folder</span>
-        <span class="settings-row-value"></span>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-      </button>
-      <button type="button" class="settings-row" aria-haspopup="dialog" data-text="recording.name_pattern" data-title="File name" data-tokens="true" data-track="settings.rec-name">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-file-text"></use></svg>
-        <span class="settings-row-label">Name</span>
-        <span class="settings-row-value"></span>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-      </button>
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-package"></use></svg>
-        <span class="settings-row-label">Format</span>
-        <select class="settings-row-select" id="containerSelect" data-path="recording.container" data-track="settings.rec-format"></select>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
-      </label>
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-sliders-horizontal"></use></svg>
-        <span class="settings-row-label">Quality</span>
-        <select class="settings-row-select" id="qualitySelect" data-path="recording.quality" data-track="settings.rec-quality"></select>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
-      </label>
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-activity"></use></svg>
-        <span class="settings-row-text">
-          <span class="settings-row-label">Bitrate</span>
-          <span class="settings-row-hint">0 follows the quality</span>
-        </span>
-        <span class="settings-row-number">
-          <input class="settings-row-input" type="number" inputmode="numeric" min="0" step="500" id="bitrateInput" data-path="recording.bitrate_kbps" data-what="Bitrate" data-whole="true" data-track="settings.rec-bitrate">
-          <span class="settings-row-unit">kbps</span>
-        </span>
-      </label>
-    </section>
-    <p class="settings-footnote" id="nameFootnote">Existing files are never overwritten: -2, -3 and so on are added.</p>
-
-    <h2 class="settings-group-label" id="groupAudio">Recording audio</h2>
-    <section class="card settings-group" aria-labelledby="groupAudio">
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mic"></use></svg>
-        <span class="settings-row-label">Record the microphone</span>
-        <button type="button" class="toggle" role="switch" aria-checked="false" id="micSwitch" data-path="recording.microphone.enabled" data-track="settings.rec-mic"><span class="knob"></span><span class="toggle-label">OFF</span></button>
-      </label>
-      <label class="settings-row" id="micDeviceRow">
-        <span class="settings-row-label">Microphone</span>
-        <select class="settings-row-select" id="micSelect" data-path="recording.microphone.device" data-track="settings.rec-mic-device"></select>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
-      </label>
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-volume-2"></use></svg>
-        <span class="settings-row-text">
-          <span class="settings-row-label">Record system audio</span>
-          <span class="settings-row-hint" id="systemAudioHint">What the computer plays</span>
-        </span>
-        <button type="button" class="toggle" role="switch" aria-checked="false" id="systemAudioSwitch" data-path="recording.system_audio.enabled" data-track="settings.rec-system-audio"><span class="knob"></span><span class="toggle-label">OFF</span></button>
-      </label>
-      <label class="settings-row" id="systemAudioDeviceRow">
-        <span class="settings-row-label">Output</span>
-        <select class="settings-row-select" id="systemAudioSelect" data-path="recording.system_audio.device" data-track="settings.rec-system-audio-device"></select>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
-      </label>
-      <button type="button" class="settings-row" aria-haspopup="dialog" data-text="recording.ffmpeg_path" data-title="ffmpeg" data-placeholder="found on PATH" data-track="settings.rec-ffmpeg">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-terminal"></use></svg>
-        <span class="settings-row-label">ffmpeg</span>
-        <span class="settings-row-value"></span>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-      </button>
-    </section>
-
-    <h2 class="settings-group-label" id="groupAwake">Keep-awake</h2>
-    <section class="card settings-group" aria-labelledby="groupAwake">
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-sun"></use></svg>
-        <span class="settings-row-text">
-          <span class="settings-row-label">Keep the display awake</span>
-          <span class="settings-row-hint">For long sessions</span>
-        </span>
-        <button type="button" class="toggle" role="switch" aria-checked="false" data-path="keep_awake.enabled" data-track="settings.awake"><span class="knob"></span><span class="toggle-label">OFF</span></button>
-      </label>
-      <label class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-settings"></use></svg>
-        <span class="settings-row-label">Method</span>
-        <select class="settings-row-select" id="awakeModeSelect" data-path="keep_awake.mode" data-track="settings.awake-mode"></select>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
-      </label>
-      <label class="settings-row" id="awakeIntervalRow">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-timer"></use></svg>
-        <span class="settings-row-label">Nudge after idle</span>
-        <span class="settings-row-number">
-          <input class="settings-row-input" type="number" inputmode="numeric" id="awakeInterval" data-path="keep_awake.interval_seconds" data-what="Nudge interval" data-whole="true" data-track="settings.awake-interval">
-          <span class="settings-row-unit">s</span>
-        </span>
-      </label>
-      <label class="settings-row" id="awakeDistanceRow">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mouse-pointer-2"></use></svg>
-        <span class="settings-row-label">Nudge distance</span>
-        <span class="settings-row-number">
-          <input class="settings-row-input" type="number" inputmode="numeric" min="1" id="awakeDistance" data-path="keep_awake.distance_px" data-what="Nudge distance" data-whole="true" data-track="settings.awake-distance">
-          <span class="settings-row-unit">px</span>
-        </span>
-      </label>
-    </section>
-
-    <h2 class="settings-group-label" id="groupDisplay">Display</h2>
-    <section class="card settings-group" aria-labelledby="groupDisplay">
-      <div class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-scan-text"></use></svg>
-        <span class="settings-row-label">Text size</span>
-        <div class="segmented" id="textSizeControl" role="group" aria-label="Text size">
-          <button type="button" class="segmented-item" aria-pressed="false" data-textsize="small" data-track="settings.text-size">Small</button>
-          <button type="button" class="segmented-item" aria-pressed="true" data-textsize="default" data-track="settings.text-size">Default</button>
-          <button type="button" class="segmented-item" aria-pressed="false" data-textsize="large" data-track="settings.text-size">Large</button>
-        </div>
-      </div>
-    </section>
-
-    <h2 class="settings-group-label" id="settingsGroupSecurity">Security</h2>
-    <section class="card settings-group" aria-labelledby="settingsGroupSecurity" data-surface="shared.security">
-      <button type="button" class="settings-row" id="securityPasswordRow" aria-haspopup="dialog" data-track="security.password">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-        <span class="settings-row-label">Password</span>
-        <span class="settings-row-value" data-security-password-state></span>
-        <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-      </button>
-      <div class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-shield-check"></use></svg>
-        <span class="settings-row-text">
-          <span class="settings-row-label">Access</span>
-          <span class="settings-row-hint" id="accessHint" aria-live="polite">This PC only</span>
-        </span>
-      </div>
-    </section>
-
-    <h2 class="settings-group-label" id="groupAbout">About</h2>
-    <section class="card settings-group" aria-labelledby="groupAbout">
-      <div class="settings-row">
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-info"></use></svg>
-        <span class="settings-row-label">Build</span>
-        <span class="settings-row-value" id="aboutBuild"></span>
-      </div>
-      <label class="settings-row auto-update-row" id="autoUpdateRow" hidden>
-        <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
-        <span class="settings-row-text">
-          <span class="settings-row-label">Update automatically</span>
-          <span class="settings-row-hint" aria-live="polite" data-auto-update-hint>Pulls when the app starts</span>
-        </span>
-        <button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Update automatically" data-auto-update-toggle data-track="settings.auto-update">
-          <span class="knob"></span><span class="toggle-label">OFF</span>
+      <h2 class="settings-group-label" id="groupFile">Recording file</h2>
+      <section class="card settings-group" aria-labelledby="groupFile">
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-text="recording.folder" data-title="Recording folder" data-placeholder="Videos\Overmark" data-browse="true" data-track="settings.rec-folder">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-folder"></use></svg>
+          <span class="settings-row-label">Folder</span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
-      </label>
-    </section>
-    <p class="settings-footnote">Changes save and apply as you make them. Tap the build line to check for an update or restart Overmark.</p>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-text="recording.name_pattern" data-title="File name" data-tokens="true" data-track="settings.rec-name">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-file-text"></use></svg>
+          <span class="settings-row-label">Name</span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-package"></use></svg>
+          <span class="settings-row-label">Format</span>
+          <select class="settings-row-select" id="containerSelect" data-path="recording.container" data-track="settings.rec-format"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-sliders-horizontal"></use></svg>
+          <span class="settings-row-label">Quality</span>
+          <select class="settings-row-select" id="qualitySelect" data-path="recording.quality" data-track="settings.rec-quality"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-activity"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Bitrate</span>
+            <span class="settings-row-hint">0 follows the quality</span>
+          </span>
+          <span class="settings-row-number">
+            <input class="settings-row-input" type="number" inputmode="numeric" min="0" step="500" id="bitrateInput" data-path="recording.bitrate_kbps" data-what="Bitrate" data-whole="true" data-track="settings.rec-bitrate">
+            <span class="settings-row-unit">kbps</span>
+          </span>
+        </label>
+      </section>
+      <p class="settings-footnote" id="nameFootnote">Existing files are never overwritten: -2, -3 and so on are added.</p>
 
+      <h2 class="settings-group-label" id="groupAudio">Recording audio</h2>
+      <section class="card settings-group" aria-labelledby="groupAudio">
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mic"></use></svg>
+          <span class="settings-row-label">Record the microphone</span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" id="micSwitch" data-path="recording.microphone.enabled" data-track="settings.rec-mic"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <label class="settings-row" id="micDeviceRow">
+          <span class="settings-row-label">Microphone</span>
+          <select class="settings-row-select" id="micSelect" data-path="recording.microphone.device" data-track="settings.rec-mic-device"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-volume-2"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Record system audio</span>
+            <span class="settings-row-hint" id="systemAudioHint">What the computer plays</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" id="systemAudioSwitch" data-path="recording.system_audio.enabled" data-track="settings.rec-system-audio"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <label class="settings-row" id="systemAudioDeviceRow">
+          <span class="settings-row-label">Output</span>
+          <select class="settings-row-select" id="systemAudioSelect" data-path="recording.system_audio.device" data-track="settings.rec-system-audio-device"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-text="recording.ffmpeg_path" data-title="ffmpeg" data-placeholder="found on PATH" data-track="settings.rec-ffmpeg">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-terminal"></use></svg>
+          <span class="settings-row-label">ffmpeg</span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+      </section>
+    </div>
+  </section>
+
+  <section class="pane" id="paneScreens" role="tabpanel" aria-labelledby="tabScreens" data-track-view="settings.screens" hidden>
+    <header class="settings-page-head">
+      <h1 class="settings-page-title">Screens</h1>
+      <button type="button" class="icon-button settings-page-close" aria-label="Switch to dark theme" data-theme-toggle data-track="settings.theme">
+        <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>
+      </button>
+    </header>
+    <div class="settings-page-body">
+      <h2 class="settings-group-label" id="groupScreens">Screen tools</h2>
+      <section class="card settings-group" aria-labelledby="groupScreens">
+        <div class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Nothing to set yet</span>
+            <span class="settings-row-hint">Screenshots, pinning, snapping and display profiles will be set here</span>
+          </span>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="pane" id="paneGeneral" role="tabpanel" aria-labelledby="tabGeneral" data-track-view="settings.general" hidden>
+    <header class="settings-page-head">
+      <h1 class="settings-page-title">General</h1>
+      <button type="button" class="icon-button settings-page-close" aria-label="Switch to dark theme" data-theme-toggle data-track="settings.theme">
+        <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>
+      </button>
+    </header>
+    <div class="settings-page-body">
+      <h2 class="settings-group-label" id="groupHotkeys">Hotkeys</h2>
+      <section class="card settings-group" aria-labelledby="groupHotkeys">
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="toggle_draw" data-title="Draw hotkey" data-track="settings.hotkey-draw">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pencil"></use></svg>
+          <span class="settings-row-label">Draw on and off</span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="record_toggle" data-title="Recording hotkey" data-track="settings.hotkey-record">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-video"></use></svg>
+          <span class="settings-row-label">Start and stop recording</span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="record_pause" data-title="Pause hotkey" data-track="settings.hotkey-pause">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pause"></use></svg>
+          <span class="settings-row-label">Pause and resume</span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" id="keysRow" data-track="settings.draw-keys">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-keyboard"></use></svg>
+          <span class="settings-row-label">Keys while drawing</span>
+          <span class="settings-row-value">Fixed</span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+      </section>
+
+      <h2 class="settings-group-label" id="groupAwake">Keep-awake</h2>
+      <section class="card settings-group" aria-labelledby="groupAwake">
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-sun"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Keep the display awake</span>
+            <span class="settings-row-hint">For long sessions</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="keep_awake.enabled" data-track="settings.awake"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+          <span class="settings-row-label">Method</span>
+          <select class="settings-row-select" id="awakeModeSelect" data-path="keep_awake.mode" data-track="settings.awake-mode"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
+        <label class="settings-row" id="awakeIntervalRow">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-timer"></use></svg>
+          <span class="settings-row-label">Nudge after idle</span>
+          <span class="settings-row-number">
+            <input class="settings-row-input" type="number" inputmode="numeric" id="awakeInterval" data-path="keep_awake.interval_seconds" data-what="Nudge interval" data-whole="true" data-track="settings.awake-interval">
+            <span class="settings-row-unit">s</span>
+          </span>
+        </label>
+        <label class="settings-row" id="awakeDistanceRow">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mouse-pointer-2"></use></svg>
+          <span class="settings-row-label">Nudge distance</span>
+          <span class="settings-row-number">
+            <input class="settings-row-input" type="number" inputmode="numeric" min="1" id="awakeDistance" data-path="keep_awake.distance_px" data-what="Nudge distance" data-whole="true" data-track="settings.awake-distance">
+            <span class="settings-row-unit">px</span>
+          </span>
+        </label>
+      </section>
+
+      <h2 class="settings-group-label" id="groupDisplay">Display</h2>
+      <section class="card settings-group" aria-labelledby="groupDisplay">
+        <div class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-scan-text"></use></svg>
+          <span class="settings-row-label">Text size</span>
+          <div class="segmented" id="textSizeControl" role="group" aria-label="Text size">
+            <button type="button" class="segmented-item" aria-pressed="false" data-textsize="small" data-track="settings.text-size">Small</button>
+            <button type="button" class="segmented-item" aria-pressed="true" data-textsize="default" data-track="settings.text-size">Default</button>
+            <button type="button" class="segmented-item" aria-pressed="false" data-textsize="large" data-track="settings.text-size">Large</button>
+          </div>
+        </div>
+      </section>
+
+      <h2 class="settings-group-label" id="settingsGroupSecurity">Security</h2>
+      <section class="card settings-group" aria-labelledby="settingsGroupSecurity" data-surface="shared.security">
+        <button type="button" class="settings-row" id="securityPasswordRow" aria-haspopup="dialog" data-track="security.password">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <span class="settings-row-label">Password</span>
+          <span class="settings-row-value" data-security-password-state></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <div class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-shield-check"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Access</span>
+            <span class="settings-row-hint" id="accessHint" aria-live="polite">This PC only</span>
+          </span>
+        </div>
+      </section>
+
+      <h2 class="settings-group-label" id="groupAbout">About</h2>
+      <section class="card settings-group" aria-labelledby="groupAbout">
+        <div class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-info"></use></svg>
+          <span class="settings-row-label">Build</span>
+          <span class="settings-row-value" id="aboutBuild"></span>
+        </div>
+        <label class="settings-row auto-update-row" id="autoUpdateRow" hidden>
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Update automatically</span>
+            <span class="settings-row-hint" aria-live="polite" data-auto-update-hint>Pulls when the app starts</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Update automatically" data-auto-update-toggle data-track="settings.auto-update">
+            <span class="knob"></span><span class="toggle-label">OFF</span>
+          </button>
+        </label>
+      </section>
+      <p class="settings-footnote">Changes save and apply as you make them. Tap the build line to check for an update or restart Overmark.</p>
+    </div>
+  </section>
+
+  <div class="settings-page-body">
     <footer class="page-foot">
       <p id="buildReadout"></p>
     </footer>
   </div>
-</dialog>
+</main>
 
 <dialog class="detail-dialog settings-sheet" id="textSheet" aria-labelledby="textSheetTitle" data-track-view="settings.text">
   <div class="detail-card">

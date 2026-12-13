@@ -1,6 +1,6 @@
 layer       = "enabling"
 icon        = "🖍️"
-description = "Screen annotation for live facilitation, with the controls hidden from capture."
+description = "Screens, screenshots, annotation and recording."
 port        = ":8467"
 depends_on  = ["project-scaffolding"]
 
@@ -53,6 +53,7 @@ icon-button = { src = "app/webapp/static/_vendored/icon-button", sha = "a43dfb7c
 select-native = { src = "app/webapp/static/_vendored/select-native", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/overmark/static/_vendored/select-native" }
 toast = { src = "app/webapp/static/_vendored/toast", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/overmark/static/_vendored/toast" }
 page-foot = { src = "app/webapp/static/_vendored/page-foot", sha = "df9cce398c7fbabbe6751495f1e467583a438c8c", dest = "src/overmark/static/_vendored/page-foot" }
+nav = { src = "app/webapp/static/_vendored/nav", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/overmark/static/_vendored/nav" }
 settings-group = { src = "app/webapp/static/_vendored/settings-group", sha = "3af2ddd093e691c69e931df6c9414ca5471161cc", dest = "src/overmark/static/_vendored/settings-group" }
 segmented = { src = "app/webapp/static/_vendored/segmented", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "src/overmark/static/_vendored/segmented" }
 text-size = { src = "app/webapp/static/_vendored/text-size", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "src/overmark/static/_vendored/text-size" }
@@ -129,11 +130,7 @@ secrets = []
 shared  = []
 start   = ["tray.bat"]
 
-# Design-lint verdicts for the settings page (src/overmark/static/), which is one view.
-[[design.accepted]]
-check  = "nav-contract"
-reason = "One page and no tabs: a bottom tab bar with a single tab would break the navigation contract, so the page has no nav"
-
+# Design-lint verdicts for the settings page (src/overmark/static/).
 [[design.accepted]]
 check  = "rendered-leg"
 reason = "tests/e2e covers the page's surfaces, not rendered geometry: the hit targets come from the vendored settings-group, switch and modal components unchanged, and /design-review measures them rendered"
@@ -172,7 +169,7 @@ enabled = true
 
 [conventions_ratchet]
 enabled = true
-rules = ["no-window", "logging-not-print", "no-drive-path", "no-pwsh-stub", "subprocess-timeout", "host-identity", "state-literal", "state-set-repeat", "state-write", "path-sep", "launcher-tmp-ignored", "secret-compare", "password-input-vendored", "login-lockout", "browser-per-iteration"]
+rules = ["no-window", "logging-not-print", "no-drive-path", "no-pwsh-stub", "subprocess-timeout", "host-identity", "state-literal", "state-set-repeat", "state-write", "path-sep", "launcher-tmp-ignored", "secret-compare", "password-input-vendored", "login-lockout", "browser-per-iteration", "nav-standalone-head"]
 secret_helpers = ["src/password.py"]
 
 [runtime_write_ratchet]
