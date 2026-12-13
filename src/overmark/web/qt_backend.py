@@ -11,6 +11,8 @@ from PySide6.QtWidgets import QFileDialog
 
 from overmark import win32
 from overmark.config import Settings
+from overmark.displays.profiles import Layouts, Screen
+from overmark.displays.tools import DisplayProfiles
 from overmark.recording.controls import list_microphones
 from overmark.recording.loopback import list_loopback_devices
 from overmark.recording.monitors import describe
@@ -22,17 +24,21 @@ PICK_TIMEOUT_S = 600.0  # the folder dialog waits on a person, not on the app
 
 
 class QtBackend:
-    """``read`` returns the live settings; ``apply`` is the tray's own ``apply_settings``."""
+    """``read`` returns the live settings; ``apply`` and ``apply_layouts`` are the tray's own."""
 
     def __init__(
         self,
         bridge: QtBridge,
         read: Callable[[], Settings],
         apply: Callable[[Settings], str | None],
+        displays: DisplayProfiles,
+        apply_layouts: Callable[[Layouts], str | None],
     ) -> None:
         self._bridge = bridge
         self._read = read
         self._apply = apply
+        self._displays = displays
+        self._apply_layouts = apply_layouts
 
     def settings(self) -> Settings:
         return self._bridge.call(lambda: copy.deepcopy(self._read()))
@@ -58,3 +64,15 @@ class QtBackend:
         folder = self._bridge.call(choose, timeout=PICK_TIMEOUT_S)
         log.info("ℹ️ recording folder dialog %s", "chose a folder" if folder else "cancelled")
         return folder
+
+    def layouts(self) -> Layouts:
+        return self._bridge.call(lambda: copy.deepcopy(self._displays.layouts))
+
+    def apply_layouts(self, layouts: Layouts) -> str | None:
+        return self._bridge.call(lambda: self._apply_layouts(layouts))
+
+    def capture_screens(self) -> list[Screen]:
+        return self._bridge.call(self._displays.capture)
+
+    def apply_display_profile(self, index: int) -> str | None:
+        return self._bridge.call(lambda: self._displays.apply(index))

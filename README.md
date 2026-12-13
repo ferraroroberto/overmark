@@ -1,6 +1,6 @@
 # Overmark
 
-Screens, screenshots, annotation and recording. Today it is screen annotation for live facilitation: draw on any screen (pen, highlighter, arrow, text, laser) while the toolbar stays out of the capture, so an audience sees only the ink, record the screen, take region screenshots, pin a window on top and snap windows by keyboard. Display profiles and workspaces are the next steps in this repo's tracker.
+Screens, screenshots, annotation and recording. Today it is screen annotation for live facilitation: draw on any screen (pen, highlighter, arrow, text, laser) while the toolbar stays out of the capture, so an audience sees only the ink, record the screen, take region screenshots, pin a window on top, snap windows by keyboard and switch display profiles by hotkey. Workspaces are the next step in this repo's tracker.
 
 > **Name.** "Overmark" is a working name. A trademark and store-name check is still pending; do not treat it as final.
 
@@ -22,6 +22,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 - Screen recording through ffmpeg (see [Recording](#recording)): all screens in one video, or one screen, with the toolbar and the recording chip kept out of the video.
 - Region screenshot (see [Screenshot](#screenshot)): `Ctrl+Alt+S` freezes every monitor, you select an area with a pixel loupe, and it is saved as a JPEG and copied to the clipboard, as an image and as the file.
 - Window tools (see [Windows](#windows)): pin the focused window on top with a ring around it, snap it to halves, thirds or a grid cell, move it to the next screen, or tile every open window on the screen, all by hotkey.
+- Display profiles (see [Display profiles](#display-profiles)): save the screens' arrangement, resolution, refresh rate, orientation and primary screen, apply one from its hotkey, and keep it or let it go back after 15 seconds.
 - Settings is a web page: Settings in the tray menu or on the toolbar opens `http://127.0.0.1:8467/` in the browser (see [Settings](#settings)); once an app password is set it is also open from a phone (see [Remote access](#remote-access)).
 - The toolbar, cheat-sheet, recording chip and tray menu follow the fleet design system in light and dark, switching with the Windows theme, with Lucide icons throughout ([docs/design-tokens.md](docs/design-tokens.md)); the settings page is built from the fleet's vendored web components.
 - Mouse, touch and pen share one input path; pen pressure varies the width and the pen's eraser end (or barrel button) erases whole strokes.
@@ -39,6 +40,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 | `Ctrl+Alt+Left`, `Right`, `Up`, `Down` | snap the focused window (see [Windows](#windows)) |
 | `Ctrl+Alt+C`, `Ctrl+Alt+G` | snap to the middle; step through the grid |
 | `Ctrl+Alt+N`, `Ctrl+Alt+W` | move to the next screen; distribute the open windows |
+| `Ctrl+Alt+1` to `9` | apply a display profile: each new profile takes the first free one |
 
 These work in any application, and each is set in Settings. A hotkey that clashes with another one or with an in-draw key is refused. One that Windows will not register (another program holds it) is refused when you save it, and named in a notification when Overmark starts.
 
@@ -63,7 +65,7 @@ Settings in the tray menu or on the toolbar stops drawing and opens the settings
 
 - **Draw**: Drawing (cover all screens, fading), Presets, Preset hotkeys (one optional hotkey per preset, with Clear).
 - **Record**: Recording, Recording file, Recording audio.
-- **Screens**: Screenshot (on or off, its hotkey, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, JPEG quality), Windows (on or off, the pin border, the grid size) and Window hotkeys (each optional, with Clear).
+- **Screens**: Screenshot (on or off, its hotkey, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, JPEG quality), Windows (on or off, the pin border, the grid size), Window hotkeys (each optional, with Clear) and Display profiles (save, rename, rebind, apply, delete, export and import).
 - **General**: Hotkeys (the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Keep-awake, Display (text size), Security (the app password and the Access row) and About.
 
 Each tab has a deep link, `#draw`, `#record`, `#screens` or `#general` (for example `http://127.0.0.1:8467/#record`), so the tray or another app can open one directly; without one the page opens the tab last used. A sun or moon button in each tab's header switches the page between light and dark.
@@ -162,6 +164,14 @@ A window of a program running as administrator cannot be moved or pinned by Over
 | `enabled` | the window hotkeys and the tray submenu (default `true`) |
 | `pin_border` | the ring around pinned windows (default `true`) |
 | `grid_columns`, `grid_rows` | the grid `Ctrl+Alt+G` steps through: 2 to 4 columns, 1 to 3 rows (default 2 by 2) |
+
+## Display profiles
+
+A display profile is the screens as they were when you saved it: where each one sits, its resolution, refresh rate and orientation, and which is the primary screen. **Save the screens as a profile** in Settings > Screens keeps them under a name and the first free hotkey of `Ctrl+Alt+1` to `9` (up to nine profiles); a profile's sheet renames it, rebinds or clears its hotkey, applies it, saves the current screens into it, or deletes it.
+
+Applying a profile changes every screen in one step and then asks on this PC whether to keep it. Enter or **Keep** keeps it; Esc, **Revert**, or doing nothing for 15 seconds puts the previous settings back, so a profile that leaves a screen dark never strands you. A profile finds its screens by their EDID (maker, model and serial number), so it follows the monitors whichever port or dock they come back on; a screen it holds that is not connected, or a connected one it does not hold, is named in a notification, and a profile whose primary screen is missing is not applied. A screen connected or disconnected (a dock or undock) is named in a notification too. Windows refuses display changes inside a Remote Desktop session, and Overmark says so rather than trying. Nothing here needs administrator rights. The per-screen scale percentage is not part of a profile: Windows has no documented way to set it.
+
+Profiles live in `layouts.json` beside `config.json` (git-ignored; setup creates an empty one from `layouts.sample.json`). **Export layouts.json** downloads it; **Import layouts.json** replaces every profile with the file's, after the same checks a save gets (a hotkey that clashes is refused with the reason). An unreadable `layouts.json` is moved aside as `layouts.json.unreadable-<stamp>` and never overwritten.
 
 ## Install
 

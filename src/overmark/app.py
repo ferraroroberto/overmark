@@ -26,6 +26,8 @@ from overmark._vendored.single_instance import SingleInstance
 from overmark.buildprobe import VERSION_PORT, read_git_sha, started_at
 from overmark.config import PRESET_COUNT, WINDOW_HOTKEYS, Settings
 from overmark.controller import Controller
+from overmark.displays.profiles import LAYOUTS_NAME, MAX_PROFILES, Layouts
+from overmark.displays.tools import DisplayProfiles
 from overmark.keepawake import POLL_MS, KeepAwakeEngine
 from overmark.keymap import parse_hotkey
 from overmark.overlay import OverlayWindow, screen_under_cursor
@@ -53,6 +55,8 @@ PRESET_HOTKEY_IDS = tuple(range(0x4F50, 0x4F50 + PRESET_COUNT))
 SNAP_HOTKEY_ID = 0x4F50 + PRESET_COUNT
 # Key under ``hotkey`` to id, for each window tool.
 WINDOW_HOTKEY_IDS = {key: 0x4F60 + n for n, (key, _default, _label) in enumerate(WINDOW_HOTKEYS)}
+# One id per display profile, in profile order.
+PROFILE_HOTKEY_IDS = tuple(range(0x4F80, 0x4F80 + MAX_PROFILES))
 HOTKEY_LABELS = {
     DRAW_HOTKEY_ID: "Draw",
     RECORD_HOTKEY_ID: "Start/stop recording",
@@ -60,6 +64,7 @@ HOTKEY_LABELS = {
     SNAP_HOTKEY_ID: "Screenshot",
     **{hotkey_id: f"Preset {n}" for n, hotkey_id in enumerate(PRESET_HOTKEY_IDS, 1)},
     **{WINDOW_HOTKEY_IDS[key]: label for key, _default, label in WINDOW_HOTKEYS},
+    **{hotkey_id: f"Display profile {n}" for n, hotkey_id in enumerate(PROFILE_HOTKEY_IDS, 1)},
 }
 TRAY_SIZES = (16, 20, 24, 32, 40, 48, 64)  # Windows picks per DPI; small sizes stay crisp
 # Long enough for the tray menu to close, so it is not in the frozen frame.
@@ -145,6 +150,9 @@ class OvermarkApp:
             "window_distribute": self.windows.distribute,
         }
 
+        self.displays = DisplayProfiles(config_path.with_name(LAYOUTS_NAME))
+        self.displays.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
+
         self.hotkey_filter = HotkeyFilter(
             {
                 DRAW_HOTKEY_ID: self.controller.toggle_draw,
@@ -156,6 +164,10 @@ class OvermarkApp:
                     for index, hotkey_id in enumerate(PRESET_HOTKEY_IDS)
                 },
                 **{WINDOW_HOTKEY_IDS[key]: action for key, action in window_actions.items()},
+                **{
+                    hotkey_id: partial(self.displays.apply, index)
+                    for index, hotkey_id in enumerate(PROFILE_HOTKEY_IDS)
+                },
             }
         )
         qapp.installNativeEventFilter(self.hotkey_filter)
@@ -178,6 +190,8 @@ class OvermarkApp:
         self.toolbar.settings_requested.connect(self.open_settings)
         qapp.screenAdded.connect(self._on_screen_added)
         qapp.screenRemoved.connect(lambda _s: self.rebuild_overlays())
+        qapp.screenAdded.connect(lambda _s: self.displays.screens_changed())
+        qapp.screenRemoved.connect(lambda _s: self.displays.screens_changed())
         for screen in QGuiApplication.screens():
             self._follow_screen(screen)
         QGuiApplication.styleHints().colorSchemeChanged.connect(lambda _s: self.apply_theme())
@@ -256,10 +270,12 @@ class OvermarkApp:
     # ----- hotkey -------------------------------------------------------------------
 
     @staticmethod
-    def wanted_hotkeys(settings: Settings) -> dict[int, str]:
-        """Id to combo for every hotkey the settings define; an unset preset or window tool, or
-        the screenshot or window tools while switched off, has none."""
+    def wanted_hotkeys(settings: Settings, layouts: Layouts | None = None) -> dict[int, str]:
+        """Id to combo for every hotkey the settings and display profiles define; an unset
+        preset, window tool or profile, or the screenshot or window tools while switched off,
+        has none."""
         presets = zip(PRESET_HOTKEY_IDS, settings.preset_hotkeys, strict=True)
+        profiles = zip(PROFILE_HOTKEY_IDS, layouts.profiles if layouts else [], strict=False)
         windows = settings.window_hotkeys if settings.windows.enabled else {}
         return {
             DRAW_HOTKEY_ID: settings.toggle_hotkey,
@@ -268,13 +284,16 @@ class OvermarkApp:
             **{hotkey_id: combo for hotkey_id, combo in presets if combo},
             **({SNAP_HOTKEY_ID: settings.screenshot_hotkey} if settings.snap.enabled else {}),
             **{WINDOW_HOTKEY_IDS[key]: combo for key, combo in windows.items() if combo},
+            **{hotkey_id: profile.hotkey for hotkey_id, profile in profiles if profile.hotkey},
         }
 
     def register_startup_hotkeys(self) -> None:
         """Register every hotkey; one notice names all the refused ones, so none hides another."""
         refused = [
             f"{HOTKEY_LABELS[hotkey_id]} ({combo.upper()})"
-            for hotkey_id, combo in self.wanted_hotkeys(self.controller.settings).items()
+            for hotkey_id, combo in self.wanted_hotkeys(
+                self.controller.settings, self.displays.layouts
+            ).items()
             if not self.register_hotkey(hotkey_id, combo)
         ]
         if refused:
@@ -316,10 +335,9 @@ class OvermarkApp:
             log.warning("⚠️ no browser opened %s", self.settings_url)
             self.tray.showMessage("Overmark", f"Open {self.settings_url} in a browser.")
 
-    def apply_settings(self, new: Settings) -> str | None:
-        """Apply and persist; return an error message (and change nothing) on failure."""
-        old = self.controller.settings
-        before, after = self.wanted_hotkeys(old), self.wanted_hotkeys(new)
+    def _switch_hotkeys(self, before: dict[int, str], after: dict[int, str]) -> str | None:
+        """Register ``after`` in place of ``before``; on a refusal put ``before`` back and say
+        why."""
         # Not registered as the save wants it: edited, cleared, or refused earlier.
         changed = [i for i in HOTKEY_LABELS if self._hotkeys.get(i) != after.get(i)]
         # Release every changed combo first, so two of our hotkeys can swap keys.
@@ -337,12 +355,40 @@ class OvermarkApp:
                 if undo_id in before:
                     self.register_hotkey(undo_id, before[undo_id])
             return f"{combo.upper()} is already used by another application."
+        return None
+
+    def apply_settings(self, new: Settings) -> str | None:
+        """Apply and persist; return an error message (and change nothing) on failure."""
+        old = self.controller.settings
+        layouts = self.displays.layouts
+        problem = self._switch_hotkeys(
+            self.wanted_hotkeys(old, layouts), self.wanted_hotkeys(new, layouts)
+        )
+        if problem:
+            return problem
         screens_changed = new.cover_all_screens != old.cover_all_screens
         self.controller.apply_settings(new)
         self.windows.apply_options()
         if screens_changed:
             self.rebuild_overlays()
         self._update_menu()
+        return None
+
+    def apply_layouts(self, new: Layouts) -> str | None:
+        """Register the display profiles' hotkeys and save them; a message (and no change) on
+        failure."""
+        settings = self.controller.settings
+        before = self.wanted_hotkeys(settings, self.displays.layouts)
+        after = self.wanted_hotkeys(settings, new)
+        problem = self._switch_hotkeys(before, after)
+        if problem:
+            return problem
+        try:
+            self.displays.replace(new)
+        except OSError as exc:
+            log.error("❌ could not save the display profiles: %s", exc)
+            self._switch_hotkeys(after, before)
+            return f"Could not save layouts.json: {exc}"
         return None
 
     def _save_show_loupe(self, shown: bool) -> None:
@@ -541,7 +587,13 @@ def start_settings_server(app: OvermarkApp) -> WebServer:
     )
     log.info("ℹ️ remote access: %s (%s)", bind.state, hint(bind.state))
     bridge = QtBridge()  # created here, on the Qt thread, which runs its calls
-    backend = QtBackend(bridge, lambda: app.controller.settings, app.apply_settings)
+    backend = QtBackend(
+        bridge,
+        lambda: app.controller.settings,
+        app.apply_settings,
+        app.displays,
+        app.apply_layouts,
+    )
     web_app = create_app(
         backend,
         git_sha=read_git_sha(REPO_ROOT),

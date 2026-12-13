@@ -5,6 +5,8 @@ This app's own words. Read it, and the fleet glossary (`docs/fleet-glossary.md`)
 **Pinned window**: A window the pin hotkey keeps above every other window, until it is unpinned, closed or Overmark quits. Not the in-draw `F` key, which pins the ink so it stops fading.\
 _Spellings_: pin on top
 
+**Display profile**: The screens' arrangement, resolution, refresh rate, orientation and primary screen, saved under a name in `layouts.json` and applied by hotkey. It finds its screens by EDID fingerprint, not by port.
+
 **Snap**: Put the focused window in a place on its screen by hotkey (a half, a third, a grid cell). In the code, `snap/` is the region screenshot and window snapping lives in `windows/`.
 
 <!-- One entry per term, replacing the example below:

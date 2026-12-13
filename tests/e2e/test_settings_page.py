@@ -49,6 +49,7 @@ def test_each_settings_sheet_opens_and_closes(page: Page) -> None:
         ("settings.text", "record", '[data-text="recording.folder"]', "#textSheet"),
         ("settings.preset", "draw", "#presetList .settings-row >> nth=0", "#presetSheet"),
         ("settings.draw-keys", "general", "#keysRow", "#keysSheet"),
+        ("settings.profile", "screens", "#profileList [data-profile] >> nth=0", "#profileSheet"),
     )
     for name, tab, opener, selector in sheets:
         page.locator(f'.tabs .tab[data-tab="{tab}"]').click()

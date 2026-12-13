@@ -1,6 +1,6 @@
 # Design tokens in Qt
 
-Overmark's own Qt chrome (toolbar pill and handle, cheat-sheet, recording chip, tray menu, tray icon) follows the fleet design system: `design.md` (light) and `design.dark.md` (dark). The system is written for web apps (CSS custom properties, PWA shell, bottom-tab nav), so this file records how it maps onto a Qt desktop app. The ink palette, stroke widths and outlines are not chrome and are not covered here: they are tuned to survive video compression.
+Overmark's own Qt chrome (toolbar pill and handle, cheat-sheet, recording chip, display-profile prompt, tray menu, tray icon) follows the fleet design system: `design.md` (light) and `design.dark.md` (dark). The system is written for web apps (CSS custom properties, PWA shell, bottom-tab nav), so this file records how it maps onto a Qt desktop app. The ink palette, stroke widths and outlines are not chrome and are not covered here: they are tuned to survive video compression.
 
 `src/overmark/theme.py` is the one token module. No other chrome module holds a colour literal; `tests/test_design_tokens.py` fails if one appears, if light and dark ever define different token sets, if a glyph the UI uses stops rendering, or if the tray icon loses its brand tile or its keep-awake badge.
 
@@ -16,13 +16,13 @@ Overmark's own Qt chrome (toolbar pill and handle, cheat-sheet, recording chip, 
 
 | Spec token | Qt use |
 |---|---|
-| `card` | toolbar pill, cheat-sheet, recording chip, tooltips |
-| `border` | the hairline round the pill, cheat-sheet and chip; ghost-button border |
+| `card` | toolbar pill, cheat-sheet, recording chip, display-profile prompt, tooltips |
+| `border` | the hairline round the pill, cheat-sheet, chip and prompt; ghost-button border |
 | `border-muted` | menu separator; dark control fill |
 | `canvas-subtle` | light control fill; tray-menu surface (row-menu); disabled button |
 | `fg` / `fg-muted` | text and secondary text; icon glyph on hover / at rest |
 | `accent` | focus ring, selected-swatch ring |
-| `accent-fill` + `accent-fg` | the Draw toggle while drawing |
+| `accent-fill` + `accent-fg` | the Draw toggle while drawing; the prompt's Keep button |
 | `accent-soft` + `accent-text` (+ `accent-border-soft`) | selected tool, menu hover |
 | `accent-border-strong` | the primary button's hairline |
 | `control-border` | input boundaries, swatch rim, scrollbar handle |
@@ -33,7 +33,7 @@ Overmark's own Qt chrome (toolbar pill and handle, cheat-sheet, recording chip, 
 | Spec | Qt |
 |---|---|
 | `body-sm`, `label` (14px, 400 / 600) | default text, button and tab labels, the chip |
-| `heading-md` (20px / 700) | cheat-sheet title |
+| `heading-md` (20px / 700) | cheat-sheet title, the prompt's question |
 | `spacing` xs 4 / sm 8 / md 16 / lg 24, gutter 12 | `SPACE_*`, `GUTTER` |
 | `rounded` sm 8 / md 12 / lg 16 | `RADIUS_*` |
 | `control.height` 36 | inputs, buttons, the recording chip |

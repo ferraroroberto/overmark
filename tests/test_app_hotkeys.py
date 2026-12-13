@@ -12,11 +12,13 @@ from overmark import win32  # noqa: E402
 from overmark.app import (  # noqa: E402
     DRAW_HOTKEY_ID,
     PRESET_HOTKEY_IDS,
+    PROFILE_HOTKEY_IDS,
     SNAP_HOTKEY_ID,
     WINDOW_HOTKEY_IDS,
     OvermarkApp,
 )
 from overmark.config import Settings  # noqa: E402
+from overmark.displays.profiles import Layouts, Profile, Screen  # noqa: E402
 from overmark.keymap import parse_hotkey  # noqa: E402
 
 
@@ -176,3 +178,19 @@ def test_window_hotkeys_register_and_leave_when_the_tools_are_off(make_app, wind
     off.windows.enabled = False
     assert app.apply_settings(off) is None
     assert not set(WINDOW_HOTKEY_IDS.values()) & set(windows.registered)
+
+
+def test_display_profile_hotkeys_follow_the_saved_profiles(make_app, windows, tmp_path) -> None:
+    app = make_app()
+    screen = Screen("ABC1234", "Desk Screen", 0, 0, 1920, 1080, 60, 0, True)
+    layouts = Layouts([Profile("Desk", "ctrl+alt+1", [screen]), Profile("Away", "", [screen])])
+    assert app.apply_layouts(layouts) is None
+    assert windows.registered[PROFILE_HOTKEY_IDS[0]] == ord("1")
+    assert PROFILE_HOTKEY_IDS[1] not in windows.registered
+    assert (tmp_path / "layouts.json").exists()
+
+    windows.take("ctrl+alt+2")
+    layouts.profiles[0].hotkey = "ctrl+alt+2"
+    assert app.apply_layouts(layouts) == "CTRL+ALT+2 is already used by another application."
+    assert windows.registered[PROFILE_HOTKEY_IDS[0]] == ord("1")
+    assert app.displays.layouts.profiles[0].hotkey == "ctrl+alt+1"

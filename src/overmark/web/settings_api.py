@@ -2,8 +2,9 @@
 
 A save carries the whole ``config.json`` shape. It gets the same checks the settings
 window ran before the page replaced it: every hotkey must parse (a preset's or a window
-tool's may be empty), no two hotkeys may share a combo or take an in-draw key, and the
-keep-awake, recording, screenshot and window-tool values must be valid.
+tool's may be empty), no two hotkeys may share a combo, take an in-draw key or a display
+profile's hotkey, and the keep-awake, recording, screenshot and window-tool values must be
+valid. A display profile change (``checked_layouts``) gets the same hotkey checks.
 A failed check names the problem and changes nothing.
 """
 
@@ -17,6 +18,14 @@ from overmark.config import (
     WINDOW_HOTKEYS,
     Settings,
     settings_from_dict,
+    settings_to_dict,
+)
+from overmark.displays.profiles import (
+    MAX_PROFILES,
+    Layouts,
+    LayoutsError,
+    hotkey_problems,
+    layouts_from_dict,
 )
 from overmark.keepawake import (
     MAX_DISTANCE_PX,
@@ -75,6 +84,7 @@ CHOICES: dict[str, Any] = {
     "jpeg_qualities": list(QUALITY_CHOICES),
     "grid_columns": list(GRID_COLUMN_CHOICES),
     "grid_rows": list(GRID_ROW_CHOICES),
+    "max_profiles": MAX_PROFILES,
     "name_tokens": list(TOKENS),
     "min_interval_s": MIN_INTERVAL_S,
     "max_interval_s": MAX_INTERVAL_S,
@@ -103,8 +113,27 @@ def _check(what: str, check, value: Any) -> None:
         raise SettingsError(f"{what}: {exc}") from None
 
 
-def checked_update(current: Settings, raw: Any) -> Settings:
-    """The settings a save asks for, or ``SettingsError`` saying why it is refused.
+def labelled_hotkeys(settings: Settings) -> dict[str, str]:
+    """Label to combo for every hotkey the settings set, switched on or not."""
+    block = settings_to_dict(settings)["hotkey"]
+    return {label: block[key] for label, key in (*HOTKEYS, *OPTIONAL_HOTKEYS) if block.get(key)}
+
+
+def checked_layouts(settings: Settings, raw: Any) -> Layouts:
+    """The layouts a save asks for, or ``SettingsError`` saying why it is refused."""
+    try:
+        layouts = layouts_from_dict(raw)
+    except LayoutsError as exc:
+        raise SettingsError(str(exc)) from None
+    clashes = hotkey_problems(layouts, labelled_hotkeys(settings), settings.keys)
+    if clashes:
+        raise SettingsError("Hotkeys clash: " + "; ".join(clashes))
+    return layouts
+
+
+def checked_update(current: Settings, raw: Any, profiles: Layouts | None = None) -> Settings:
+    """The settings a save asks for, or ``SettingsError`` saying why it is refused; a hotkey
+    may not take one of the ``profiles``' hotkeys.
 
     The in-draw keys, tool sizes, toolbar positions and remote access are not edited on the
     page, so they come from ``current``: a toolbar drag made while the page was open survives.
@@ -123,6 +152,8 @@ def checked_update(current: Settings, raw: Any) -> Settings:
         _check(f"{label} hotkey", parse_hotkey, combo)
         combos[label] = combo
     clashes = hotkey_clashes(combos, current.keys)
+    if profiles is not None:
+        clashes += hotkey_problems(profiles, combos, current.keys)
     if clashes:
         raise SettingsError("Hotkeys clash: " + "; ".join(clashes))
 
