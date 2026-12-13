@@ -17,6 +17,8 @@ from overmark.recording.controls import list_microphones
 from overmark.recording.loopback import list_loopback_devices
 from overmark.recording.monitors import describe
 from overmark.web.bridge import QtBridge
+from overmark.workspaces.model import Spot
+from overmark.workspaces.tools import Workspaces
 
 log = logging.getLogger(__name__)
 
@@ -32,12 +34,14 @@ class QtBackend:
         read: Callable[[], Settings],
         apply: Callable[[Settings], str | None],
         displays: DisplayProfiles,
+        workspaces: Workspaces,
         apply_layouts: Callable[[Layouts], str | None],
     ) -> None:
         self._bridge = bridge
         self._read = read
         self._apply = apply
         self._displays = displays
+        self._workspaces = workspaces
         self._apply_layouts = apply_layouts
 
     def settings(self) -> Settings:
@@ -76,3 +80,9 @@ class QtBackend:
 
     def apply_display_profile(self, index: int) -> str | None:
         return self._bridge.call(lambda: self._displays.apply(index))
+
+    def capture_windows(self) -> tuple[list[Spot], list[str]]:
+        return self._bridge.call(self._workspaces.capture)
+
+    def apply_workspace(self, index: int) -> str | None:
+        return self._bridge.call(lambda: self._workspaces.apply(index))

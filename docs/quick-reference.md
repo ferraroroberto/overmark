@@ -29,7 +29,7 @@ One transparent window per monitor holds the ink, and all of them share one draw
 | State | Location | Kept across an update |
 |---|---|---|
 | Settings, including where the toolbar sits | `config.json` in the checkout (git-ignored); setup backs it up as `config.json.bak-<stamp>` before adding a key | yes |
-| Display profiles | `layouts.json` beside `config.json` (git-ignored); export and import it from Settings | yes |
+| Display profiles and workspaces | `layouts.json` beside `config.json` (git-ignored); export and import it from Settings | yes |
 | Log | `%LOCALAPPDATA%\Overmark\Overmark\overmark.log` | yes |
 | The **Update automatically** switch and the last restart's record | `restart\` beside the log | yes |
 | Settings page theme and text size | the browser's local storage | yes |

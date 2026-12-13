@@ -4,7 +4,7 @@ A save carries the whole ``config.json`` shape. It gets the same checks the sett
 window ran before the page replaced it: every hotkey must parse (a preset's or a window
 tool's may be empty), no two hotkeys may share a combo, take an in-draw key or a display
 profile's hotkey, and the keep-awake, recording, screenshot and window-tool values must be
-valid. A display profile change (``checked_layouts``) gets the same hotkey checks.
+valid. A display profile or workspace change (``checked_layouts``) gets the same hotkey checks.
 A failed check names the problem and changes nothing.
 """
 
@@ -52,6 +52,7 @@ from overmark.windows.options import (
     parse_grid_columns,
     parse_grid_rows,
 )
+from overmark.workspaces.model import MAX_TIMEOUT_S, MAX_WORKSPACES, MIN_TIMEOUT_S
 
 # Label shown in errors, then the key under ``hotkey`` in config.json.
 HOTKEYS = (
@@ -85,6 +86,9 @@ CHOICES: dict[str, Any] = {
     "grid_columns": list(GRID_COLUMN_CHOICES),
     "grid_rows": list(GRID_ROW_CHOICES),
     "max_profiles": MAX_PROFILES,
+    "max_workspaces": MAX_WORKSPACES,
+    "min_timeout_s": MIN_TIMEOUT_S,
+    "max_timeout_s": MAX_TIMEOUT_S,
     "name_tokens": list(TOKENS),
     "min_interval_s": MIN_INTERVAL_S,
     "max_interval_s": MAX_INTERVAL_S,

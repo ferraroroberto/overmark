@@ -39,6 +39,8 @@ from overmark.web.bridge import QtBridge
 from overmark.web.qt_backend import QtBackend
 from overmark.web.server import WebServer, create_app
 from overmark.windows.tools import WindowTools
+from overmark.workspaces.model import MAX_WORKSPACES
+from overmark.workspaces.tools import Workspaces
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +59,8 @@ SNAP_HOTKEY_ID = 0x4F50 + PRESET_COUNT
 WINDOW_HOTKEY_IDS = {key: 0x4F60 + n for n, (key, _default, _label) in enumerate(WINDOW_HOTKEYS)}
 # One id per display profile, in profile order.
 PROFILE_HOTKEY_IDS = tuple(range(0x4F80, 0x4F80 + MAX_PROFILES))
+# One id per workspace, in workspace order.
+WORKSPACE_HOTKEY_IDS = tuple(range(0x4F90, 0x4F90 + MAX_WORKSPACES))
 HOTKEY_LABELS = {
     DRAW_HOTKEY_ID: "Draw",
     RECORD_HOTKEY_ID: "Start/stop recording",
@@ -65,6 +69,7 @@ HOTKEY_LABELS = {
     **{hotkey_id: f"Preset {n}" for n, hotkey_id in enumerate(PRESET_HOTKEY_IDS, 1)},
     **{WINDOW_HOTKEY_IDS[key]: label for key, _default, label in WINDOW_HOTKEYS},
     **{hotkey_id: f"Display profile {n}" for n, hotkey_id in enumerate(PROFILE_HOTKEY_IDS, 1)},
+    **{hotkey_id: f"Workspace {n}" for n, hotkey_id in enumerate(WORKSPACE_HOTKEY_IDS, 1)},
 }
 TRAY_SIZES = (16, 20, 24, 32, 40, 48, 64)  # Windows picks per DPI; small sizes stay crisp
 # Long enough for the tray menu to close, so it is not in the frozen frame.
@@ -138,38 +143,13 @@ class OvermarkApp:
         self.windows = WindowTools(lambda: self.controller.settings.windows)
         self.windows.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
         self.windows.pins_changed.connect(self._update_menu)
-        window_actions = {
-            "window_pin": self.windows.toggle_pin,
-            "window_left": partial(self.windows.snap, "left"),
-            "window_right": partial(self.windows.snap, "right"),
-            "window_up": partial(self.windows.snap, "up"),
-            "window_down": partial(self.windows.snap, "down"),
-            "window_centre": partial(self.windows.snap, "centre"),
-            "window_grid": self.windows.grid,
-            "window_next_screen": self.windows.next_screen,
-            "window_distribute": self.windows.distribute,
-        }
 
         self.displays = DisplayProfiles(config_path.with_name(LAYOUTS_NAME))
         self.displays.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
+        self.workspaces = Workspaces(lambda: self.displays.layouts)
+        self.workspaces.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
 
-        self.hotkey_filter = HotkeyFilter(
-            {
-                DRAW_HOTKEY_ID: self.controller.toggle_draw,
-                RECORD_HOTKEY_ID: self.recording.toggle,
-                PAUSE_HOTKEY_ID: self.recording.toggle_pause,
-                SNAP_HOTKEY_ID: lambda: self.snap.begin(time.perf_counter()),
-                **{
-                    hotkey_id: partial(self.controller.draw_with_preset, index)
-                    for index, hotkey_id in enumerate(PRESET_HOTKEY_IDS)
-                },
-                **{WINDOW_HOTKEY_IDS[key]: action for key, action in window_actions.items()},
-                **{
-                    hotkey_id: partial(self.displays.apply, index)
-                    for index, hotkey_id in enumerate(PROFILE_HOTKEY_IDS)
-                },
-            }
-        )
+        self.hotkey_filter = HotkeyFilter(self._hotkey_actions())
         qapp.installNativeEventFilter(self.hotkey_filter)
 
         self.keep_awake = KeepAwakeEngine(
@@ -200,6 +180,39 @@ class OvermarkApp:
         self.tray.setToolTip("Overmark")
         self.tray.setContextMenu(self._build_menu())
         self.tray.activated.connect(self._on_tray_activated)
+
+    def _hotkey_actions(self) -> dict[int, Callable[[], None]]:
+        """What each hotkey id does."""
+        window_actions = {
+            "window_pin": self.windows.toggle_pin,
+            "window_left": partial(self.windows.snap, "left"),
+            "window_right": partial(self.windows.snap, "right"),
+            "window_up": partial(self.windows.snap, "up"),
+            "window_down": partial(self.windows.snap, "down"),
+            "window_centre": partial(self.windows.snap, "centre"),
+            "window_grid": self.windows.grid,
+            "window_next_screen": self.windows.next_screen,
+            "window_distribute": self.windows.distribute,
+        }
+        return {
+            DRAW_HOTKEY_ID: self.controller.toggle_draw,
+            RECORD_HOTKEY_ID: self.recording.toggle,
+            PAUSE_HOTKEY_ID: self.recording.toggle_pause,
+            SNAP_HOTKEY_ID: lambda: self.snap.begin(time.perf_counter()),
+            **{
+                hotkey_id: partial(self.controller.draw_with_preset, index)
+                for index, hotkey_id in enumerate(PRESET_HOTKEY_IDS)
+            },
+            **{WINDOW_HOTKEY_IDS[key]: action for key, action in window_actions.items()},
+            **{
+                hotkey_id: partial(self.displays.apply, index)
+                for index, hotkey_id in enumerate(PROFILE_HOTKEY_IDS)
+            },
+            **{
+                hotkey_id: partial(self.workspaces.apply, index)
+                for index, hotkey_id in enumerate(WORKSPACE_HOTKEY_IDS)
+            },
+        }
 
     def start(self) -> bool:
         self.apply_keep_awake()
@@ -271,11 +284,12 @@ class OvermarkApp:
 
     @staticmethod
     def wanted_hotkeys(settings: Settings, layouts: Layouts | None = None) -> dict[int, str]:
-        """Id to combo for every hotkey the settings and display profiles define; an unset
-        preset, window tool or profile, or the screenshot or window tools while switched off,
-        has none."""
+        """Id to combo for every hotkey the settings, display profiles and workspaces define;
+        an unset preset, window tool, profile or workspace, or the screenshot or window tools
+        while switched off, has none."""
         presets = zip(PRESET_HOTKEY_IDS, settings.preset_hotkeys, strict=True)
         profiles = zip(PROFILE_HOTKEY_IDS, layouts.profiles if layouts else [], strict=False)
+        workspaces = zip(WORKSPACE_HOTKEY_IDS, layouts.workspaces if layouts else [], strict=False)
         windows = settings.window_hotkeys if settings.windows.enabled else {}
         return {
             DRAW_HOTKEY_ID: settings.toggle_hotkey,
@@ -285,6 +299,7 @@ class OvermarkApp:
             **({SNAP_HOTKEY_ID: settings.screenshot_hotkey} if settings.snap.enabled else {}),
             **{WINDOW_HOTKEY_IDS[key]: combo for key, combo in windows.items() if combo},
             **{hotkey_id: profile.hotkey for hotkey_id, profile in profiles if profile.hotkey},
+            **{hotkey_id: space.hotkey for hotkey_id, space in workspaces if space.hotkey},
         }
 
     def register_startup_hotkeys(self) -> None:
@@ -375,8 +390,8 @@ class OvermarkApp:
         return None
 
     def apply_layouts(self, new: Layouts) -> str | None:
-        """Register the display profiles' hotkeys and save them; a message (and no change) on
-        failure."""
+        """Register the display profiles' and workspaces' hotkeys and save them; a message (and
+        no change) on failure."""
         settings = self.controller.settings
         before = self.wanted_hotkeys(settings, self.displays.layouts)
         after = self.wanted_hotkeys(settings, new)
@@ -386,7 +401,7 @@ class OvermarkApp:
         try:
             self.displays.replace(new)
         except OSError as exc:
-            log.error("❌ could not save the display profiles: %s", exc)
+            log.error("❌ could not save layouts.json: %s", exc)
             self._switch_hotkeys(after, before)
             return f"Could not save layouts.json: {exc}"
         return None
@@ -592,6 +607,7 @@ def start_settings_server(app: OvermarkApp) -> WebServer:
         lambda: app.controller.settings,
         app.apply_settings,
         app.displays,
+        app.workspaces,
         app.apply_layouts,
     )
     web_app = create_app(

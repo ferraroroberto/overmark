@@ -7,6 +7,8 @@ _Spellings_: pin on top
 
 **Display profile**: The screens' arrangement, resolution, refresh rate, orientation and primary screen, saved under a name in `layouts.json` and applied by hotkey. It finds its screens by EDID fingerprint, not by port.
 
+**Workspace**: The open apps and where each one sat (program, window class, title pattern, screen and place), saved under a name in `layouts.json`. Applying it moves each open window that matches into place and starts the programs that are closed; a window it cannot match is named, never guessed.
+
 **Snap**: Put the focused window in a place on its screen by hotkey (a half, a third, a grid cell). In the code, `snap/` is the region screenshot and window snapping lives in `windows/`.
 
 <!-- One entry per term, replacing the example below:

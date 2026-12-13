@@ -6,7 +6,7 @@ applies each save live; a save the app refuses (a hotkey another program holds) 
 nothing and says why. The same server answers ``/api/version`` for ``tray.bat --restart``
 and the page footer, ``/api/restart`` for the footer's restart and update sheet,
 ``/api/security/password`` for the Security group, and ``/api/layouts`` for the display
-profiles kept in ``layouts.json`` (``layouts_routes.py``).
+profiles and workspaces kept in ``layouts.json`` (``layouts_routes.py``).
 
 Where it listens is ``src/remote_bind.py``'s answer. Without a password, or with remote access
 off, the socket binds 127.0.0.1, every request must come from loopback and name a loopback
@@ -46,6 +46,7 @@ from overmark.web.fingerprint import StaticFingerprint, matches
 from overmark.web.layouts_routes import layouts_router
 from overmark.web.settings_api import CHOICES, SettingsError, checked_update
 from overmark.web.signin import sign_in_router, signed_in
+from overmark.workspaces.model import Spot
 
 log = logging.getLogger(__name__)
 
@@ -91,6 +92,13 @@ class Backend(Protocol):
 
     def apply_display_profile(self, index: int) -> str | None:
         """Start applying a profile (it reverts unless kept); a message when it cannot."""
+
+    def capture_windows(self) -> tuple[list[Spot], list[str]]:
+        """The open windows as a workspace keeps them, and the ones left out;
+        ``WorkspaceError`` when there are none."""
+
+    def apply_workspace(self, index: int) -> str | None:
+        """Start putting a workspace back; a message when it cannot start."""
 
 
 def _host_name(host_header: str) -> str:

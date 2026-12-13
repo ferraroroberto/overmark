@@ -438,6 +438,24 @@
           </span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
+      </section>
+      <p class="settings-footnote">Applying a profile asks to keep it and goes back after 15 seconds. A profile finds its screens by their EDID, whichever port or dock they are on. Display changes do not work inside a Remote Desktop session.</p>
+
+      <h2 class="settings-group-label" id="groupWorkspaces">Workspaces</h2>
+      <section class="card settings-group" id="workspaceList" aria-labelledby="groupWorkspaces">
+        <button type="button" class="settings-row" id="workspaceNewRow" aria-haspopup="dialog" data-track="settings.workspace-new">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Save the open windows as a workspace</span>
+            <span class="settings-row-hint">Each app, its screen and its place</span>
+          </span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+      </section>
+      <p class="settings-footnote">Applying a workspace moves each open app into its place and starts the ones that are closed. Browsers, Office and Teams often open inside a window already running: an app that shows no new window in time is named in a notice, never guessed.</p>
+
+      <h2 class="settings-group-label" id="groupLayoutsFile">Layouts file</h2>
+      <section class="card settings-group" aria-labelledby="groupLayoutsFile">
         <a class="settings-row" id="profileExportRow" href="/api/layouts/export" download="layouts.json" data-track="settings.profile-export">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-download"></use></svg>
           <span class="settings-row-label">Export layouts.json</span>
@@ -446,12 +464,11 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-save"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Import layouts.json</span>
-            <span class="settings-row-hint">Replaces every display profile</span>
+            <span class="settings-row-hint">Replaces every display profile and workspace</span>
           </span>
         </button>
         <input type="file" id="profileImportFile" accept=".json,application/json" hidden>
       </section>
-      <p class="settings-footnote">Applying a profile asks to keep it and goes back after 15 seconds. A profile finds its screens by their EDID, whichever port or dock they are on. Display changes do not work inside a Remote Desktop session.</p>
     </div>
   </section>
 
@@ -688,6 +705,52 @@
     </div>
     <div class="detail-actions">
       <button type="button" class="button-primary detail-save-btn" id="profileSheetDone" data-track="settings.profile-done">Done</button>
+    </div>
+    <div class="sheet-toast" hidden></div>
+  </div>
+</dialog>
+
+<dialog class="detail-dialog settings-sheet" id="workspaceSheet" aria-labelledby="workspaceSheetTitle" data-track-view="settings.workspace">
+  <div class="detail-card">
+    <div class="detail-header">
+      <h2 id="workspaceSheetTitle" tabindex="-1" autofocus></h2>
+      <button type="button" class="icon-button detail-close" aria-label="Close" data-close data-track="settings.workspace-close">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="settings-sheet-body">
+      <label class="row"><span>Name</span><input class="input-native" id="workspaceName" type="text" maxlength="40" autocomplete="off" data-track="settings.workspace-name"></label>
+      <div id="workspaceExisting">
+        <label class="row"><span>Hotkey</span><input class="input-native hotkey-capture" id="workspaceHotkey" type="text" placeholder="None" readonly aria-describedby="workspaceHotkeyHint" data-track="settings.workspace-hotkey"></label>
+        <p class="sheet-hint" id="workspaceHotkeyHint">Click the box and press the combination.</p>
+        <div class="profile-actions">
+          <button type="button" class="button-surface" id="workspaceHotkeyClear" data-track="settings.workspace-hotkey-clear">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>Clear hotkey
+          </button>
+        </div>
+        <label class="row"><span>Move open windows</span><button type="button" class="toggle" role="switch" aria-checked="true" id="workspaceMoveExisting" aria-describedby="workspaceMoveHint" data-track="settings.workspace-move-existing"><span class="knob"></span><span class="toggle-label">ON</span></button></label>
+        <p class="sheet-hint" id="workspaceMoveHint">On: an app already open is moved into place. Off: every app is started again.</p>
+        <label class="row"><span>Wait for each app (s)</span><input class="input-native" id="workspaceTimeout" type="number" min="1" max="120" step="1" inputmode="numeric" data-track="settings.workspace-timeout"></label>
+        <h3 class="workspace-spots-head">Windows</h3>
+        <div id="workspaceSpots"></div>
+        <p class="sheet-hint">A title with * matches any text. Arguments are passed to the app when it is started.</p>
+        <div class="profile-actions">
+          <button type="button" class="button-surface" id="workspaceApply" data-track="settings.workspace-apply">
+            <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>Apply now
+          </button>
+          <button type="button" class="button-surface" id="workspaceRecapture" data-track="settings.workspace-recapture">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>Save the open windows into it
+          </button>
+        </div>
+        <div class="profile-actions">
+          <button type="button" class="button-tint danger" id="workspaceDelete" data-track="settings.workspace-delete">
+            <svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg>Delete
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="detail-actions">
+      <button type="button" class="button-primary detail-save-btn" id="workspaceSheetDone" data-track="settings.workspace-done">Done</button>
     </div>
     <div class="sheet-toast" hidden></div>
   </div>

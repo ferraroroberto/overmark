@@ -26,9 +26,14 @@ from overmark.buildprobe import VERSION_PATH  # noqa: E402
 from overmark.config import Settings  # noqa: E402
 from overmark.displays.profiles import Layouts, Profile, Screen  # noqa: E402
 from overmark.web.server import WebServer, create_app  # noqa: E402
+from overmark.workspaces.model import Spot, Workspace  # noqa: E402
 
 BUILD = "synthetic"
 SCREEN = Screen("ABC1234-0001", "Desk Screen", 0, 0, 1920, 1080, 60, 0, True)
+SPOTS = [
+    Spot(r"Apps\Notes\notes.exe", "NotesWindow", "*", 1, 0, 0, 960, 1040),
+    Spot(r"Apps\Sheets\sheets.exe", "SheetsFrame", "*", 1, 960, 0, 960, 1040, True),
+]
 READY_TIMEOUT_S = 15
 
 
@@ -37,7 +42,9 @@ class SyntheticBackend:
 
     def __init__(self) -> None:
         self.current = Settings()
-        self.current_layouts = Layouts([Profile("Desk", "ctrl+alt+1", [SCREEN])])
+        self.current_layouts = Layouts(
+            [Profile("Desk", "ctrl+alt+1", [SCREEN])], [Workspace("Writing", spots=list(SPOTS))]
+        )
 
     def settings(self) -> Settings:
         return copy.deepcopy(self.current)
@@ -69,6 +76,12 @@ class SyntheticBackend:
         return [SCREEN]
 
     def apply_display_profile(self, index: int) -> str | None:
+        return None
+
+    def capture_windows(self) -> tuple[list[Spot], list[str]]:
+        return list(SPOTS), []
+
+    def apply_workspace(self, index: int) -> str | None:
         return None
 
 
