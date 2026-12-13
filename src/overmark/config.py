@@ -50,9 +50,9 @@ WINDOW_HOTKEYS = (
     ("window_up", "ctrl+alt+up", "Snap up"),
     ("window_down", "ctrl+alt+down", "Snap down"),
     ("window_centre", "ctrl+alt+c", "Snap centre"),
-    ("window_grid", "ctrl+alt+g", "Step through the grid"),
-    ("window_next_screen", "ctrl+alt+n", "Move to the next screen"),
-    ("window_distribute", "ctrl+alt+w", "Distribute windows"),
+    ("window_grid", "ctrl+alt+g", "Snap to grid"),
+    ("window_next_screen", "ctrl+alt+n", "Next screen"),
+    ("window_distribute", "ctrl+alt+w", "Distribute"),
 )
 MAX_TRANSPARENCY_PERCENT = 95  # fully transparent ink would be invisible, not a useful preset
 
