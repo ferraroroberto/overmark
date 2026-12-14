@@ -97,6 +97,18 @@ def _monitor_rects(area: Rect) -> dict[str, Rect]:
     return {m.name: Rect(m.x, m.y, m.x + m.width, m.y + m.height) for m in outputs} or {"": area}
 
 
+def _device_name(screen: QScreen) -> str:
+    """The screen's GDI device name, read through its native monitor handle.
+
+    ``QScreen.name()`` is the monitor's friendly name on Qt 6, never the device name
+    the outputs are keyed by; a screen without a Windows handle falls back to it.
+    """
+    native = screen.nativeInterface()
+    handle = getattr(native, "handle", None)
+    hmonitor = int(handle() or 0) if handle is not None else 0
+    return win32.monitor_device_name(hmonitor) or screen.name()
+
+
 class SnapWindow(QWidget):
     """One monitor's part of the frozen frame; it forwards input to the tool."""
 
@@ -277,6 +289,11 @@ class SnapTool(QObject):
         self.loupe_on = options.show_loupe
         self.selection = Selection(options.hold_to_capture)
         self.windows = self._windows(monitors)
+        if not self.windows:
+            log.error("❌ snap: no monitor overlay could be opened; nothing captured")
+            self.notify.emit("Screenshot not taken: no monitor overlay could be opened.")
+            self._finish()
+            return
         for window in self.windows:
             window.show()
             win32.bring_to_top(int(window.winId()))
@@ -296,7 +313,7 @@ class SnapTool(QObject):
         windows = []
         screens = QGuiApplication.screens()
         for screen in screens:
-            monitor = monitors.get(screen.name())
+            monitor = monitors.get(_device_name(screen))
             if monitor is None and len(monitors) == 1 and len(screens) == 1:
                 monitor = next(iter(monitors.values()))
             visible = monitor.intersected(self.area) if monitor else None
