@@ -4,9 +4,9 @@ A save carries the whole ``config.json`` shape. It gets the same checks the sett
 window ran before the page replaced it: every hotkey must parse (a preset's or a window
 tool's, a presenter pane's or the sweep's may be empty), no two hotkeys may share a combo,
 take an in-draw key or a display profile's hotkey, and the toolbar's unfold side, the keep-awake,
-recording, screenshot, window-tool and presenter values and the sweep's rules must be valid. A display profile or
-workspace change (``checked_layouts``) gets the same hotkey checks. A failed check names the
-problem and changes nothing.
+recording, screenshot, window-tool and presenter values and the sweep's rules must be valid. A
+display profile or workspace change (``checked_layouts``) gets the same hotkey checks. A failed
+check names the problem and changes nothing.
 """
 
 from __future__ import annotations
