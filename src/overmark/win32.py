@@ -79,6 +79,18 @@ _IID_DXGI_FACTORY1 = _Guid(
 _RELEASE, _ENUM_ADAPTERS, _ENUM_OUTPUTS, _OUTPUT_GET_DESC = 2, 7, 7, 7
 
 
+class _MonitorInfoEx(ctypes.Structure):
+    """MONITORINFOEXW."""
+
+    _fields_ = [
+        ("cbSize", wintypes.DWORD),
+        ("rcMonitor", wintypes.RECT),
+        ("rcWork", wintypes.RECT),
+        ("dwFlags", wintypes.DWORD),
+        ("szDevice", wintypes.WCHAR * 32),
+    ]
+
+
 class _Input(ctypes.Structure):
     class _Union(ctypes.Union):
         _fields_ = [("mi", _MouseInput)]
@@ -107,6 +119,7 @@ if IS_WINDOWS:
     _user32.GetForegroundWindow.restype = wintypes.HWND
     _user32.SetForegroundWindow.argtypes = [wintypes.HWND]
     _user32.IsWindow.argtypes = [wintypes.HWND]
+    _user32.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(_MonitorInfoEx)]
     _user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
     _user32.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
     _user32.SetWindowPos.argtypes = [
@@ -258,6 +271,20 @@ def cursor_position() -> tuple[int, int] | None:
 def set_cursor_position(x: int, y: int) -> bool:
     """Put the pointer at physical desktop pixel ``x``, ``y``."""
     return bool(_user32.SetCursorPos(x, y)) if IS_WINDOWS else False
+
+
+def monitor_device_name(hmonitor: int) -> str:
+    r"""The GDI device name (``\\.\DISPLAYn``) of a monitor handle, or "" if unknown.
+
+    It is the name DXGI reports for the same output, so it ties a Qt screen to its output.
+    """
+    if not IS_WINDOWS or not hmonitor:
+        return ""
+    info = _MonitorInfoEx(cbSize=ctypes.sizeof(_MonitorInfoEx))
+    if not _user32.GetMonitorInfoW(hmonitor, ctypes.byref(info)):
+        log.warning("⚠️ GetMonitorInfoW failed (error %d)", _last_error())
+        return ""
+    return info.szDevice
 
 
 def _com_call(obj: ctypes.c_void_p, slot: int, *argtypes):
