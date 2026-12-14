@@ -94,7 +94,7 @@ CHOICES: dict[str, Any] = {
         ["ddagrab", "GPU duplication"],
         ["gdigrab", "GDI (slower)"],
     ],
-    "toolbar_folds": [["left", "To the left"], ["centre", "Centre"], ["right", "To the right"]],
+    "toolbar_folds": [["left", "Left"], ["centre", "Centre"], ["right", "Right"]],
     "frame_rates": list(FRAME_RATES),
     "jpeg_qualities": list(QUALITY_CHOICES),
     "grid_columns": list(GRID_COLUMN_CHOICES),
