@@ -1,6 +1,6 @@
 // The settings page's shared helpers: element lookup, the JSON API with its sign-in, the
 // hotkey spelling and capture, the sprite glyphs and the sheets' close and toast hooks. app.js,
-// layouts.js and scenes.js import them.
+// layouts.js, scenes.js and presenter.js import them.
 
 import { requestSignIn } from '/static/_vendored/sign-in/sign-in.js';
 

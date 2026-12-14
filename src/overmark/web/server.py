@@ -7,7 +7,8 @@ nothing and says why. The same server answers ``/api/version`` for ``tray.bat --
 and the page footer, ``/api/restart`` for the footer's restart and update sheet,
 ``/api/security/password`` for the Security group, ``/api/layouts`` for the display
 profiles, workspaces and scenes kept in ``layouts.json`` (``layouts_routes.py``), and
-``/api/scenes`` to list and run the scenes (``scenes_routes.py``), from the page or another app.
+``/api/scenes`` to list and run the scenes (``scenes_routes.py``), and ``/api/sweep`` to run
+and undo the share-safe sweep (``sweep_routes.py``), from the page or another app.
 
 Where it listens is ``src/remote_bind.py``'s answer. Without a password, or with remote access
 off, the socket binds 127.0.0.1, every request must come from loopback and name a loopback
@@ -42,12 +43,14 @@ from overmark.buildprobe import HOST, VERSION_PATH, VERSION_PORT, version_payloa
 from overmark.config import Settings, settings_to_dict
 from overmark.displays.profiles import Layouts, Screen
 from overmark.glyphs import SPRITE
+from overmark.sweep.model import RuleOutcome
 from overmark.web.access import Sessions
 from overmark.web.fingerprint import StaticFingerprint, matches
 from overmark.web.layouts_routes import layouts_router
 from overmark.web.scenes_routes import scenes_router
 from overmark.web.settings_api import CHOICES, SettingsError, checked_update
 from overmark.web.signin import sign_in_router, signed_in
+from overmark.web.sweep_routes import sweep_router
 from overmark.workspaces.model import Spot
 
 log = logging.getLogger(__name__)
@@ -107,6 +110,12 @@ class Backend(Protocol):
 
     def run_scene(self, name: str) -> str | None:
         """Start the scene called ``name``; a message when there is none or one is running."""
+
+    def run_sweep(self) -> list[RuleOutcome]:
+        """Run the share-safe sweep now; each rule's outcome."""
+
+    def undo_sweep(self) -> str:
+        """Bring back what the sweep put away; what came back, as a notice says it."""
 
 
 def _host_name(host_header: str) -> str:
@@ -197,6 +206,7 @@ def create_app(
     app.include_router(sign_in_router(bind, sessions, is_this_pc))
     app.include_router(layouts_router(backend))
     app.include_router(scenes_router(backend))
+    app.include_router(sweep_router(backend))
 
     @app.exception_handler(TimeoutError)
     async def app_stuck(_request: Request, exc: TimeoutError) -> JSONResponse:

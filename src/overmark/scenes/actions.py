@@ -1,9 +1,9 @@
 """What each kind of scene step does, on the running tray's own tools.
 
-A step answers through ``done(status, reason)``: at once for a pin or a preset, later for a
-display profile (once kept or reverted on this PC), a workspace (once its windows are placed or
-timed out) and a recording (once ffmpeg has started or saved). Every call here runs on the Qt
-thread, as the tools require.
+A step answers through ``done(status, reason)``: at once for a pin, a preset or a share-safe
+sweep (failed when any of its rules failed), later for a display profile (once kept or reverted
+on this PC), a workspace (once its windows are placed or timed out) and a recording (once ffmpeg
+has started or saved). Every call here runs on the Qt thread, as the tools require.
 """
 
 from __future__ import annotations
@@ -14,23 +14,24 @@ from overmark.config import Settings
 from overmark.controller import Controller
 from overmark.displays.profiles import Layouts
 from overmark.displays.tools import DisplayProfiles
+from overmark.outcome import DONE, FAILED, SKIPPED
 from overmark.recording.controls import RecordingControls
 from overmark.recording.devices import find_ffmpeg
 from overmark.recording.segments import State
 from overmark.scenes.model import (
     DISPLAY_PROFILE,
-    DONE,
-    FAILED,
     KEEP_AWAKE,
     PIN,
     PRESET,
     RECORDING,
-    SKIPPED,
+    SHARE_SWEEP,
     UNPIN_ALL,
     WORKSPACE,
     Step,
 )
 from overmark.scenes.runner import Done
+from overmark.sweep.model import overall
+from overmark.sweep.tools import ShareSweep
 from overmark.windows.tools import WindowTools
 from overmark.workspaces.tools import Workspaces
 
@@ -52,6 +53,7 @@ class SceneActions:
         workspaces: Workspaces,
         windows: WindowTools,
         recording: RecordingControls,
+        sweep: ShareSweep,
     ) -> None:
         self._settings = settings
         self._layouts = layouts
@@ -60,6 +62,7 @@ class SceneActions:
         self._workspaces = workspaces
         self._windows = windows
         self._recording = recording
+        self._sweep = sweep
 
     def perform(self, step: Step, done: Done) -> None:
         handlers = {
@@ -70,6 +73,7 @@ class SceneActions:
             KEEP_AWAKE: self._keep_awake,
             PRESET: self._preset,
             RECORDING: self._record,
+            SHARE_SWEEP: self._share_sweep,
         }
         handlers[step.kind](step, done)
 
@@ -125,6 +129,9 @@ class SceneActions:
         if step.args["draw"]:
             self._controller.set_drawing(True)
         done(DONE, "")
+
+    def _share_sweep(self, _step: Step, done: Done) -> None:
+        done(*overall(self._sweep.run()))
 
     def _record(self, step: Step, done: Done) -> None:
         recording = self._recording

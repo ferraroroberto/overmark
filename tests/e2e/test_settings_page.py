@@ -57,6 +57,8 @@ def test_each_settings_sheet_opens_and_closes(page: Page) -> None:
             "#workspaceSheet",
         ),
         ("settings.scene", "screens", "#sceneList [data-scene] >> nth=0", "#sceneSheet"),
+        ("settings.cue-sheet", "record", "#cuesRow", "#cueSheet"),
+        ("settings.sweep-rule", "record", "#sweepList [data-rule] >> nth=0", "#ruleSheet"),
     )
     for name, tab, opener, selector in sheets:
         page.locator(f'.tabs .tab[data-tab="{tab}"]').click()
@@ -84,6 +86,25 @@ def test_a_scene_runs_from_its_button_and_its_sheet_edits_the_steps(page: Page) 
     sheet.locator("#sceneSheetDone").click()
     expect(sheet).to_be_hidden()
     expect(page.locator("#sceneList [data-scene] >> nth=0")).to_contain_text("5 steps")
+
+
+def test_the_sweep_shows_each_rule_and_a_new_rule_and_the_cues_are_saved(page: Page) -> None:
+    _open_settings(page, "record")
+    page.locator("#sweepRunRow").click()
+    expect(page.locator("#sweepOutcomes .scene-outcome")).to_have_count(5)
+    surface(page, "settings.sweep")
+
+    page.locator("#sweepNewRow").click()
+    sheet = page.locator("#ruleSheet")
+    sheet.locator("#ruleProgram").fill("chat.exe")
+    sheet.locator("#ruleSheetDone").click()
+    expect(sheet).to_be_hidden()
+    expect(page.locator("#sweepList [data-rule] >> nth=5")).to_contain_text("Minimise chat.exe")
+
+    page.locator("#cuesRow").click()
+    page.locator("#cueText").fill("Welcome\nAgenda")
+    page.locator("#cueSheetDone").click()
+    expect(page.locator("#cuesValue")).to_have_text("Welcome …")
 
 
 def test_the_password_sheet_stores_a_password(page: Page) -> None:

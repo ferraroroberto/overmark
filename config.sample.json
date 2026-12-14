@@ -19,7 +19,10 @@
     "window_centre": "ctrl+alt+c",
     "window_grid": "ctrl+alt+g",
     "window_next_screen": "ctrl+alt+n",
-    "window_distribute": "ctrl+alt+w"
+    "window_distribute": "ctrl+alt+w",
+    "presenter_timer": "ctrl+alt+t",
+    "presenter_cues": "ctrl+alt+k",
+    "share_sweep": "ctrl+alt+h"
   },
   "screens": {
     "cover_all": true
@@ -188,6 +191,38 @@
     "pin_border": true,
     "grid_columns": 2,
     "grid_rows": 2
+  },
+  "presenter": {
+    "timer_minutes": 10,
+    "cues": ""
+  },
+  "sweep": {
+    "before_recording": false,
+    "rules": [
+      {
+        "action": "minimize",
+        "program": "outlook.exe",
+        "title": "*"
+      },
+      {
+        "action": "minimize",
+        "program": "olk.exe",
+        "title": "*"
+      },
+      {
+        "action": "minimize",
+        "program": "ms-teams.exe",
+        "title": "*"
+      },
+      {
+        "action": "minimize",
+        "program": "slack.exe",
+        "title": "*"
+      },
+      {
+        "action": "hide_desktop_icons"
+      }
+    ]
   },
   "toolbar": {
     "positions": {}

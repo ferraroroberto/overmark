@@ -3,8 +3,8 @@
 Pure Python, no Qt and no Win32, so all of it is unit-tested. A scene is an ordered list of
 steps; each step names one thing the other screen tools do (apply a display profile, open a
 workspace, pin a window, keep the display awake, pick a drawing preset, start or stop a
-recording). A step refers to a profile or workspace by name, so a renamed or deleted one makes
-that step fail with a reason when it runs, never a guess.
+recording, run the share-safe sweep). A step refers to a profile or workspace by name, so a
+renamed or deleted one makes that step fail with a reason when it runs, never a guess.
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ KEEP_AWAKE = "keep_awake"
 PRESET = "preset"
 RECORDING = "recording"
 RECORDING_ACTIONS = ("start", "stop")
+SHARE_SWEEP = "share_sweep"
 
 # Each kind of step and the arguments it takes: name to (type, default). A default of None
 # makes the argument required.
@@ -41,15 +42,12 @@ STEP_ARGS: dict[str, dict[str, tuple[type, Any]]] = {
     KEEP_AWAKE: {"on": (bool, True)},
     PRESET: {"preset": (int, None), "draw": (bool, False)},
     RECORDING: {"action": (str, None)},
+    SHARE_SWEEP: {},
 }
 
-# What a step's outcome says.
+# What a step's outcome says before it ends; how it ends is ``overmark.outcome``'s.
 PENDING = "pending"
 RUNNING = "running"
-DONE = "done"
-SKIPPED = "skipped"
-FAILED = "failed"
-FINAL = (DONE, SKIPPED, FAILED)
 
 
 class SceneError(ValueError):
@@ -185,6 +183,8 @@ def step_label(step: Step) -> str:
         return "Keep the display awake" if args["on"] else "Let the display sleep"
     if step.kind == PRESET:
         return f"Preset {args['preset']}" + (", drawing" if args["draw"] else "")
+    if step.kind == SHARE_SWEEP:
+        return "Run the share-safe sweep"
     return "Start recording" if args["action"] == "start" else "Stop recording"
 
 

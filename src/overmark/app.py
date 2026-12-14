@@ -1,4 +1,4 @@
-"""Entry point: tray icon, global hotkey, one overlay per monitor, toolbar."""
+"""Entry point: tray icon, global hotkey, one overlay per monitor, toolbar, presenter panes."""
 
 from __future__ import annotations
 
@@ -25,19 +25,23 @@ from overmark import config as config_mod
 from overmark import icons, theme, win32
 from overmark._vendored.single_instance import SingleInstance
 from overmark.buildprobe import VERSION_PORT, read_git_sha, started_at
-from overmark.config import PRESET_COUNT, WINDOW_HOTKEYS, Settings
+from overmark.config import PRESENTER_HOTKEYS, PRESET_COUNT, WINDOW_HOTKEYS, Settings
 from overmark.controller import Controller
 from overmark.displays.profiles import LAYOUTS_NAME, MAX_PROFILES, Layouts
 from overmark.displays.tools import DisplayProfiles
 from overmark.keepawake import POLL_MS, KeepAwakeEngine
 from overmark.keymap import parse_hotkey
+from overmark.outcome import FAILED
 from overmark.overlay import OverlayWindow, screen_under_cursor
+from overmark.presenter.panes import PresenterPanes
 from overmark.recording.controls import RecordingControls
 from overmark.recording.segments import State
 from overmark.scenes.actions import SceneActions
 from overmark.scenes.model import MAX_SCENES, find
 from overmark.scenes.runner import SceneRun, SceneRunner
 from overmark.snap.overlay import SnapTool
+from overmark.sweep.model import RuleOutcome, headline
+from overmark.sweep.tools import ShareSweep
 from overmark.toolbar import CheatSheet, Toolbar
 from overmark.web.bridge import QtBridge
 from overmark.web.qt_backend import QtBackend
@@ -67,6 +71,8 @@ PROFILE_HOTKEY_IDS = tuple(range(0x4F80, 0x4F80 + MAX_PROFILES))
 WORKSPACE_HOTKEY_IDS = tuple(range(0x4F90, 0x4F90 + MAX_WORKSPACES))
 # One id per scene, in scene order.
 SCENE_HOTKEY_IDS = tuple(range(0x4FA0, 0x4FA0 + MAX_SCENES))
+# Key under ``hotkey`` to id, for the presenter panes and the sweep.
+PRESENTER_HOTKEY_IDS = {key: 0x4FB0 + n for n, (key, _d, _label) in enumerate(PRESENTER_HOTKEYS)}
 HOTKEY_LABELS = {
     DRAW_HOTKEY_ID: "Draw",
     RECORD_HOTKEY_ID: "Start/stop recording",
@@ -77,6 +83,7 @@ HOTKEY_LABELS = {
     **{hotkey_id: f"Display profile {n}" for n, hotkey_id in enumerate(PROFILE_HOTKEY_IDS, 1)},
     **{hotkey_id: f"Workspace {n}" for n, hotkey_id in enumerate(WORKSPACE_HOTKEY_IDS, 1)},
     **{hotkey_id: f"Scene {n}" for n, hotkey_id in enumerate(SCENE_HOTKEY_IDS, 1)},
+    **{PRESENTER_HOTKEY_IDS[key]: label for key, _default, label in PRESENTER_HOTKEYS},
 }
 TRAY_SIZES = (16, 20, 24, 32, 40, 48, 64)  # Windows picks per DPI; small sizes stay crisp
 # Long enough for the tray menu to close, so it is not in the frozen frame.
@@ -151,7 +158,9 @@ class OvermarkApp:
         self._previous_foreground = 0
         self._hotkeys: dict[int, str] = {}  # id to the combo registered for it
 
-        self.recording = RecordingControls(lambda: self.controller.settings, self.hide_ink)
+        self.recording = RecordingControls(
+            lambda: self.controller.settings, self.hide_ink, self._sweep_before_recording
+        )
         self.recording.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
         self.recording.state_changed.connect(self._update_menu)
 
@@ -163,6 +172,11 @@ class OvermarkApp:
         self.windows = WindowTools(lambda: self.controller.settings.windows)
         self.windows.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
         self.windows.pins_changed.connect(self._update_menu)
+        self.sweep = ShareSweep(lambda: self.controller.settings.sweep, self.windows)
+
+        self.presenter = PresenterPanes(lambda: self.controller.settings.presenter)
+        self.presenter.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
+        self.presenter.changed.connect(self._update_menu)
 
         self.displays = DisplayProfiles(config_path.with_name(LAYOUTS_NAME))
         self.displays.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
@@ -176,6 +190,7 @@ class OvermarkApp:
             self.workspaces,
             self.windows,
             self.recording,
+            self.sweep,
         )
         self.scenes = SceneRunner(actions.perform, qt_schedule, local_now, self._scene_finished)
 
@@ -224,6 +239,11 @@ class OvermarkApp:
             "window_next_screen": self.windows.next_screen,
             "window_distribute": self.windows.distribute,
         }
+        presenter_actions = {
+            "presenter_timer": self.presenter.toggle_timer,
+            "presenter_cues": self.presenter.toggle_cues,
+            "share_sweep": self.run_sweep,
+        }
         return {
             DRAW_HOTKEY_ID: self.controller.toggle_draw,
             RECORD_HOTKEY_ID: self.recording.toggle,
@@ -234,6 +254,7 @@ class OvermarkApp:
                 for index, hotkey_id in enumerate(PRESET_HOTKEY_IDS)
             },
             **{WINDOW_HOTKEY_IDS[key]: action for key, action in window_actions.items()},
+            **{PRESENTER_HOTKEY_IDS[key]: action for key, action in presenter_actions.items()},
             **{
                 hotkey_id: partial(self.displays.apply, index)
                 for index, hotkey_id in enumerate(PROFILE_HOTKEY_IDS)
@@ -283,6 +304,7 @@ class OvermarkApp:
                 win32.set_capture_excluded(overlay.hwnd(), True)
         self.toolbar.place()
         self.toolbar.raise_above_overlays()
+        self.presenter.raise_above_overlays()
         log.info(
             "ℹ️ overlays on %s",
             ", ".join(f"{s.geometry().width()}x{s.geometry().height()}" for s in self.screens()),
@@ -302,6 +324,7 @@ class OvermarkApp:
                 target.setFocus()
             self.toolbar.raise_above_overlays()
             self.cheat_sheet.raise_above_overlays()
+            self.presenter.raise_above_overlays()
 
     def hide_ink(self, hidden: bool) -> None:
         """Take the ink out of the capture (or back in) for the length of a recording."""
@@ -319,8 +342,8 @@ class OvermarkApp:
     @staticmethod
     def wanted_hotkeys(settings: Settings, layouts: Layouts | None = None) -> dict[int, str]:
         """Id to combo for every hotkey the settings, display profiles, workspaces and scenes
-        define; an unset preset, window tool, profile, workspace or scene, or the screenshot or
-        window tools while switched off, has none."""
+        define; an unset preset, window tool, presenter pane, profile, workspace or scene, or the
+        screenshot or window tools while switched off, has none."""
         presets = zip(PRESET_HOTKEY_IDS, settings.preset_hotkeys, strict=True)
         profiles = zip(PROFILE_HOTKEY_IDS, layouts.profiles if layouts else [], strict=False)
         workspaces = zip(WORKSPACE_HOTKEY_IDS, layouts.workspaces if layouts else [], strict=False)
@@ -333,6 +356,11 @@ class OvermarkApp:
             **{hotkey_id: combo for hotkey_id, combo in presets if combo},
             **({SNAP_HOTKEY_ID: settings.screenshot_hotkey} if settings.snap.enabled else {}),
             **{WINDOW_HOTKEY_IDS[key]: combo for key, combo in windows.items() if combo},
+            **{
+                PRESENTER_HOTKEY_IDS[key]: combo
+                for key, combo in settings.presenter_hotkeys.items()
+                if combo
+            },
             **{hotkey_id: profile.hotkey for hotkey_id, profile in profiles if profile.hotkey},
             **{hotkey_id: space.hotkey for hotkey_id, space in workspaces if space.hotkey},
             **{hotkey_id: scene.hotkey for hotkey_id, scene in scenes if scene.hotkey},
@@ -422,6 +450,7 @@ class OvermarkApp:
         self.windows.apply_options()
         if screens_changed:
             self.rebuild_overlays()
+        self.presenter.refresh()
         self._update_menu()
         return None
 
@@ -461,6 +490,29 @@ class OvermarkApp:
     def _scene_finished(self, run: SceneRun) -> None:
         self.tray.showMessage("Overmark", run.headline())
 
+    # ----- share-safe sweep ------------------------------------------------------------
+
+    def run_sweep(self) -> list[RuleOutcome]:
+        """Run the sweep now and say how each rule ended."""
+        outcomes = self.sweep.run()
+        self.tray.showMessage("Overmark", headline(outcomes))
+        return outcomes
+
+    def undo_sweep(self) -> str:
+        """Bring back what the sweep put away; the notice it showed."""
+        message = self.sweep.undo()
+        self.tray.showMessage("Overmark", message)
+        return message
+
+    def _sweep_before_recording(self) -> None:
+        """Sweep before a recording starts, when Settings ask; only a failure is worth a
+        notice, since the recording's own notice follows."""
+        if not self.controller.settings.sweep.before_recording:
+            return
+        outcomes = self.sweep.run()
+        if any(outcome.status == FAILED for outcome in outcomes):
+            self.tray.showMessage("Overmark", headline(outcomes))
+
     def _save_show_loupe(self, shown: bool) -> None:
         """F6 on the screenshot overlay: keep the loupe choice for the next capture."""
         new = copy.deepcopy(self.controller.settings)
@@ -483,6 +535,7 @@ class OvermarkApp:
         self.toolbar.apply_theme()
         self.cheat_sheet.rebuild()
         self.windows.repaint_borders()
+        self.presenter.repaint()
         self._theme_menu()
 
     # ----- tray ----------------------------------------------------------------------
@@ -510,6 +563,14 @@ class OvermarkApp:
         self.pins_menu = QMenu("Pinned windows", menu)
         self.pins_menu.aboutToShow.connect(self._fill_pins_menu)
         self.pins_action = menu.addMenu(self.pins_menu)
+        self.timer_action = QAction("Presenter timer", menu, checkable=True)
+        self.timer_action.triggered.connect(lambda _c: self.presenter.toggle_timer())
+        menu.addAction(self.timer_action)
+        self.cues_action = QAction("Cue card", menu, checkable=True)
+        self.cues_action.triggered.connect(lambda _c: self.presenter.toggle_cues())
+        menu.addAction(self.cues_action)
+        self.sweep_action = menu.addAction("Share-safe sweep", self.run_sweep)
+        undo_sweep_action = menu.addAction("Undo sweep", self.undo_sweep)
         keys_action = menu.addAction("Cheat-sheet", self.cheat_sheet.toggle)
         settings_action = menu.addAction("Settings…", self.open_settings)
         menu.addSeparator()
@@ -521,6 +582,10 @@ class OvermarkApp:
             self.awake_action: "sun",
             self.snap_action: "camera",
             self.pins_action: "pin",
+            self.timer_action: "timer",
+            self.cues_action: "notebook-text",
+            self.sweep_action: "eye-off",
+            undo_sweep_action: "rotate-ccw",
             keys_action: "keyboard",
             settings_action: "settings",
             quit_action: "power",
@@ -561,6 +626,15 @@ class OvermarkApp:
             self.pins_action.setText(f"Pinned windows ({pinned})" if pinned else "Pinned windows")
             self.pins_action.setEnabled(bool(pinned))
             self.pins_action.setVisible(settings.windows.enabled)
+            hotkeys = settings.presenter_hotkeys
+            for action, label, key in (
+                (self.timer_action, "Presenter timer", "presenter_timer"),
+                (self.cues_action, "Cue card", "presenter_cues"),
+                (self.sweep_action, "Share-safe sweep", "share_sweep"),
+            ):
+                action.setText(f"{label} ({hotkeys[key].upper()})" if hotkeys[key] else label)
+            self.timer_action.setChecked(self.presenter.timer_shown)
+            self.cues_action.setChecked(self.presenter.cues_shown)
 
     def _fill_pins_menu(self) -> None:
         """One entry per pinned window (choosing it unpins it), then Unpin all."""
@@ -580,6 +654,8 @@ class OvermarkApp:
         self.keep_awake.release()
         self.recording.shutdown()
         self.windows.unpin_all()  # nothing stays on top once Overmark is gone
+        self.sweep.release()  # nor are the desktop icons left hidden
+        self.presenter.hide_all()
         for hotkey_id in list(self._hotkeys):
             self.unregister_hotkey(hotkey_id)
         self.tray.hide()
@@ -666,6 +742,8 @@ def start_settings_server(app: OvermarkApp) -> WebServer:
         app.apply_layouts,
         app.scenes,
         app.run_scene,
+        app.run_sweep,
+        app.undo_sweep,
     )
     web_app = create_app(
         backend,

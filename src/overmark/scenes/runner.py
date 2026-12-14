@@ -14,7 +14,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from overmark.scenes.model import FAILED, FINAL, PENDING, RUNNING, Scene, Step, step_label
+from overmark.outcome import FAILED, FINAL
+from overmark.scenes.model import PENDING, RUNNING, Scene, Step, step_label
 
 log = logging.getLogger(__name__)
 

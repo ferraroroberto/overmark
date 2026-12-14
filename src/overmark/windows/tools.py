@@ -257,6 +257,30 @@ class WindowTools(QObject):
             return (False, reason) if reason else (True, f"pinned {describe(api, hwnd)}")
         return False, f"no open window of {program} has a title like {title}"
 
+    def minimize_matching(self, program: str, title: str) -> tuple[list[int], list[str]]:
+        """Minimise every open window whose program's file name fits the pattern ``program``
+        and whose title fits ``title`` (case ignored): the windows minimised, and why each
+        other match was not."""
+        api = self._api
+        minimised: list[int] = []
+        problems: list[str] = []
+        for hwnd in api.application_windows():
+            name = api.process_name(hwnd).casefold()
+            if not name or not fnmatchcase(name, program.casefold()):
+                continue
+            if not fnmatchcase(api.title(hwnd).casefold(), title.casefold()):
+                continue
+            reason = self._out_of_reach(hwnd, "minimise")
+            if reason is None and api.is_hung(hwnd):
+                reason = f"{describe(api, hwnd)} is not responding"
+            if reason is None and not api.minimize(hwnd):
+                reason = f"{describe(api, hwnd)} did not minimise"
+            if reason:
+                problems.append(reason)
+            else:
+                minimised.append(hwnd)
+        return minimised, problems
+
     def _pin(self, hwnd: int) -> str | None:
         """Pin ``hwnd`` on top; the reason when it cannot be."""
         api = self._api

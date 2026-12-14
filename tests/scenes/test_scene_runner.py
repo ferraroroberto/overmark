@@ -4,7 +4,8 @@ from collections.abc import Callable
 
 import pytest
 
-from overmark.scenes.model import DONE, FAILED, SKIPPED, Scene, Step
+from overmark.outcome import DONE, FAILED, SKIPPED
+from overmark.scenes.model import Scene, Step
 from overmark.scenes.runner import SceneRun, SceneRunner, report
 
 SCENE = Scene(
