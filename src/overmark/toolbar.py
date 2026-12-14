@@ -170,9 +170,10 @@ class Toolbar(CaptureHidden):
         for glyph, tip, slot in (
             ("keyboard", "Cheat-sheet (?)", controller.cheat_sheet_requested.emit),
             ("settings", "Settings", self.settings_requested.emit),
-            ("chevron-left", "Fold toolbar", self.fold),
         ):
             panel_row.addWidget(self._button(glyph, tip, slot))
+        self.fold_button = self._button("chevron-left", "Fold toolbar", self.fold)
+        panel_row.addWidget(self.fold_button)
         row.addWidget(self.panel)
         self.panel.hide()
         # The buttons cover nearly all of the pill, so a drag may start on any of them.
@@ -247,6 +248,9 @@ class Toolbar(CaptureHidden):
         _label(self.awake_button, f"Keep display awake: {'on' if armed else 'off'}")
         hidden = c.ink_hidden
         self._set_glyph(self.ink_button, "eye" if hidden else "eye-off")
+        # The chevron points to where the handle will be: the right end when it opens leftwards.
+        towards_right = c.settings.toolbar_fold == "left"
+        self._set_glyph(self.fold_button, "chevron-right" if towards_right else "chevron-left")
         _label(self.ink_button, "Show ink (V)" if hidden else "Hide ink (V)")
         self._set_glyph(self.handle, "eye-off" if hidden else theme.BRAND_GLYPH)
         _label(
@@ -273,7 +277,20 @@ class Toolbar(CaptureHidden):
         saved = self.controller.settings.toolbar_positions.get(_layout_key())
         primary = _area(QGuiApplication.primaryScreen().availableGeometry())
         anchor, area = placement.resolve_anchor(saved, _available_areas(), primary, TOP_MARGIN)
-        self.move(QPoint(*placement.top_left(anchor, self.width(), self.height(), area)))
+        spot = placement.top_left(
+            anchor,
+            self.width(),
+            self.height(),
+            area,
+            self.controller.settings.toolbar_fold,
+            self._handle_width(),
+        )
+        self.move(QPoint(*spot))
+
+    def _handle_width(self) -> int:
+        """The collapsed toolbar's width, known while the pill is expanded too."""
+        margins = self.layout().contentsMargins()
+        return margins.left() + self.handle.sizeHint().width() + margins.right()
 
     def _drag(self, event: QMouseEvent) -> bool:
         """Feed one mouse event to the drag; True once the event belongs to a drag.
@@ -310,7 +327,9 @@ class Toolbar(CaptureHidden):
     def _drop(self, pointer: QPoint) -> None:
         """Keep the spot where the pill was let go, on the screen under the pointer."""
         area = placement.nearest(_available_areas(), (pointer.x(), pointer.y()))
-        dropped = (self.x() + self.width() // 2, self.y())
+        fold = self.controller.settings.toolbar_fold
+        x = placement.anchor_x(self.x(), self.width(), fold, self._handle_width())
+        dropped = (x, self.y())
         anchor = placement.clamp_anchor(dropped, area, self.height())
         self.controller.set_toolbar_position(_layout_key(), anchor)
         self.place()

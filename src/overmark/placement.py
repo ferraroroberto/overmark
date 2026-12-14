@@ -1,7 +1,8 @@
 """Where the toolbar sits: the screen-layout key, the default spot, keeping it on screen.
 
-The point that is saved is the pill's top centre (the anchor), so the collapsed handle
-and the expanded pill share one spot. Pure Python, no Qt.
+The point that is saved is the handle's top centre (the anchor). The unfold side says which
+part of the expanded pill is pinned to the handle: its left edge (it opens to the right), its
+centre, or its right edge (it opens to the left). Pure Python, no Qt.
 """
 
 from __future__ import annotations
@@ -10,6 +11,16 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 Point = tuple[int, int]
+
+# The side the expanded pill opens to, seen from the handle.
+FOLDS = ("left", "centre", "right")
+DEFAULT_FOLD = "centre"
+
+
+def parse_fold(value: object) -> str:
+    if not isinstance(value, str) or value not in FOLDS:
+        raise ValueError(f"Unfold side must be one of {', '.join(FOLDS)}")
+    return value
 
 
 class Area(NamedTuple):
@@ -64,9 +75,30 @@ def clamp_anchor(anchor: Point, area: Area, height: int) -> Point:
     )
 
 
-def top_left(anchor: Point, width: int, height: int, area: Area) -> Point:
-    """The window position for a pill of this size: centred on the anchor, kept on screen."""
+def top_left(
+    anchor: Point, width: int, height: int, area: Area, fold: str, handle_width: int
+) -> Point:
+    """The window position for a pill of this size, opening to ``fold``, kept on screen.
+
+    A side is measured from where the handle really sits, which near a screen edge is pushed
+    in from the anchor. A window as wide as the handle lands on the same spot for every side.
+    """
+    x = anchor[0] - width // 2
+    if fold != "centre":
+        handle_x = _within(
+            anchor[0] - handle_width // 2, area.x, area.x + area.width - handle_width
+        )
+        x = handle_x if fold == "right" else handle_x + handle_width - width
     return (
-        _within(anchor[0] - width // 2, area.x, area.x + area.width - width),
+        _within(x, area.x, area.x + area.width - width),
         _within(anchor[1], area.y, area.y + area.height - height),
     )
+
+
+def anchor_x(x: int, width: int, fold: str, handle_width: int) -> int:
+    """The anchor of a pill left with its left edge at ``x``: the inverse of ``top_left``."""
+    if fold == "right":
+        return x + handle_width // 2
+    if fold == "left":
+        return x + width - handle_width + handle_width // 2
+    return x + width // 2

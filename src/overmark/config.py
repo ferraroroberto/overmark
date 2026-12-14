@@ -21,6 +21,7 @@ from overmark.keepawake import (
     parse_mode,
 )
 from overmark.keymap import DEFAULT_KEYS, normalize_combo, parse_hotkey
+from overmark.placement import DEFAULT_FOLD, parse_fold
 from overmark.presenter.options import PresenterOptions
 from overmark.presenter.options import options_from_dict as presenter_from_dict
 from overmark.presenter.options import options_to_dict as presenter_to_dict
@@ -148,10 +149,12 @@ class Settings:
     windows: WindowOptions = field(default_factory=WindowOptions)
     presenter: PresenterOptions = field(default_factory=PresenterOptions)
     sweep: SweepOptions = field(default_factory=SweepOptions)
-    # Screen-layout key to the toolbar's top-centre point, written when it is dragged.
+    # Screen-layout key to the toolbar handle's top-centre point, written when it is dragged.
     toolbar_positions: dict[str, tuple[int, int]] = field(default_factory=dict)
     # A deliberate fold of the toolbar hides the ink and unfolding shows it again.
     fold_hides_ink: bool = True
+    # The side the toolbar unfolds to from its handle: left, centre or right.
+    toolbar_fold: str = DEFAULT_FOLD
     # Whether the settings page opens from other devices once an app password is set; read when
     # the tray starts, so a change takes effect on the next start.
     remote_access: bool = True
@@ -277,6 +280,16 @@ def _toolbar_positions_from(raw: Any) -> dict[str, tuple[int, int]]:
     return positions
 
 
+def _toolbar_fold_from(value: Any) -> str:
+    if value is None:
+        return DEFAULT_FOLD
+    try:
+        return parse_fold(value)
+    except ValueError as exc:
+        log.warning("⚠️ config: toolbar.fold=%r invalid (%s); using %s", value, exc, DEFAULT_FOLD)
+        return DEFAULT_FOLD
+
+
 def _hotkey(raw: dict[str, Any], key: str, default: str, optional: bool = False) -> str:
     """The combo under ``key``; an ``optional`` hotkey, or one with an empty ``default``, may
     be cleared."""
@@ -351,6 +364,7 @@ def settings_from_dict(raw: dict[str, Any]) -> Settings:
         sweep=sweep_from_dict(raw.get("sweep")),
         toolbar_positions=_toolbar_positions_from(raw.get("toolbar")),
         fold_hides_ink=_flag(toolbar_raw.get("fold_hides_ink"), True),
+        toolbar_fold=_toolbar_fold_from(toolbar_raw.get("fold")),
         remote_access=remote_access_enabled(raw),
     )
 
@@ -405,6 +419,7 @@ def settings_to_dict(settings: Settings) -> dict[str, Any]:
         "sweep": sweep_to_dict(settings.sweep),
         "toolbar": {
             "fold_hides_ink": settings.fold_hides_ink,
+            "fold": settings.toolbar_fold,
             "positions": {k: list(v) for k, v in settings.toolbar_positions.items()},
         },
         "remote_access": settings.remote_access,

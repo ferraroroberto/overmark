@@ -188,6 +188,7 @@ function render() {
   });
 
   const rec = settings.recording;
+  fillSelect($('toolbarFoldSelect'), choices.toolbar_folds, settings.toolbar.fold);
   fillSelect($('screenSelect'), screenOptions(rec.screen), rec.screen);
   fillSelect($('fpsSelect'), choices.frame_rates.map((fps) => [fps, fps + ' fps']), rec.frame_rate);
   fillSelect($('backendSelect'), choices.backends, rec.backend);
