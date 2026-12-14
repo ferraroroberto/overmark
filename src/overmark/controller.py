@@ -332,7 +332,9 @@ class Controller(QObject):
             stroke.text += "\n"
         elif combo == "backspace":
             stroke.text = stroke.text[:-1]
-        elif combo == "ctrl+z":
+        elif combo == "ctrl+z" or (
+            combo.startswith("ctrl+") and self.keymap.action_for(combo) == "undo"
+        ):
             self._cancel_text()
             return True
         elif text and text.isprintable() and not combo.startswith(("ctrl+", "alt+")):

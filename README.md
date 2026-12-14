@@ -67,6 +67,21 @@ These work in any application, and each is set in Settings. A hotkey that clashe
 
 Keys reach the app only while drawing, so they never collide with the application underneath. All of them are rebindable in `config.json` (`keys`).
 
+### Key presets
+
+**Key preset** in Settings > General > Hotkeys writes a whole set of keys at once; each stays editable afterwards, and choosing **Overmark** restores the keys above and the two hotkeys. **Epic Pen-style** uses that tool's shipped defaults, from the hotkey list in its [user guide](https://epicpen.com/userguide):
+
+| Key | Action |
+|---|---|
+| `Ctrl+Shift+2` | draw on and off (anywhere) |
+| `Ctrl+Shift+PrintScreen` | region screenshot (anywhere) |
+| `Ctrl+Shift+3` / `4` / `5` | pen / highlighter / eraser |
+| `Ctrl+Shift+A` / `T` | arrow / text |
+| `Ctrl+Shift+6` / `7` | undo / clear |
+| `Ctrl+Shift+1` | hide or show ink |
+
+The tool keys work only while drawing, unlike in that tool. Laser, presets, pin, the cheat-sheet and `Esc` keep their keys. A preset key that one of your other hotkeys holds is left as it was and named under the picker; one that another program holds refuses the change, naming the key.
+
 ## Settings
 
 Settings in the tray menu or on the toolbar stops drawing and opens the settings page in the default browser. It is a small app with four tabs, a floating bottom-tab pill on a phone and a top control (a left rail on a wide window) on a PC:
@@ -74,7 +89,7 @@ Settings in the tray menu or on the toolbar stops drawing and opens the settings
 - **Draw**: Drawing (cover all screens, the side the toolbar unfolds to, folding the toolbar hides ink, fading), Presets, Preset hotkeys (one optional hotkey per preset, with Clear).
 - **Record**: Recording, Recording file, Recording audio, Presenter panes (the timer and cue card hotkeys, the timer length, the cues) and Share-safe sweep (run, undo, before recording, its hotkey, the rules and the last sweep's outcome).
 - **Screens**: Screenshot (on or off, its hotkey, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, JPEG quality), Windows (on or off, the pin border, the grid size), Window hotkeys (each optional, with Clear), Display profiles (save, rename, rebind, apply, delete), Workspaces (save, rename, bind a hotkey, edit each window's title and start arguments, apply, delete), Scenes (run, add, edit steps, bind a hotkey, delete) and Layouts file (export and import).
-- **General**: Hotkeys (the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Keep-awake, Display (text size), Security (the app password and the Access row) and About.
+- **General**: Hotkeys (the [key preset](#key-presets), the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Keep-awake, Display (text size), Security (the app password and the Access row) and About.
 
 Each tab has a deep link, `#draw`, `#record`, `#screens` or `#general` (for example `http://127.0.0.1:8467/#record`), so the tray or another app can open one directly; without one the page opens the tab last used. A sun or moon button in each tab's header switches the page between light and dark.
 

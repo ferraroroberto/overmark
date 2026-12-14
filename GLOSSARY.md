@@ -17,6 +17,8 @@ _Spellings_: presenter-only pane
 **Share-safe sweep**: A list of rules (minimise a program's windows, hide the desktop icons) run in order before a recording or a screen share, each ending done, skipped or failed with its reason; Undo brings back what it put away.\
 _Spellings_: sweep
 
+**Key preset**: A named set of keys (Overmark's own, or another annotator's defaults) that writes the draw, screenshot and in-draw keys; each stays editable afterwards. Not a preset, which is a colour and thickness.
+
 **Snap**: Put the focused window in a place on its screen by hotkey (a half, a third, a grid cell). In the code, `snap/` is the region screenshot and window snapping lives in `windows/`.
 
 <!-- One entry per term, replacing the example below:

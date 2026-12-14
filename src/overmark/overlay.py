@@ -46,7 +46,14 @@ _NAMED_KEYS = {
 def key_combo(event: QKeyEvent) -> str:
     """Build a keymap combo string (``"ctrl+z"``) from a Qt key event."""
     key = Qt.Key(event.key())
-    if key in _NAMED_KEYS:
+    mods = event.modifiers()
+    chord = mods & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)
+    vk = event.nativeVirtualKey()
+    # With Shift down Qt reports the digit row as its symbols; the virtual key is still the digit.
+    digit = bool(chord) and ord("0") <= vk <= ord("9")
+    if digit:
+        name = chr(vk)
+    elif key in _NAMED_KEYS:
         name = _NAMED_KEYS[key]
     elif Qt.Key.Key_A <= key <= Qt.Key.Key_Z or Qt.Key.Key_0 <= key <= Qt.Key.Key_9:
         name = chr(key.value).lower()
@@ -54,14 +61,14 @@ def key_combo(event: QKeyEvent) -> str:
         name = f"f{key.value - Qt.Key.Key_F1.value + 1}"
     else:
         name = event.text().lower() or f"key{key.value}"
-    mods = event.modifiers()
     parts = []
     if mods & Qt.KeyboardModifier.ControlModifier:
         parts.append("ctrl")
     if mods & Qt.KeyboardModifier.AltModifier:
         parts.append("alt")
-    # Shift is part of punctuation like "?" itself; only letters and named keys keep it.
-    if mods & Qt.KeyboardModifier.ShiftModifier and (name.isalpha() or name == "enter"):
+    # Shift is part of punctuation like "?" itself; only letters, named keys and a Ctrl or Alt
+    # digit keep it.
+    if mods & Qt.KeyboardModifier.ShiftModifier and (name.isalpha() or name == "enter" or digit):
         parts.append("shift")
     return "+".join([*parts, name])
 

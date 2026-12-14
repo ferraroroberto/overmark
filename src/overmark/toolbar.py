@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 
 from overmark import icons, placement, theme, win32
 from overmark.controller import Controller
-from overmark.keymap import ACTION_LABELS
+from overmark.keymap import ACTION_LABELS, combo_label
 from overmark.strokes import Tool
 
 log = logging.getLogger(__name__)
@@ -135,6 +135,8 @@ class Toolbar(CaptureHidden):
         row.setSpacing(0)
 
         self._glyphs: dict[QToolButton, str] = {}
+        # Buttons whose tooltip names an in-draw key: its text and the action bound to the key.
+        self._keyed: dict[QAbstractButton, tuple[str, str]] = {}
         self.handle = self._button(
             theme.BRAND_GLYPH, "Overmark: hover or click to expand", self.unfold
         )
@@ -156,22 +158,23 @@ class Toolbar(CaptureHidden):
 
         self._add_ink_choices(panel_row)
 
-        for glyph, tip, slot in (
-            ("rotate-ccw", "Undo (Ctrl+Z)", controller.undo),
-            ("trash-2", "Clear (E)", controller.clear),
-            ("pin", "Pin ink so it stops fading (F)", controller.pin),
+        for glyph, tip, action, slot in (
+            ("rotate-ccw", "Undo", "undo", controller.undo),
+            ("trash-2", "Clear", "clear", controller.clear),
+            ("pin", "Pin ink so it stops fading", "pin", controller.pin),
         ):
-            panel_row.addWidget(self._button(glyph, tip, slot))
+            button = self._button(glyph, tip, slot)
+            self._keyed[button] = (tip, action)
+            panel_row.addWidget(button)
         self.ink_button = self._button("eye-off", "", controller.toggle_ink_hidden)
         panel_row.addWidget(self.ink_button)
         self.awake_button = self._button("sun", "", controller.toggle_keep_awake)
         self.awake_button.setCheckable(True)
         panel_row.addWidget(self.awake_button)
-        for glyph, tip, slot in (
-            ("keyboard", "Cheat-sheet (?)", controller.cheat_sheet_requested.emit),
-            ("settings", "Settings", self.settings_requested.emit),
-        ):
-            panel_row.addWidget(self._button(glyph, tip, slot))
+        cheat = self._button("keyboard", "Cheat-sheet", controller.cheat_sheet_requested.emit)
+        self._keyed[cheat] = ("Cheat-sheet", "cheat_sheet")
+        panel_row.addWidget(cheat)
+        panel_row.addWidget(self._button("settings", "Settings", self.settings_requested.emit))
         self.fold_button = self._button("chevron-left", "Fold toolbar", self.fold)
         panel_row.addWidget(self.fold_button)
         row.addWidget(self.panel)
@@ -251,7 +254,11 @@ class Toolbar(CaptureHidden):
         # The chevron points to where the handle will be: the right end when it opens leftwards.
         towards_right = c.settings.toolbar_fold == "left"
         self._set_glyph(self.fold_button, "chevron-right" if towards_right else "chevron-left")
-        _label(self.ink_button, "Show ink (V)" if hidden else "Hide ink (V)")
+        keys = c.keymap.bindings
+        for button, (name, action) in self._keyed.items():
+            _label(button, f"{name} ({combo_label(keys[action])})")
+        ink = "Show ink" if hidden else "Hide ink"
+        _label(self.ink_button, f"{ink} ({combo_label(keys['hide'])})")
         self._set_glyph(self.handle, "eye-off" if hidden else theme.BRAND_GLYPH)
         _label(
             self.handle,
@@ -458,6 +465,8 @@ class CheatSheet(CaptureHidden):
             (settings.record_hotkey.upper(), "Start / stop recording (anywhere)"),
             (settings.pause_hotkey.upper(), "Pause / resume recording (anywhere)"),
         ]
+        if settings.snap.enabled:
+            rows.append((settings.screenshot_hotkey.upper(), "Screenshot (anywhere)"))
         rows += [
             (combo.upper(), f"Draw with preset {n} (anywhere)")
             for n, combo in enumerate(settings.preset_hotkeys, 1)

@@ -47,7 +47,12 @@ from overmark.web.access import Sessions
 from overmark.web.fingerprint import StaticFingerprint, matches
 from overmark.web.layouts_routes import layouts_router
 from overmark.web.scenes_routes import scenes_router
-from overmark.web.settings_api import CHOICES, SettingsError, checked_update
+from overmark.web.settings_api import (
+    CHOICES,
+    SettingsError,
+    checked_update,
+    key_preset_state,
+)
 from overmark.web.signin import sign_in_router, signed_in
 from overmark.web.static_files import RevalidatingStaticFiles, stamp_page
 from overmark.web.sweep_routes import sweep_router
@@ -234,9 +239,16 @@ def create_app(
     def version_route() -> dict[str, object]:
         return version
 
+    def settings_now() -> dict[str, Any]:
+        settings = backend.settings()
+        return {
+            "settings": settings_to_dict(settings),
+            "key_preset": key_preset_state(settings, backend.layouts()),
+        }
+
     @app.get("/api/settings")
     def read_settings() -> dict[str, Any]:
-        return {"settings": settings_to_dict(backend.settings()), "choices": CHOICES}
+        return {**settings_now(), "choices": CHOICES}
 
     @app.put("/api/settings")
     def save_settings(body: Any = Body(...)) -> Any:  # noqa: B008 (FastAPI's own idiom)
@@ -247,7 +259,7 @@ def create_app(
         problem = backend.apply(updated)
         if problem:
             return _error(409, problem)
-        return {"settings": settings_to_dict(backend.settings())}
+        return settings_now()
 
     @app.get("/api/devices")
     def devices(ffmpeg_path: str = "") -> dict[str, list[str]]:

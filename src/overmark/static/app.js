@@ -38,6 +38,7 @@ const WINDOW_HOTKEY_ROWS = [
 
 let settings = null; // the last settings the app confirmed
 let choices = null;
+let keyPreset = { active: 'overmark', left_out: [] }; // the app's reading of the saved keys
 let devices = { microphones: [], system_audio: [], screens: [] };
 let restartToHttps = false; // the next restart serves HTTPS, on another origin than this page
 let silentSince = 0;
@@ -71,6 +72,7 @@ async function save(change, dialog) {
   try {
     const data = await api('PUT', '/api/settings', draft);
     settings = data.settings;
+    keyPreset = data.key_preset;
     render();
     showToast('Saved');
     return true;
@@ -216,7 +218,22 @@ function render() {
   $('awakeDistanceRow').hidden = !nudge;
   renderPresets();
   renderPresetHotkeys();
+  renderKeyPreset();
   renderPresenter(settings, choices);
+}
+
+// The footnote names what a preset did not set, so a key left out is never a surprise.
+function renderKeyPreset() {
+  const { active, left_out: leftOut } = keyPreset;
+  const options = active === 'custom' ? [...choices.key_presets, ['custom', 'Custom']] : choices.key_presets;
+  fillSelect($('keyPresetSelect'), options, active);
+  const notes = [];
+  if (active !== 'overmark' && active !== 'custom') {
+    notes.push('The tool keys work while drawing; Draw and Screenshot work anywhere. Laser, presets, pin, the cheat-sheet and Esc keep their own keys.');
+    leftOut.forEach((reason) => notes.push('Left out: ' + reason + '.'));
+  }
+  $('keyPresetNote').textContent = notes.join(' ');
+  $('keyPresetNote').hidden = !notes.length;
 }
 
 // ----- inline controls -------------------------------------------------------------------
@@ -398,7 +415,7 @@ function openKeys() {
   });
   const note = document.createElement('p');
   note.className = 'sheet-hint';
-  note.textContent = 'These keys work only while drawing. They are set in config.json.';
+  note.textContent = 'These keys work only while drawing. A key preset sets several at once; each can be changed in config.json.';
   $('keysList').replaceChildren(...rows, note);
   $('keysSheet').showModal();
 }
@@ -408,13 +425,17 @@ function bindSheets() {
   document.querySelectorAll('[data-text]').forEach((row) => row.addEventListener('click', () => openText(row)));
   document.querySelectorAll('[data-hotkey]').forEach((row) => row.addEventListener('click', () => openHotkey(row)));
   $('keysRow').addEventListener('click', openKeys);
+  $('keyPresetSelect').addEventListener('change', (event) => {
+    const choice = event.target.value;
+    if (choice !== 'custom') save((draft) => { draft.key_preset = choice; });
+  });
   $('textSheetDone').addEventListener('click', textDone);
   $('textSheetInput').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); textDone(); } });
   $('textSheetBrowse').addEventListener('click', browseFolder);
-  $('hotkeyCapture').addEventListener('keydown', (event) => captureHotkey(event, (combo) => {
+  captureHotkey($('hotkeyCapture'), (combo) => {
     pendingCombo = combo;
     $('hotkeyCapture').value = comboText(combo);
-  }));
+  });
   $('hotkeyClear').addEventListener('click', clearHotkey);
   $('hotkeySheetDone').addEventListener('click', hotkeyDone);
   $('presetSheetDone').addEventListener('click', presetDone);
@@ -539,6 +560,7 @@ async function start() {
   try {
     const data = await api('GET', '/api/settings');
     settings = data.settings;
+    keyPreset = data.key_preset;
     choices = data.choices;
     $('awakeInterval').min = String(choices.min_interval_s);
     $('awakeInterval').max = String(choices.max_interval_s);

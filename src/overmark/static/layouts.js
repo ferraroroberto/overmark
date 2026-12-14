@@ -177,10 +177,10 @@ function bindProfiles() {
   $('profileNewRow').addEventListener('click', () => openProfile(null));
   $('profileSheetDone').addEventListener('click', profileDone);
   $('profileName').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); profileDone(); } });
-  $('profileHotkey').addEventListener('keydown', (event) => captureHotkey(event, (combo) => {
+  captureHotkey($('profileHotkey'), (combo) => {
     profileCombo = combo;
     $('profileHotkey').value = comboText(combo);
-  }));
+  });
   $('profileHotkeyClear').addEventListener('click', () => { profileCombo = ''; $('profileHotkey').value = ''; });
   $('profileApply').addEventListener('click', profileApply);
   $('profileRecapture').addEventListener('click', profileRecapture);
@@ -371,10 +371,10 @@ function bindWorkspaces() {
   $('workspaceNewRow').addEventListener('click', () => openWorkspace(null));
   $('workspaceSheetDone').addEventListener('click', workspaceDone);
   $('workspaceName').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); workspaceDone(); } });
-  $('workspaceHotkey').addEventListener('keydown', (event) => captureHotkey(event, (combo) => {
+  captureHotkey($('workspaceHotkey'), (combo) => {
     workspaceCombo = combo;
     $('workspaceHotkey').value = comboText(combo);
-  }));
+  });
   $('workspaceHotkeyClear').addEventListener('click', () => { workspaceCombo = ''; $('workspaceHotkey').value = ''; });
   move.addEventListener('click', (event) => {
     event.preventDefault();

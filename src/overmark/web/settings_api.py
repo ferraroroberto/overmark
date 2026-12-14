@@ -1,6 +1,7 @@
 """What the settings page reads and how a save from it is checked. Pure Python, no Qt.
 
-A save carries the whole ``config.json`` shape. It gets the same checks the settings
+A save carries the whole ``config.json`` shape; one that also names a ``key_preset`` has that
+preset's keys written into it first. It gets the same checks the settings
 window ran before the page replaced it: every hotkey must parse (a preset's or a window
 tool's, a presenter pane's or the sweep's may be empty), no two hotkeys may share a combo,
 take an in-draw key or a display profile's hotkey, and the toolbar's unfold side, the keep-awake,
@@ -27,6 +28,7 @@ from overmark.displays.profiles import (
     Layouts,
     LayoutsError,
     hotkey_problems,
+    layout_hotkeys,
     layouts_from_dict,
 )
 from overmark.keepawake import (
@@ -39,6 +41,7 @@ from overmark.keepawake import (
     parse_interval,
     parse_mode,
 )
+from overmark.key_presets import KEY_PRESETS, PRESET_GLOBALS, apply_preset, preset_state
 from overmark.keymap import ACTION_LABELS, hotkey_clashes, parse_hotkey
 from overmark.placement import parse_fold
 from overmark.presenter.options import (
@@ -116,6 +119,7 @@ CHOICES: dict[str, Any] = {
     "max_cue_chars": MAX_CUE_CHARS,
     "max_sweep_rules": MAX_RULES,
     "key_labels": dict(ACTION_LABELS),
+    "key_presets": [[preset_id, preset.label] for preset_id, preset in KEY_PRESETS.items()],
 }
 
 
@@ -143,6 +147,42 @@ def labelled_hotkeys(settings: Settings) -> dict[str, str]:
     return {label: block[key] for label, key in (*HOTKEYS, *OPTIONAL_HOTKEYS) if block.get(key)}
 
 
+def _other_hotkeys(settings: Settings, profiles: Layouts | None) -> dict[str, str]:
+    """Label to combo for every global hotkey a key preset does not set."""
+    block = settings_to_dict(settings)["hotkey"]
+    preset_keys = {key for _what, key, _field in PRESET_GLOBALS}
+    own = {
+        label: block[key]
+        for label, key in (*HOTKEYS, *OPTIONAL_HOTKEYS)
+        if key not in preset_keys and block.get(key)
+    }
+    return {**own, **(layout_hotkeys(profiles) if profiles is not None else {})}
+
+
+def key_preset_state(settings: Settings, profiles: Layouts) -> dict[str, Any]:
+    """The preset the page shows as picked, and the keys it left out."""
+    active, left_out = preset_state(settings, _other_hotkeys(settings, profiles))
+    return {"active": active, "left_out": left_out}
+
+
+def _with_key_preset(
+    current: Settings, raw: dict[str, Any], profiles: Layouts | None
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """The save and the in-draw keys with the preset the save names written into them."""
+    choice = raw["key_preset"]
+    if choice not in KEY_PRESETS:
+        raise SettingsError(f"Key preset: there is no preset {choice!r}")
+    asked = settings_from_dict(raw)
+    asked.keys = dict(current.keys)
+    new, _left_out = apply_preset(asked, choice, _other_hotkeys(asked, profiles))
+    hotkeys = {
+        **_block(raw, "hotkey"),
+        "toggle_draw": new.toggle_hotkey,
+        "screenshot": new.screenshot_hotkey,
+    }
+    return {**raw, "hotkey": hotkeys}, new.keys
+
+
 def checked_layouts(settings: Settings, raw: Any) -> Layouts:
     """The layouts a save asks for, or ``SettingsError`` saying why it is refused."""
     try:
@@ -161,9 +201,13 @@ def checked_update(current: Settings, raw: Any, profiles: Layouts | None = None)
 
     The in-draw keys, tool sizes, toolbar positions and remote access are not edited on the
     page, so they come from ``current``: a toolbar drag made while the page was open survives.
+    Only a ``key_preset`` in the save changes the in-draw keys.
     """
     if not isinstance(raw, dict):
         raise SettingsError("The save is not a settings object")
+    keys = current.keys
+    if raw.get("key_preset") is not None:
+        raw, keys = _with_key_preset(current, raw, profiles)
     hotkeys = _block(raw, "hotkey")
     combos = {}
     for label, key in (*HOTKEYS, *OPTIONAL_HOTKEYS):
@@ -175,9 +219,9 @@ def checked_update(current: Settings, raw: Any, profiles: Layouts | None = None)
             raise SettingsError(f"{label} hotkey: press a key combination")
         _check(f"{label} hotkey", parse_hotkey, combo)
         combos[label] = combo
-    clashes = hotkey_clashes(combos, current.keys)
+    clashes = hotkey_clashes(combos, keys)
     if profiles is not None:
-        clashes += hotkey_problems(profiles, combos, current.keys)
+        clashes += hotkey_problems(profiles, combos, keys)
     if clashes:
         raise SettingsError("Hotkeys clash: " + "; ".join(clashes))
 
@@ -219,7 +263,7 @@ def checked_update(current: Settings, raw: Any, profiles: Layouts | None = None)
         raise SettingsError(f"Share-safe sweep: {exc}") from None
 
     updated = settings_from_dict(raw)
-    updated.keys = dict(current.keys)
+    updated.keys = dict(keys)
     updated.sizes = current.sizes
     updated.toolbar_positions = dict(current.toolbar_positions)
     updated.remote_access = current.remote_access
