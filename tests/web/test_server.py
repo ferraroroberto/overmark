@@ -156,6 +156,8 @@ def test_the_page_carries_the_inline_icon_sprite(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200
     assert server.SPRITE_MARK not in response.text
+    assert server.SHEETS_MARK not in response.text
+    assert 'id="textSheet"' in response.text
     assert 'id="i-settings"' in response.text
     assert response.headers["cache-control"] == server.PAGE_CACHE
 
