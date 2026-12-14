@@ -115,3 +115,27 @@ def test_laser_trail_is_never_on_the_board() -> None:
     assert visible[-1][:2] == (9, 9)
     remaining = laser.visible(10.0)
     assert len(remaining) == 1 and remaining[0][:2] == (9, 9)  # dot stays, trail is gone
+
+
+def test_hide_keeps_strokes_and_show_restores_their_fade() -> None:
+    board = Board()
+    fresh = drawn(board, (0, 0), at=10.0)
+    pinned = drawn(board, (5, 5), at=0.0)
+    pinned.pinned = True
+    assert board.hide(12.0) and board.hidden and not board.hide(13.0)
+    assert board.strokes == [fresh, pinned]  # nothing is deleted while hidden
+    assert board.show(112.0) and not board.hidden and not board.show(113.0)
+    # The 100 s hidden span does not count towards fading: same age as at the hide.
+    assert fresh.finished_at == 110.0
+    assert board.strokes == [fresh, pinned] and pinned.pinned
+
+
+def test_undo_reaches_across_a_hide_and_a_show() -> None:
+    board = Board()
+    first = drawn(board, (0, 0))
+    second = drawn(board, (5, 5))
+    board.hide(1.0)
+    board.show(2.0)
+    board.undo(3.0)
+    assert board.strokes == [first]
+    assert second not in board.strokes

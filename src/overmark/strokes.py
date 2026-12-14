@@ -125,6 +125,33 @@ class Board:
     def __init__(self) -> None:
         self.strokes: list[Stroke] = []
         self._undo: list[tuple[str, list[tuple[int, Stroke]]]] = []
+        self._hidden_at: float | None = None
+
+    @property
+    def hidden(self) -> bool:
+        return self._hidden_at is not None
+
+    def hide(self, now: float) -> bool:
+        """Stop showing the ink without deleting it; False if it was already hidden."""
+        if self._hidden_at is not None:
+            return False
+        self._hidden_at = now
+        return True
+
+    def show(self, now: float) -> bool:
+        """Show hidden ink again at the opacity it had when hidden; False if it was shown.
+
+        Fading pauses while hidden: every finish time moves on by the hidden span, so no
+        stroke fades away unseen and a partly faded one comes back exactly as faint.
+        """
+        if self._hidden_at is None:
+            return False
+        span = now - self._hidden_at
+        self._hidden_at = None
+        for stroke in self.strokes:
+            if stroke.finished_at is not None:
+                stroke.finished_at += span
+        return True
 
     def begin(self, stroke: Stroke) -> Stroke:
         self.strokes.append(stroke)

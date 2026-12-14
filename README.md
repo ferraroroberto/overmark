@@ -15,6 +15,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 - Tools: pen, highlighter (translucent, drawn under other ink), arrow, text label (click, type, `Enter`; `Shift+Enter` for a new line), laser (hold `L`: a dot with a short fading trail, never stored or undone, system cursor hidden), undo, clear.
 - Seven presets (colour, thickness, transparency on/off and amount, outline on/off and thickness): keys `1` to `7`, the mouse wheel over the toolbar, or a [global hotkey](#global-hotkeys) of your own per preset.
 - Fading is a setting: on or off plus a delay in seconds; strokes then ease out over about 0.6 s. `F` pins the ink on screen so it stops fading.
+- Hide ink without clearing it: `V` or the toolbar's eye button takes every stroke off screen and brings it back exactly as it was (fading pauses meanwhile), for example for a clean screenshot. Drawing, erasing or undo shows it again first; Clear (`E`) still deletes for good. With **Folding the toolbar hides ink** on (the default), the toolbar's fold button hides the ink and keeps the pill folded until it is clicked, which shows the ink again; the collapse after the pointer leaves the pill never hides ink.
 - The toolbar (a pill that collapses to a small handle and expands on hover) can be moved: press anywhere on it and drag it to any screen. It stays where you drop it, remembered per screen layout, with the collapsed handle at the middle of where you left the pill; a click without a drag still works the button under the pointer.
 - The toolbar and the cheat-sheet are excluded from screen capture.
 - Compression-safe defaults: widths in capture pixels (pen 6, highlighter 28, text 32, laser dot 18 with a 6 px halo), a dark outline on every stroke (a light one on dark ink), and a brightness-first palette with no pure red or blue.
@@ -69,7 +70,7 @@ Keys reach the app only while drawing, so they never collide with the applicatio
 
 Settings in the tray menu or on the toolbar stops drawing and opens the settings page in the default browser. It is a small app with four tabs, a floating bottom-tab pill on a phone and a top control (a left rail on a wide window) on a PC:
 
-- **Draw**: Drawing (cover all screens, fading), Presets, Preset hotkeys (one optional hotkey per preset, with Clear).
+- **Draw**: Drawing (cover all screens, folding the toolbar hides ink, fading), Presets, Preset hotkeys (one optional hotkey per preset, with Clear).
 - **Record**: Recording, Recording file, Recording audio, Presenter panes (the timer and cue card hotkeys, the timer length, the cues) and Share-safe sweep (run, undo, before recording, its hotkey, the rules and the last sweep's outcome).
 - **Screens**: Screenshot (on or off, its hotkey, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, JPEG quality), Windows (on or off, the pin border, the grid size), Window hotkeys (each optional, with Clear), Display profiles (save, rename, rebind, apply, delete), Workspaces (save, rename, bind a hotkey, edit each window's title and start arguments, apply, delete), Scenes (run, add, edit steps, bind a hotkey, delete) and Layouts file (export and import).
 - **General**: Hotkeys (the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Keep-awake, Display (text size), Security (the app password and the Access row) and About.
@@ -123,6 +124,7 @@ Another device signs in with the password before it reads or saves anything (fiv
 | `presenter.timer_minutes`, `presenter.cues` | the timer's length, 1 to 240 minutes (default 10), and the cue card's text (up to 2,000 characters) |
 | `sweep.before_recording`, `sweep.rules` | run the sweep as each recording starts (default `false`), and its rules: `{"action": "minimize", "program", "title"}` or `{"action": "hide_desktop_icons"}`; see [Share-safe sweep](#share-safe-sweep) |
 | `remote_access` | `true` (default): serve the settings page to other devices once an app password is set; `false`: this PC only. Read at start |
+| `toolbar.fold_hides_ink` | `true` (default): the toolbar's fold button hides the ink and unfolding shows it; `false`: folding leaves the ink alone |
 | `toolbar.positions` | where the toolbar was dragged: one `[x, y]` (its top centre) per screen layout, written by the app. Delete an entry to return to the default top centre; a point that is on no screen is ignored |
 
 Invalid values fall back to the default for that key, with a warning in the log. The log is `overmark.log` in the app's local data folder (`%LOCALAPPDATA%\Overmark\Overmark`), one line per drawing session.
