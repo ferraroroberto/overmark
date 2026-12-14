@@ -2,9 +2,12 @@
 
 import copy
 import json
+import re
+import shutil
 import time
 import urllib.request
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,6 +28,12 @@ from overmark.workspaces.model import Spot, WorkspaceError
 LOOPBACK = ("127.0.0.1", 50000)
 BASE = "http://127.0.0.1:8467"
 NOTES = Spot(r"C:\Apps\Notes\notes.exe", "NotesWindow", "*", 1, 0, 0, 960, 1040)
+# A script or stylesheet named by the page or imported by a module.
+ASSET_URL = re.compile(
+    r"""(?:\bsrc=|\bhref=|\bfrom\s|\bimport\s*\(|^import\s)\s*["']"""
+    r"""((?:\.\.?/|/static/)[^"']+\.(?:js|css)(?:\?v=\w+)?)["']""",
+    re.MULTILINE,
+)
 
 
 class FakeApp:
@@ -182,6 +191,46 @@ def test_a_reopened_page_answers_304_until_the_build_changes(
     after = TestClient(next_build, base_url=BASE, client=LOOPBACK)
     assert after.get("/", headers={"If-None-Match": etag}).status_code == 200
     assert client.get("/static/app.js").status_code == 200
+
+
+def test_every_script_and_stylesheet_revalidates_at_a_stamped_url(client: TestClient) -> None:
+    found: set[str] = set()
+    pending = ["/"]
+    while pending:
+        at = pending.pop()
+        for name in ASSET_URL.findall(client.get(at).text):
+            url = urljoin(at, name)
+            if url not in found:
+                found.add(url)
+                pending.append(url)
+    paths = {urlsplit(url).path for url in found}
+    assert "/static/_vendored/page-foot/restart-sheet.js" in paths
+    assert len(paths) == len(found)  # one URL per file, or a module loads twice
+    for url in found:
+        assert urlsplit(url).query.startswith("v="), url
+    for url in [*found, "/static/icon-180.png"]:
+        first = client.get(url)
+        assert first.headers.get("cache-control") == "no-cache", url
+        again = client.get(url, headers={"If-None-Match": first.headers["etag"]})
+        assert (again.status_code, again.headers["cache-control"]) == (304, "no-cache"), url
+
+
+def test_a_module_changed_without_a_restart_is_sent_again(
+    fake: FakeApp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    static = tmp_path / "static"
+    shutil.copytree(server.STATIC_DIR, static)
+    monkeypatch.setattr(server, "STATIC_DIR", static)
+    app = create_app(
+        fake, git_sha="abc1234", built_at="2026-01-01T09:00:00+00:00", pid=42, restart_dir=tmp_path
+    )
+    client = TestClient(app, base_url=BASE, client=LOOPBACK)
+    etag = client.get("/static/common.js").headers["etag"]
+    with (static / "common.js").open("a", encoding="utf-8") as module:
+        module.write("\nexport const added = 1;\n")
+    after = client.get("/static/common.js", headers={"If-None-Match": etag})
+    assert after.status_code == 200
+    assert "added" in after.text
 
 
 def test_settings_round_trip_and_apply_live(client: TestClient, fake: FakeApp) -> None:

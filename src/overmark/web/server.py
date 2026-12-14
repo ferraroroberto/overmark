@@ -32,7 +32,6 @@ from urllib.parse import urlsplit
 import uvicorn
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
-from fastapi.staticfiles import StaticFiles
 from src.remote_bind import LOOPBACK, STATE_OFF, Bind
 from src.remote_bind import is_loopback as address_is_loopback
 from src.request_timing import RequestTimingMiddleware
@@ -50,6 +49,7 @@ from overmark.web.layouts_routes import layouts_router
 from overmark.web.scenes_routes import scenes_router
 from overmark.web.settings_api import CHOICES, SettingsError, checked_update
 from overmark.web.signin import sign_in_router, signed_in
+from overmark.web.static_files import RevalidatingStaticFiles, stamp_page
 from overmark.web.sweep_routes import sweep_router
 from overmark.workspaces.model import Spot
 
@@ -200,6 +200,7 @@ def create_app(
     sprite = SPRITE.read_text(encoding="utf-8")
     version = version_payload(git_sha, pid, built_at)
     fingerprint = StaticFingerprint(STATIC_DIR)
+    build = fingerprint.digest()
     _add_compression_and_timing(app)
     sessions = Sessions()
     app.middleware("http")(_access_guard(bind, sessions))
@@ -215,7 +216,7 @@ def create_app(
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request) -> Response:
         page = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
-        page = page.replace(SPRITE_MARK, sprite)
+        page = stamp_page(page.replace(SPRITE_MARK, sprite), build)
         etag = fingerprint.etag(git_sha, page)
         headers = {"Cache-Control": PAGE_CACHE, "ETag": etag}
         if matches(request.headers.get("if-none-match"), etag):
@@ -268,7 +269,7 @@ def create_app(
             **({"spawn": restart_spawn} if restart_spawn else {}),
         )
     )
-    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.mount("/static", RevalidatingStaticFiles(STATIC_DIR, build), name="static")
     return app
 
 

@@ -1,4 +1,5 @@
-"""The settings page's build fingerprint: the ETag that lets a reopened page answer 304.
+"""The settings page's build fingerprint: the ETag that lets a reopened page answer 304,
+and the ``<build>`` its static URLs carry (``static_files.py``).
 
 The page names only the files it loads directly, so a changed module those files import
 leaves the page byte-identical. The fingerprint therefore covers the git sha, the stamped
@@ -46,11 +47,15 @@ class StaticFingerprint:
 
     def etag(self, git_sha: str, page: str) -> str:
         """A weak validator: the wire bytes differ with compression, the build does not."""
-        whole = hashlib.sha256()
-        whole.update(git_sha.encode("utf-8") + b"\0" + page.encode("utf-8"))
+        head = git_sha.encode("utf-8") + b"\0" + page.encode("utf-8")
+        return f'W/"{self.digest(head)}"'
+
+    def digest(self, head: bytes = b"") -> str:
+        """Names the folder's content, after ``head`` when one is given."""
+        whole = hashlib.sha256(head)
         for name, digest in sorted(self._walk(str(self._root))):
             whole.update(f"\0{name}:{digest}".encode())
-        return f'W/"{whole.hexdigest()[:DIGEST_CHARS]}"'
+        return whole.hexdigest()[:DIGEST_CHARS]
 
 
 def matches(if_none_match: str | None, etag: str) -> bool:
