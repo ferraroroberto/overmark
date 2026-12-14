@@ -8,7 +8,13 @@ import time  # noqa: E402
 
 import pytest  # noqa: E402
 from PySide6.QtCore import QEvent, QPointF, Qt  # noqa: E402
-from PySide6.QtGui import QGuiApplication, QMouseEvent  # noqa: E402
+from PySide6.QtGui import (  # noqa: E402
+    QGuiApplication,
+    QInputDevice,
+    QMouseEvent,
+    QPointingDevice,
+    QTabletEvent,
+)
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
 from overmark.config import Settings  # noqa: E402
@@ -81,15 +87,44 @@ def test_a_left_drag_erases_fading_and_pinned_ink_and_undo_restores_it(app, tmp_
     assert c.board.strokes == [pinned, fading]
 
 
-def test_the_right_button_still_erases_and_the_pen_still_draws(app, tmp_path) -> None:
+@pytest.mark.parametrize(
+    ("pointer", "button"),
+    [
+        (QPointingDevice.PointerType.Eraser, LEFT),  # the pen turned over
+        (QPointingDevice.PointerType.Pen, RIGHT),  # its barrel buttons
+        (QPointingDevice.PointerType.Pen, Qt.MouseButton.MiddleButton),
+    ],
+)
+def test_the_pens_own_eraser_still_works_with_another_tool(app, tmp_path, pointer, button) -> None:
     c = drawing(tmp_path)
     window = OverlayWindow(c, QGuiApplication.primaryScreen())
     line(window, 100)
-    drag(window, RIGHT, (150, 100))
-    window.controller.pointer_down(150, 100, erase=True)  # what the pen's eraser end sends
+    device = QPointingDevice(
+        "test pen",
+        1,
+        QInputDevice.DeviceType.Stylus,
+        pointer,
+        QInputDevice.Capability.Position,
+        1,
+        3,
+    )
+    press = QTabletEvent(
+        QEvent.Type.TabletPress,
+        device,
+        QPointF(150, 100),
+        QPointF(150, 100),
+        0.5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        Qt.KeyboardModifier.NoModifier,
+        button,
+        button,
+    )
+    window.tabletEvent(press)
     assert c.board.strokes == [] and c.tool is Tool.PEN
-    line(window, 100)
-    assert len(c.board.strokes) == 1
 
 
 def test_picking_the_eraser_mid_stroke_does_not_cut_that_stroke(app, tmp_path) -> None:
