@@ -21,10 +21,16 @@ from overmark.keepawake import (
     parse_mode,
 )
 from overmark.keymap import DEFAULT_KEYS, normalize_combo, parse_hotkey
+from overmark.presenter.options import PresenterOptions
+from overmark.presenter.options import options_from_dict as presenter_from_dict
+from overmark.presenter.options import options_to_dict as presenter_to_dict
 from overmark.recording.options import RecordingOptions, options_from_dict, options_to_dict
 from overmark.snap.options import SnapOptions
 from overmark.snap.options import options_from_dict as snap_from_dict
 from overmark.snap.options import options_to_dict as snap_to_dict
+from overmark.sweep.model import SweepOptions
+from overmark.sweep.model import options_from_dict as sweep_from_dict
+from overmark.sweep.model import options_to_dict as sweep_to_dict
 from overmark.windows.options import WindowOptions
 from overmark.windows.options import options_from_dict as windows_from_dict
 from overmark.windows.options import options_to_dict as windows_to_dict
@@ -53,6 +59,12 @@ WINDOW_HOTKEYS = (
     ("window_grid", "ctrl+alt+g", "Snap to grid"),
     ("window_next_screen", "ctrl+alt+n", "Next screen"),
     ("window_distribute", "ctrl+alt+w", "Distribute"),
+)
+# The presenter panes' and the sweep's hotkeys, in the same shape. Each may be cleared.
+PRESENTER_HOTKEYS = (
+    ("presenter_timer", "ctrl+alt+t", "Presenter timer"),
+    ("presenter_cues", "ctrl+alt+k", "Cue card"),
+    ("share_sweep", "ctrl+alt+h", "Share-safe sweep"),
 )
 MAX_TRANSPARENCY_PERCENT = 95  # fully transparent ink would be invisible, not a useful preset
 
@@ -121,6 +133,10 @@ class Settings:
     window_hotkeys: dict[str, str] = field(
         default_factory=lambda: {key: combo for key, combo, _label in WINDOW_HOTKEYS}
     )
+    # Key under ``hotkey`` to combo for each presenter pane and the sweep; empty means none.
+    presenter_hotkeys: dict[str, str] = field(
+        default_factory=lambda: {key: combo for key, combo, _label in PRESENTER_HOTKEYS}
+    )
     cover_all_screens: bool = True
     fade: Fade = field(default_factory=Fade)
     presets: list[Preset] = field(default_factory=default_presets)
@@ -130,6 +146,8 @@ class Settings:
     recording: RecordingOptions = field(default_factory=RecordingOptions)
     snap: SnapOptions = field(default_factory=SnapOptions)
     windows: WindowOptions = field(default_factory=WindowOptions)
+    presenter: PresenterOptions = field(default_factory=PresenterOptions)
+    sweep: SweepOptions = field(default_factory=SweepOptions)
     # Screen-layout key to the toolbar's top-centre point, written when it is dragged.
     toolbar_positions: dict[str, tuple[int, int]] = field(default_factory=dict)
     # Whether the settings page opens from other devices once an app password is set; read when
@@ -303,6 +321,10 @@ def settings_from_dict(raw: dict[str, Any]) -> Settings:
             key: _hotkey(hotkeys, key, default, optional=True)
             for key, default, _label in WINDOW_HOTKEYS
         },
+        presenter_hotkeys={
+            key: _hotkey(hotkeys, key, default, optional=True)
+            for key, default, _label in PRESENTER_HOTKEYS
+        },
         cover_all_screens=_flag(screens_raw.get("cover_all"), base.cover_all_screens),
         fade=Fade(
             enabled=_flag(fade_raw.get("enabled"), base.fade.enabled),
@@ -322,6 +344,8 @@ def settings_from_dict(raw: dict[str, Any]) -> Settings:
         recording=options_from_dict(raw.get("recording")),
         snap=snap_from_dict(raw.get("snap")),
         windows=windows_from_dict(raw.get("windows")),
+        presenter=presenter_from_dict(raw.get("presenter")),
+        sweep=sweep_from_dict(raw.get("sweep")),
         toolbar_positions=_toolbar_positions_from(raw.get("toolbar")),
         remote_access=remote_access_enabled(raw),
     )
@@ -337,6 +361,7 @@ def settings_to_dict(settings: Settings) -> dict[str, Any]:
             "screenshot": settings.screenshot_hotkey,
             **dict(zip(PRESET_HOTKEY_KEYS, settings.preset_hotkeys, strict=True)),
             **settings.window_hotkeys,
+            **settings.presenter_hotkeys,
         },
         "screens": {"cover_all": settings.cover_all_screens},
         "fade": {
@@ -372,6 +397,8 @@ def settings_to_dict(settings: Settings) -> dict[str, Any]:
         "recording": options_to_dict(settings.recording),
         "snap": snap_to_dict(settings.snap),
         "windows": windows_to_dict(settings.windows),
+        "presenter": presenter_to_dict(settings.presenter),
+        "sweep": sweep_to_dict(settings.sweep),
         "toolbar": {"positions": {k: list(v) for k, v in settings.toolbar_positions.items()}},
         "remote_access": settings.remote_access,
     }

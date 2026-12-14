@@ -52,9 +52,9 @@ def test_the_instance_serves_invented_state_off_the_live_port_and_ends_with_stdi
         assert int(base.rsplit(":", 1)[1]) != VERSION_PORT
         assert _request(base + VERSION_PATH)["git_sha"] == "synthetic"
         saved = _request(base + "/api/settings")["settings"]
-        saved["hotkey"]["toggle_draw"] = "ctrl+alt+k"
+        saved["hotkey"]["toggle_draw"] = "ctrl+alt+j"
         answer = _request(base + "/api/settings", saved)
-        assert answer["settings"]["hotkey"]["toggle_draw"] == "ctrl+alt+k"
+        assert answer["settings"]["hotkey"]["toggle_draw"] == "ctrl+alt+j"
         proc.stdin.close()
         assert proc.wait(WAIT_S) == 0
     finally:

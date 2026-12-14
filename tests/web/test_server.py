@@ -14,8 +14,10 @@ from src.remote_bind import STATE_NO_PASSWORD, STATE_SELF_SIGNED, Bind, hint, re
 from overmark.buildprobe import VERSION_PATH
 from overmark.config import Settings, settings_to_dict
 from overmark.displays.profiles import Layouts, LayoutsError, Screen
-from overmark.scenes.model import DONE, Scene, Step, find
+from overmark.outcome import DONE
+from overmark.scenes.model import Scene, Step, find
 from overmark.scenes.runner import SceneRunner, report
+from overmark.sweep.model import RuleOutcome
 from overmark.web import server
 from overmark.web.server import WebServer, create_app
 from overmark.workspaces.model import Spot, WorkspaceError
@@ -31,7 +33,7 @@ class FakeApp:
     def __init__(self) -> None:
         self.current = Settings()
         self.applied: list[Settings] = []
-        self.taken = "ctrl+alt+t"
+        self.taken = "ctrl+alt+y"
         self.current_layouts = Layouts()
         self.screens_now = [Screen("ABC1234-0001", "Desk Screen", 0, 0, 1920, 1080, 60, 0, True)]
         self.applied_profiles: list[int] = []
@@ -40,6 +42,7 @@ class FakeApp:
         self.applied_workspaces: list[int] = []
         self.waiting: list = []  # a workspace step's answer, held until the test gives it
         self.scenes = SceneRunner(self._perform, lambda _ms, _work: lambda: None, lambda: "t")
+        self.sweeps = 0
 
     def _perform(self, step: Step, done) -> None:
         if step.kind == "workspace":
@@ -105,6 +108,16 @@ class FakeApp:
 
     def run_scene(self, name: str) -> str | None:
         return self.scenes.run(find(self.current_layouts.scenes, name))
+
+    def run_sweep(self) -> list[RuleOutcome]:
+        self.sweeps += 1
+        return [
+            RuleOutcome("Minimise mail.exe", "done", "minimised 1 window"),
+            RuleOutcome("Minimise chat.exe", "failed", '"Admin Chat" is not responding'),
+        ]
+
+    def undo_sweep(self) -> str:
+        return "Share-safe sweep undone: brought back 1 window."
 
 
 @pytest.fixture
@@ -207,6 +220,44 @@ def test_a_bad_interval_is_refused(client: TestClient) -> None:
     response = client.put("/api/settings", json=raw)
     assert response.status_code == 422
     assert response.json()["error"].startswith("Keep-awake: Interval")
+
+
+def test_bad_presenter_values_and_sweep_rules_are_refused(client: TestClient) -> None:
+    raw = settings_to_dict(Settings())
+    raw["presenter"]["timer_minutes"] = 0
+    response = client.put("/api/settings", json=raw)
+    assert response.status_code == 422
+    assert response.json()["error"].startswith("Presenter timer:")
+
+    raw = settings_to_dict(Settings())
+    raw["sweep"]["rules"].append({"action": "minimize", "program": r"C:\Apps\chat.exe"})
+    response = client.put("/api/settings", json=raw)
+    assert response.status_code == 422
+    assert response.json()["error"].startswith("Share-safe sweep: Sweep rule 6")
+
+
+def test_a_presenter_hotkey_may_not_take_another_ones_combo(client: TestClient) -> None:
+    raw = settings_to_dict(Settings())
+    raw["hotkey"]["share_sweep"] = raw["hotkey"]["screenshot"]
+    response = client.put("/api/settings", json=raw)
+    assert response.status_code == 422
+    assert "Share-safe sweep" in response.json()["error"]
+
+
+def test_the_sweep_answers_with_each_rule_and_undo_with_its_notice(
+    client: TestClient, fake: FakeApp
+) -> None:
+    answer = client.post("/api/sweep", headers={"Origin": BASE}).json()
+    assert fake.sweeps == 1
+    assert [rule["status"] for rule in answer["rules"]] == ["done", "failed"]
+    assert answer["rules"][1] == {
+        "rule": "Minimise chat.exe",
+        "status": "failed",
+        "reason": '"Admin Chat" is not responding',
+    }
+    assert answer["headline"].startswith("Share-safe sweep: 1 done, 1 failed.")
+    undone = client.post("/api/sweep/undo", headers={"Origin": BASE}).json()
+    assert undone == {"headline": "Share-safe sweep undone: brought back 1 window."}
 
 
 def test_devices_and_folder_pick(client: TestClient) -> None:

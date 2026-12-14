@@ -1,4 +1,4 @@
-"""ctypes calls into user32, dwmapi, kernel32 and advapi32 for the window tools.
+"""ctypes calls into user32, dwmapi, kernel32 and advapi32 for the window tools and the sweep.
 
 All coordinates are physical desktop pixels: the app is per-monitor DPI aware, so Windows
 reports and accepts other processes' window rectangles unscaled. Off Windows every call
@@ -29,7 +29,7 @@ WS_EX_APPWINDOW = 0x00040000
 GW_OWNER = 4
 HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE = 0x0001, 0x0002, 0x0004, 0x0010
-SW_MAXIMIZE, SW_RESTORE = 3, 9
+SW_HIDE, SW_MAXIMIZE, SW_SHOWNOACTIVATE, SW_MINIMIZE, SW_SHOWNA, SW_RESTORE = 0, 3, 4, 6, 8, 9
 DWMWA_EXTENDED_FRAME_BOUNDS = 9
 DWMWA_CLOAKED = 14
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
@@ -48,6 +48,10 @@ OBJID_WINDOW = 0
 
 # The desktop and the taskbar are windows too, but never ones to move.
 SHELL_CLASSES = frozenset({"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"})
+# The desktop's icons are a list view inside the shell view, under Progman or one WorkerW.
+DESKTOP_HOSTS = ("Progman", "WorkerW")
+DESKTOP_VIEW_CLASS = "SHELLDLL_DefView"
+DESKTOP_ICONS_CLASS = "SysListView32"
 
 
 class _MonitorInfo(ctypes.Structure):
@@ -126,6 +130,14 @@ if IS_WINDOWS:
     _user32.IsIconic.argtypes = [wintypes.HWND]
     _user32.IsZoomed.argtypes = [wintypes.HWND]
     _user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    _user32.IsHungAppWindow.argtypes = [wintypes.HWND]
+    _user32.FindWindowExW.argtypes = [
+        wintypes.HWND,
+        wintypes.HWND,
+        wintypes.LPCWSTR,
+        wintypes.LPCWSTR,
+    ]
+    _user32.FindWindowExW.restype = wintypes.HWND
     _user32.EnumWindows.argtypes = [_ENUMWINDOWSPROC, wintypes.LPARAM]
     _user32.EnumDisplayMonitors.argtypes = [
         wintypes.HDC,
@@ -277,6 +289,52 @@ def restore(hwnd: int) -> None:
 def maximize(hwnd: int) -> None:
     if IS_WINDOWS:
         _user32.ShowWindow(hwnd, SW_MAXIMIZE)
+
+
+def minimize(hwnd: int) -> bool:
+    """Minimise a window; whether it is minimised now."""
+    if not IS_WINDOWS:
+        return False
+    _user32.ShowWindow(hwnd, SW_MINIMIZE)
+    return is_minimized(hwnd)
+
+
+def show_no_activate(hwnd: int) -> None:
+    """Bring a minimised window back where it was, without taking the focus."""
+    if IS_WINDOWS:
+        _user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
+
+
+def is_hung(hwnd: int) -> bool:
+    """A window whose program has not answered for a few seconds: a call into it could hang."""
+    return bool(IS_WINDOWS and _user32.IsHungAppWindow(hwnd))
+
+
+def desktop_icons() -> int:
+    """The list view that draws the desktop icons, or 0 when no desktop is found."""
+    if not IS_WINDOWS:
+        return 0
+    for host_class in DESKTOP_HOSTS:
+        host = _user32.FindWindowExW(None, None, host_class, None)
+        while host:
+            view = _user32.FindWindowExW(host, None, DESKTOP_VIEW_CLASS, None)
+            if view:
+                icons = _user32.FindWindowExW(view, None, DESKTOP_ICONS_CLASS, None)
+                return int(icons or 0)
+            host = _user32.FindWindowExW(None, host, host_class, None)
+    return 0
+
+
+def is_visible(hwnd: int) -> bool:
+    return bool(IS_WINDOWS and _user32.IsWindowVisible(hwnd))
+
+
+def set_visible(hwnd: int, visible: bool) -> bool:
+    """Show or hide a window without activating it; whether it is as asked now."""
+    if not IS_WINDOWS:
+        return False
+    _user32.ShowWindow(hwnd, SW_SHOWNA if visible else SW_HIDE)
+    return is_visible(hwnd) == visible
 
 
 def title(hwnd: int) -> str:

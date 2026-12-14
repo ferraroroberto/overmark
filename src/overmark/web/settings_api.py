@@ -2,10 +2,11 @@
 
 A save carries the whole ``config.json`` shape. It gets the same checks the settings
 window ran before the page replaced it: every hotkey must parse (a preset's or a window
-tool's may be empty), no two hotkeys may share a combo, take an in-draw key or a display
-profile's hotkey, and the keep-awake, recording, screenshot and window-tool values must be
-valid. A display profile or workspace change (``checked_layouts``) gets the same hotkey checks.
-A failed check names the problem and changes nothing.
+tool's, a presenter pane's or the sweep's may be empty), no two hotkeys may share a combo,
+take an in-draw key or a display profile's hotkey, and the keep-awake, recording, screenshot,
+window-tool and presenter values and the sweep's rules must be valid. A display profile or
+workspace change (``checked_layouts``) gets the same hotkey checks. A failed check names the
+problem and changes nothing.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from typing import Any
 
 from overmark.config import (
     MAX_TRANSPARENCY_PERCENT,
+    PRESENTER_HOTKEYS,
     PRESET_HOTKEY_KEYS,
     WINDOW_HOTKEYS,
     Settings,
@@ -38,6 +40,13 @@ from overmark.keepawake import (
     parse_mode,
 )
 from overmark.keymap import ACTION_LABELS, hotkey_clashes, parse_hotkey
+from overmark.presenter.options import (
+    MAX_CUE_CHARS,
+    MAX_TIMER_MINUTES,
+    MIN_TIMER_MINUTES,
+    parse_cues,
+    parse_timer_minutes,
+)
 from overmark.recording.naming import TOKENS, validate_pattern
 from overmark.recording.options import (
     FRAME_RATES,
@@ -47,6 +56,7 @@ from overmark.recording.options import (
 )
 from overmark.scenes.model import MAX_SCENES, MAX_STEPS
 from overmark.snap.options import QUALITY_CHOICES, parse_quality, validate_prefix
+from overmark.sweep.model import MAX_RULES, SweepError, rules_from
 from overmark.windows.options import (
     GRID_COLUMN_CHOICES,
     GRID_ROW_CHOICES,
@@ -66,6 +76,7 @@ HOTKEYS = (
 OPTIONAL_HOTKEYS = (
     *((f"Preset {n}", key) for n, key in enumerate(PRESET_HOTKEY_KEYS, 1)),
     *((label, key) for key, _default, label in WINDOW_HOTKEYS),
+    *((label, key) for key, _default, label in PRESENTER_HOTKEYS),
 )
 _OPTIONAL_KEYS = frozenset(key for _label, key in OPTIONAL_HOTKEYS)
 
@@ -98,6 +109,10 @@ CHOICES: dict[str, Any] = {
     "max_distance_px": MAX_DISTANCE_PX,
     "max_bitrate_kbps": MAX_BITRATE_KBPS,
     "max_transparency": MAX_TRANSPARENCY_PERCENT,
+    "min_timer_minutes": MIN_TIMER_MINUTES,
+    "max_timer_minutes": MAX_TIMER_MINUTES,
+    "max_cue_chars": MAX_CUE_CHARS,
+    "max_sweep_rules": MAX_RULES,
     "key_labels": dict(ACTION_LABELS),
 }
 
@@ -186,6 +201,18 @@ def checked_update(current: Settings, raw: Any, profiles: Layouts | None = None)
     windows = _block(raw, "windows")
     _check("Windows", parse_grid_columns, windows.get("grid_columns"))
     _check("Windows", parse_grid_rows, windows.get("grid_rows"))
+
+    presenter = _block(raw, "presenter")
+    _check("Presenter timer", parse_timer_minutes, presenter.get("timer_minutes"))
+    _check("Cue card", parse_cues, presenter.get("cues"))
+
+    sweep = _block(raw, "sweep")
+    if not isinstance(sweep.get("before_recording"), bool):
+        raise SettingsError("Share-safe sweep: before_recording must be true or false")
+    try:
+        rules_from(sweep.get("rules"))
+    except SweepError as exc:
+        raise SettingsError(f"Share-safe sweep: {exc}") from None
 
     updated = settings_from_dict(raw)
     updated.keys = dict(current.keys)

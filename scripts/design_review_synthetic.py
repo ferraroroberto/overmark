@@ -26,8 +26,10 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from overmark.buildprobe import VERSION_PATH  # noqa: E402
 from overmark.config import Settings  # noqa: E402
 from overmark.displays.profiles import Layouts, Profile, Screen  # noqa: E402
-from overmark.scenes.model import DONE, Scene, Step, find  # noqa: E402
+from overmark.outcome import DONE, SKIPPED  # noqa: E402
+from overmark.scenes.model import Scene, Step, find  # noqa: E402
 from overmark.scenes.runner import SceneRunner, report  # noqa: E402
+from overmark.sweep.model import RuleOutcome, rule_label  # noqa: E402
 from overmark.web.server import WebServer, create_app  # noqa: E402
 from overmark.workspaces.model import Spot, Workspace  # noqa: E402
 
@@ -111,6 +113,13 @@ class SyntheticBackend:
     def run_scene(self, name: str) -> str | None:
         scene = find(self.current_layouts.scenes, name)
         return self.scenes.run(scene) if scene else f'There is no scene named "{name}".'
+
+    def run_sweep(self) -> list[RuleOutcome]:
+        # Every rule reads as skipped: nothing on this PC is minimised or hidden.
+        return [RuleOutcome(rule_label(rule), SKIPPED, "") for rule in self.current.sweep.rules]
+
+    def undo_sweep(self) -> str:
+        return "Share-safe sweep: nothing to bring back."
 
 
 def _no_restart(_spec_path: Path, _root: Path) -> None:

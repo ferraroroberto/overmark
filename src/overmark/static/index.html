@@ -228,6 +228,85 @@
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
       </section>
+
+      <h2 class="settings-group-label" id="groupPresenter">Presenter panes</h2>
+      <section class="card settings-group" aria-labelledby="groupPresenter">
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="presenter_timer" data-optional="true" data-title="Presenter timer hotkey" data-track="settings.hotkey-timer">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-timer"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Presenter timer</span>
+            <span class="settings-row-hint">Starts the countdown; again to hide it</span>
+          </span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-hourglass"></use></svg>
+          <span class="settings-row-label">Timer length</span>
+          <span class="settings-row-number">
+            <input class="settings-row-input" type="number" inputmode="numeric" min="1" max="240" step="1" id="timerMinutesInput" data-path="presenter.timer_minutes" data-what="Timer length" data-whole="true" data-track="settings.timer-minutes">
+            <span class="settings-row-unit">min</span>
+          </span>
+        </label>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="presenter_cues" data-optional="true" data-title="Cue card hotkey" data-track="settings.hotkey-cues">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-notebook-text"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Cue card</span>
+            <span class="settings-row-hint">Shows your cues; again to hide them</span>
+          </span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" id="cuesRow" aria-haspopup="dialog" data-track="settings.cues">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-file-text"></use></svg>
+          <span class="settings-row-label">Cues</span>
+          <span class="settings-row-value" id="cuesValue"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+      </section>
+      <p class="settings-footnote">Only you see them: screenshots, recordings and screen shares leave both out. They sit in the top-left corner of the screen under the pointer and clicks go through them. The timer turns amber in its last minute, then red and counts the time over.</p>
+
+      <h2 class="settings-group-label" id="groupSweep">Share-safe sweep</h2>
+      <section class="card settings-group" id="sweepList" aria-labelledby="groupSweep">
+        <button type="button" class="settings-row" id="sweepRunRow" data-track="settings.sweep-run">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-eye-off"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Run the sweep now</span>
+            <span class="settings-row-hint">Before you share a screen</span>
+          </span>
+        </button>
+        <button type="button" class="settings-row" id="sweepUndoRow" data-track="settings.sweep-undo">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-rotate-ccw"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Undo the sweep</span>
+            <span class="settings-row-hint">Brings back the windows and icons it put away</span>
+          </span>
+        </button>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-video"></use></svg>
+          <span class="settings-row-label">Sweep before recording</span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" data-path="sweep.before_recording" data-track="settings.sweep-before-recording"><span class="knob"></span><span class="toggle-label">OFF</span></button>
+        </label>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="share_sweep" data-optional="true" data-title="Share-safe sweep hotkey" data-track="settings.hotkey-sweep">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-keyboard"></use></svg>
+          <span class="settings-row-label">Sweep hotkey</span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button type="button" class="settings-row" id="sweepNewRow" aria-haspopup="dialog" data-track="settings.sweep-rule-new">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Add a rule</span>
+            <span class="settings-row-hint">Minimise a program's windows, or hide the desktop icons</span>
+          </span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+      </section>
+      <section class="card sweep-result" id="sweepResult" aria-labelledby="sweepResultHead" aria-live="polite" hidden>
+        <h3 class="workspace-spots-head" id="sweepResultHead">Last sweep</h3>
+        <ol class="scene-outcomes" id="sweepOutcomes"></ol>
+      </section>
+      <p class="settings-footnote">Rules run in order; each ends done, skipped or failed with its reason, and a failed rule does not stop the rest. A program is its file name (outlook.exe), and * matches any text in the program and the title. A window running as administrator is named, never skipped in silence. A scene can run the sweep as a step, and other apps run it with <code>POST /api/sweep</code>.</p>
     </div>
   </section>
 
@@ -343,89 +422,7 @@
       </section>
 
       <h2 class="settings-group-label" id="groupWindowKeys">Window hotkeys</h2>
-      <section class="card settings-group" aria-labelledby="groupWindowKeys">
-        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_pin" data-optional="true" data-title="Pin on top hotkey" data-track="settings.hotkey-pin">
-          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pin"></use></svg>
-          <span class="settings-row-text">
-            <span class="settings-row-label">Pin on top</span>
-            <span class="settings-row-hint">Again to unpin</span>
-          </span>
-          <span class="settings-row-value"></span>
-          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-        </button>
-        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_left" data-optional="true" data-title="Snap left hotkey" data-track="settings.hotkey-left">
-          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
-          <span class="settings-row-text">
-            <span class="settings-row-label">Snap left</span>
-            <span class="settings-row-hint">Half, third, two thirds</span>
-          </span>
-          <span class="settings-row-value"></span>
-          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-        </button>
-        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_right" data-optional="true" data-title="Snap right hotkey" data-track="settings.hotkey-right">
-          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
-          <span class="settings-row-text">
-            <span class="settings-row-label">Snap right</span>
-            <span class="settings-row-hint">Half, third, two thirds</span>
-          </span>
-          <span class="settings-row-value"></span>
-          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-        </button>
-        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_up" data-optional="true" data-title="Snap up hotkey" data-track="settings.hotkey-up">
-          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-arrow-up"></use></svg>
-          <span class="settings-row-text">
-            <span class="settings-row-label">Snap up</span>
-            <span class="settings-row-hint">Top half, full screen</span>
-          </span>
-          <span class="settings-row-value"></span>
-          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-        </button>
-        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_down" data-optional="true" data-title="Snap down hotkey" data-track="settings.hotkey-down">
-          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
-          <span class="settings-row-text">
-            <span class="settings-row-label">Snap down</span>
-            <span class="settings-row-hint">Bottom half</span>
-          </span>
-          <span class="settings-row-value"></span>
-          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-        </button>
-        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_centre" data-optional="true" data-title="Snap centre hotkey" data-track="settings.hotkey-centre">
-          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-square"></use></svg>
-          <span class="settings-row-text">
-            <span class="settings-row-label">Snap centre</span>
-            <span class="settings-row-hint">Middle third, middle two thirds</span>
-          </span>
-          <span class="settings-row-value"></span>
-          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-        </button>
-        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_grid" data-optional="true" data-title="Snap to grid hotkey" data-track="settings.hotkey-grid">
-          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
-          <span class="settings-row-text">
-            <span class="settings-row-label">Snap to grid</span>
-            <span class="settings-row-hint">One cell at a time, in reading order</span>
-          </span>
-          <span class="settings-row-value"></span>
-          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-        </button>
-        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_next_screen" data-optional="true" data-title="Next screen hotkey" data-track="settings.hotkey-next-screen">
-          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
-          <span class="settings-row-text">
-            <span class="settings-row-label">Next screen</span>
-            <span class="settings-row-hint">Same spot, left to right</span>
-          </span>
-          <span class="settings-row-value"></span>
-          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-        </button>
-        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="window_distribute" data-optional="true" data-title="Distribute hotkey" data-track="settings.hotkey-distribute">
-          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-square-kanban"></use></svg>
-          <span class="settings-row-text">
-            <span class="settings-row-label">Distribute</span>
-            <span class="settings-row-hint">Tile every open window on the screen</span>
-          </span>
-          <span class="settings-row-value"></span>
-          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-        </button>
-      </section>
+      <section class="card settings-group" id="windowHotkeyList" aria-labelledby="groupWindowKeys"></section>
       <p class="settings-footnote">Press a snap hotkey again to step to its next place. A window running as administrator cannot be moved or pinned: Overmark names it instead.</p>
 
       <h2 class="settings-group-label" id="groupProfiles">Display profiles</h2>
@@ -461,7 +458,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">New scene</span>
-            <span class="settings-row-hint">Steps run in order: display profile, workspace, pin, keep-awake, preset, recording</span>
+            <span class="settings-row-hint">Steps run in order: display profile, workspace, pin, keep-awake, preset, recording, sweep</span>
           </span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
@@ -813,6 +810,56 @@
     </div>
     <div class="detail-actions">
       <button type="button" class="button-primary detail-save-btn" id="sceneSheetDone" data-track="settings.scene-done">Done</button>
+    </div>
+    <div class="sheet-toast" hidden></div>
+  </div>
+</dialog>
+
+<dialog class="detail-dialog settings-sheet" id="cueSheet" aria-labelledby="cueSheetTitle" data-track-view="settings.cue-sheet">
+  <div class="detail-card">
+    <div class="detail-header">
+      <h2 id="cueSheetTitle" tabindex="-1">Cues</h2>
+      <button type="button" class="icon-button detail-close" aria-label="Close" data-close data-track="settings.cue-close">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="settings-sheet-body">
+      <textarea class="input-native cue-text" id="cueText" rows="8" aria-labelledby="cueSheetTitle" aria-describedby="cueHint" data-track="settings.cue-text"></textarea>
+      <p class="sheet-hint" id="cueHint"></p>
+    </div>
+    <div class="detail-actions">
+      <button type="button" class="button-primary detail-save-btn" id="cueSheetDone" data-track="settings.cue-done">Done</button>
+    </div>
+    <div class="sheet-toast" hidden></div>
+  </div>
+</dialog>
+
+<dialog class="detail-dialog settings-sheet" id="ruleSheet" aria-labelledby="ruleSheetTitle" data-track-view="settings.sweep-rule">
+  <div class="detail-card">
+    <div class="detail-header">
+      <h2 id="ruleSheetTitle" tabindex="-1" autofocus></h2>
+      <button type="button" class="icon-button detail-close" aria-label="Close" data-close data-track="settings.sweep-rule-close">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="settings-sheet-body">
+      <label class="row"><span>Action</span>
+        <select class="select-native" id="ruleAction" data-track="settings.sweep-rule-action">
+          <option value="minimize">Minimise windows</option>
+          <option value="hide_desktop_icons">Hide the desktop icons</option>
+        </select>
+      </label>
+      <label class="row" id="ruleProgramRow"><span>Program</span><input class="input-native" id="ruleProgram" type="text" maxlength="260" autocomplete="off" spellcheck="false" placeholder="outlook.exe" data-track="settings.sweep-rule-program"></label>
+      <label class="row" id="ruleTitleRow"><span>Title</span><input class="input-native" id="ruleTitle" type="text" maxlength="260" autocomplete="off" spellcheck="false" placeholder="*" data-track="settings.sweep-rule-title"></label>
+      <p class="sheet-hint" id="ruleHint"></p>
+      <div class="profile-actions" id="ruleExisting">
+        <button type="button" class="button-tint danger" id="ruleDelete" data-track="settings.sweep-rule-delete">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg>Delete
+        </button>
+      </div>
+    </div>
+    <div class="detail-actions">
+      <button type="button" class="button-primary detail-save-btn" id="ruleSheetDone" data-track="settings.sweep-rule-done">Done</button>
     </div>
     <div class="sheet-toast" hidden></div>
   </div>

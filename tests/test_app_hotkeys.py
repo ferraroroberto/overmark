@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from overmark import win32  # noqa: E402
 from overmark.app import (  # noqa: E402
     DRAW_HOTKEY_ID,
+    PRESENTER_HOTKEY_IDS,
     PRESET_HOTKEY_IDS,
     PROFILE_HOTKEY_IDS,
     SCENE_HOTKEY_IDS,
@@ -214,10 +215,28 @@ def test_a_workspace_hotkey_registers_and_is_bound_to_that_workspace(make_app, w
 def test_a_scene_hotkey_runs_that_scene_and_its_outcome_is_a_notice(make_app, windows) -> None:
     app = make_app()
     # Unpinning with nothing pinned is the one step that leaves this PC as it was.
-    layouts = Layouts(scenes=[Scene("Talk", "ctrl+alt+k", [Step("unpin_all")])])
+    layouts = Layouts(scenes=[Scene("Talk", "ctrl+alt+j", [Step("unpin_all")])])
     assert app.apply_layouts(layouts) is None
-    assert windows.registered[SCENE_HOTKEY_IDS[0]] == ord("K")
+    assert windows.registered[SCENE_HOTKEY_IDS[0]] == ord("J")
     app.hotkey_filter._callbacks[SCENE_HOTKEY_IDS[0]]()
     assert app.notices == ['Scene "Talk": 1 skipped.']
     assert app.run_scene("talk") is None
     assert app.run_scene("Lecture") == 'There is no scene named "Lecture".'
+
+
+def test_presenter_and_sweep_hotkeys_register_and_an_empty_cue_card_says_so(
+    make_app, windows
+) -> None:
+    app = make_app()
+    assert set(PRESENTER_HOTKEY_IDS.values()) <= set(windows.registered)
+    assert windows.registered[PRESENTER_HOTKEY_IDS["presenter_timer"]] == ord("T")
+    # The sweep would act on this PC's real windows, so the test reads what it calls.
+    assert app.hotkey_filter._callbacks[PRESENTER_HOTKEY_IDS["share_sweep"]] == app.run_sweep
+    press(app, windows, PRESENTER_HOTKEY_IDS["presenter_cues"])
+    assert app.notices == ["The cue card is empty: write your cues in Settings."]
+    assert not app.presenter.cues_shown
+
+    cleared = copy.deepcopy(app.controller.settings)
+    cleared.presenter_hotkeys["presenter_timer"] = ""
+    assert app.apply_settings(cleared) is None
+    assert PRESENTER_HOTKEY_IDS["presenter_timer"] not in windows.registered

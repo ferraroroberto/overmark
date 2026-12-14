@@ -16,6 +16,7 @@ from overmark.recording.segments import State  # noqa: E402
 from overmark.scenes import actions as actions_mod  # noqa: E402
 from overmark.scenes.actions import SceneActions  # noqa: E402
 from overmark.scenes.model import Step  # noqa: E402
+from overmark.sweep.model import RuleOutcome  # noqa: E402
 from overmark.workspaces.model import Workspace  # noqa: E402
 
 
@@ -57,6 +58,7 @@ class Tools:
         self.pins: list[tuple[int, str]] = []
         self.drawing = False
         self.preset = 0
+        self.sweep_outcomes: list[RuleOutcome] = []
 
     def apply_profile(self, index: int, on_done):
         self.profile_done = on_done
@@ -105,6 +107,7 @@ def run(tools: Tools, recording: FakeRecording):
         SimpleNamespace(apply=tools.apply_workspace),
         windows,
         recording,
+        SimpleNamespace(run=lambda: list(tools.sweep_outcomes)),
     )
 
     def perform(kind: str, **args) -> list[tuple[str, str]]:
@@ -189,3 +192,14 @@ def test_a_recording_that_does_not_start_fails_with_what_it_said(
     assert answers == [("failed", "Recording did not start: no screen to capture")]
     recording.finish(State.IDLE, "later notice")  # the step stopped listening
     assert len(answers) == 1
+
+
+def test_a_sweep_step_fails_when_any_rule_failed(run, tools: Tools) -> None:
+    assert run("share_sweep") == [("skipped", "the sweep has no rules")]
+    tools.sweep_outcomes = [
+        RuleOutcome("Minimise mail.exe", "done", "minimised 1 window"),
+        RuleOutcome("Hide the desktop icons", "skipped", "already hidden"),
+    ]
+    assert run("share_sweep") == [("done", "1 of 2 rules acted")]
+    tools.sweep_outcomes.append(RuleOutcome("Minimise chat.exe", "failed", "not responding"))
+    assert run("share_sweep") == [("failed", "Minimise chat.exe: not responding")]

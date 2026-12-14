@@ -13,14 +13,28 @@ import { bindAutoUpdate } from '/static/_vendored/auto-update/auto-update.js';
 import { bindTextSize } from '/static/_vendored/text-size/text-size.js';
 import { bindSecuritySettings } from '/static/_vendored/security-settings/security-settings.js';
 import { initNavTabs } from '/static/_vendored/nav/nav-tabs.js';
-import { $, api, captureHotkey, comboText, sheetToast, wireClose } from '/static/common.js';
+import { $, api, captureHotkey, comboText, glyph, sheetToast, wireClose } from '/static/common.js';
 import { bindLayouts, loadLayouts } from '/static/layouts.js';
+import { bindPresenter, renderPresenter } from '/static/presenter.js';
 import { bindScenes, loadScenes } from '/static/scenes.js';
 
 const APP = 'overmark'; // the localStorage prefix the boot script reads
 const THEME_KEY = APP + '.theme';
 const TAB_KEY = APP + '.tab';
 const FOLLOW_AFTER_MS = 10000; // how long the old server stays silent before the page moves on
+
+// The window tools' hotkey rows: key under `hotkey`, icon, label, hint. Each may be cleared.
+const WINDOW_HOTKEY_ROWS = [
+  ['window_pin', 'pin', 'Pin on top', 'Again to unpin'],
+  ['window_left', 'arrow-left', 'Snap left', 'Half, third, two thirds'],
+  ['window_right', 'arrow-right', 'Snap right', 'Half, third, two thirds'],
+  ['window_up', 'arrow-up', 'Snap up', 'Top half, full screen'],
+  ['window_down', 'arrow-down', 'Snap down', 'Bottom half'],
+  ['window_centre', 'square', 'Snap centre', 'Middle third, middle two thirds'],
+  ['window_grid', 'layout-grid', 'Snap to grid', 'One cell at a time, in reading order'],
+  ['window_next_screen', 'monitor', 'Next screen', 'Same spot, left to right'],
+  ['window_distribute', 'square-kanban', 'Distribute', 'Tile every open window on the screen'],
+];
 
 let settings = null; // the last settings the app confirmed
 let choices = null;
@@ -105,6 +119,33 @@ function presetRow(preset, index, track, ...content) {
   return row;
 }
 
+// The window hotkey rows, built once before the sheets bind every [data-hotkey] row.
+function buildWindowHotkeys() {
+  $('windowHotkeyList').replaceChildren(...WINDOW_HOTKEY_ROWS.map(([key, icon, label, hint]) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'settings-row';
+    row.setAttribute('aria-haspopup', 'dialog');
+    row.dataset.hotkey = key;
+    row.dataset.optional = 'true';
+    row.dataset.title = label + ' hotkey';
+    row.dataset.track = 'settings.hotkey-' + key.replace('window_', '').replaceAll('_', '-');
+    const text = document.createElement('span');
+    text.className = 'settings-row-text';
+    const name = document.createElement('span');
+    name.className = 'settings-row-label';
+    name.textContent = label;
+    const note = document.createElement('span');
+    note.className = 'settings-row-hint';
+    note.textContent = hint;
+    text.append(name, note);
+    const value = document.createElement('span');
+    value.className = 'settings-row-value';
+    row.append(glyph('icon settings-row-icon', icon), text, value, glyph('icon settings-row-chevron', 'chevron-right'));
+    return row;
+  }));
+}
+
 function renderPresets() {
   $('presetList').replaceChildren(...settings.presets.map((preset, index) => {
     const swatch = document.createElement('span');
@@ -174,6 +215,7 @@ function render() {
   $('awakeDistanceRow').hidden = !nudge;
   renderPresets();
   renderPresetHotkeys();
+  renderPresenter(settings, choices);
 }
 
 // ----- inline controls -------------------------------------------------------------------
@@ -487,10 +529,12 @@ async function start() {
   bindTabs();
   bindTheme();
   bindTextSize($('textSizeControl'), APP);
+  buildWindowHotkeys();
   bindInline();
   bindSheets();
   bindLayouts();
   bindScenes();
+  bindPresenter({ settings: () => settings, choices: () => choices, save });
   try {
     const data = await api('GET', '/api/settings');
     settings = data.settings;
@@ -499,6 +543,8 @@ async function start() {
     $('awakeInterval').max = String(choices.max_interval_s);
     $('awakeDistance').max = String(choices.max_distance_px);
     $('bitrateInput').max = String(choices.max_bitrate_kbps);
+    $('timerMinutesInput').min = String(choices.min_timer_minutes);
+    $('timerMinutesInput').max = String(choices.max_timer_minutes);
     render();
   } catch (err) {
     showToast('Could not read the settings: ' + err.message, 'error', { ms: 0 });

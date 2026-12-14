@@ -1,6 +1,6 @@
 # Overmark
 
-Screens, screenshots, annotation and recording. Today it is screen annotation for live facilitation: draw on any screen (pen, highlighter, arrow, text, laser) while the toolbar stays out of the capture, so an audience sees only the ink, record the screen, take region screenshots, pin a window on top, snap windows by keyboard, switch display profiles by hotkey, put saved workspaces of apps back in their places, and run scenes that compose all of these from a hotkey, a phone or another app.
+Screens, screenshots, annotation and recording. Today it is screen annotation for live facilitation: draw on any screen (pen, highlighter, arrow, text, laser) while the toolbar stays out of the capture, so an audience sees only the ink, record the screen, take region screenshots, pin a window on top, snap windows by keyboard, switch display profiles by hotkey, put saved workspaces of apps back in their places, run scenes that compose all of these from a hotkey, a phone or another app, keep a timer and cue card that only the presenter sees, and sweep mail, chat and the desktop icons out of sight before sharing.
 
 > **Name.** "Overmark" is a working name. A trademark and store-name check is still pending; do not treat it as final.
 
@@ -24,7 +24,9 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 - Window tools (see [Windows](#windows)): pin the focused window on top with a ring around it, snap it to halves, thirds or a grid cell, move it to the next screen, or tile every open window on the screen, all by hotkey.
 - Display profiles (see [Display profiles](#display-profiles)): save the screens' arrangement, resolution, refresh rate, orientation and primary screen, apply one from its hotkey, and keep it or let it go back after 15 seconds.
 - Workspaces (see [Workspaces](#workspaces)): save which apps are open and where, then move each one back into place, or start it if it is closed, from Settings or a hotkey of your choice.
-- Scenes (see [Scenes](#scenes)): ordered steps over display profiles, workspaces, pinning, keep-awake, drawing presets and recording, run from a hotkey, a button on the settings page (a phone included) or another app through `POST /api/scenes/<name>/run`, each step reporting done, skipped or failed with its reason.
+- Scenes (see [Scenes](#scenes)): ordered steps over display profiles, workspaces, pinning, keep-awake, drawing presets, recording and the share-safe sweep, run from a hotkey, a button on the settings page (a phone included) or another app through `POST /api/scenes/<name>/run`, each step reporting done, skipped or failed with its reason.
+- Presenter panes (see [Presenter panes](#presenter-panes)): a countdown timer and a cue card on your own screen that screenshots, recordings and screen shares leave out.
+- Share-safe sweep (see [Share-safe sweep](#share-safe-sweep)): one hotkey minimises mail and chat and hides the desktop icons before you share, reporting each rule's outcome, with Undo; it can run before every recording and as a scene step.
 - Settings is a web page: Settings in the tray menu or on the toolbar opens `http://127.0.0.1:8467/` in the browser (see [Settings](#settings)); once an app password is set it is also open from a phone (see [Remote access](#remote-access)).
 - The toolbar, cheat-sheet, recording chip and tray menu follow the fleet design system in light and dark, switching with the Windows theme, with Lucide icons throughout ([docs/design-tokens.md](docs/design-tokens.md)); the settings page is built from the fleet's vendored web components.
 - Mouse, touch and pen share one input path; pen pressure varies the width and the pen's eraser end (or barrel button) erases whole strokes.
@@ -43,6 +45,8 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 | `Ctrl+Alt+C`, `Ctrl+Alt+G` | snap to the middle; step through the grid |
 | `Ctrl+Alt+N`, `Ctrl+Alt+W` | move to the next screen; distribute the open windows |
 | `Ctrl+Alt+1` to `9` | apply a display profile: each new profile takes the first free one |
+| `Ctrl+Alt+T`, `Ctrl+Alt+K` | show or hide the presenter timer; the cue card |
+| `Ctrl+Alt+H` | run the share-safe sweep |
 
 These work in any application, and each is set in Settings. A hotkey that clashes with another one or with an in-draw key is refused. One that Windows will not register (another program holds it) is refused when you save it, and named in a notification when Overmark starts.
 
@@ -66,7 +70,7 @@ Keys reach the app only while drawing, so they never collide with the applicatio
 Settings in the tray menu or on the toolbar stops drawing and opens the settings page in the default browser. It is a small app with four tabs, a floating bottom-tab pill on a phone and a top control (a left rail on a wide window) on a PC:
 
 - **Draw**: Drawing (cover all screens, fading), Presets, Preset hotkeys (one optional hotkey per preset, with Clear).
-- **Record**: Recording, Recording file, Recording audio.
+- **Record**: Recording, Recording file, Recording audio, Presenter panes (the timer and cue card hotkeys, the timer length, the cues) and Share-safe sweep (run, undo, before recording, its hotkey, the rules and the last sweep's outcome).
 - **Screens**: Screenshot (on or off, its hotkey, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, JPEG quality), Windows (on or off, the pin border, the grid size), Window hotkeys (each optional, with Clear), Display profiles (save, rename, rebind, apply, delete), Workspaces (save, rename, bind a hotkey, edit each window's title and start arguments, apply, delete), Scenes (run, add, edit steps, bind a hotkey, delete) and Layouts file (export and import).
 - **General**: Hotkeys (the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Keep-awake, Display (text size), Security (the app password and the Access row) and About.
 
@@ -115,6 +119,9 @@ Another device signs in with the password before it reads or saves anything (fiv
 | `windows` | window-tool settings; see [Windows](#windows) |
 | `hotkey.preset_1` to `hotkey.preset_7` | a global hotkey per preset that picks it and starts drawing; empty (default) for none |
 | `recording` | recording settings; see [Recording](#recording) |
+| `hotkey.presenter_timer`, `hotkey.presenter_cues`, `hotkey.share_sweep` | the presenter panes' and the sweep's hotkeys (defaults `ctrl+alt+t`, `ctrl+alt+k`, `ctrl+alt+h`); empty for none |
+| `presenter.timer_minutes`, `presenter.cues` | the timer's length, 1 to 240 minutes (default 10), and the cue card's text (up to 2,000 characters) |
+| `sweep.before_recording`, `sweep.rules` | run the sweep as each recording starts (default `false`), and its rules: `{"action": "minimize", "program", "title"}` or `{"action": "hide_desktop_icons"}`; see [Share-safe sweep](#share-safe-sweep) |
 | `remote_access` | `true` (default): serve the settings page to other devices once an app password is set; `false`: this PC only. Read at start |
 | `toolbar.positions` | where the toolbar was dragged: one `[x, y]` (its top centre) per screen layout, written by the app. Delete an entry to return to the default top centre; a point that is on no screen is ignored |
 
@@ -183,7 +190,7 @@ Applying a workspace moves each open window that matches a saved one into its pl
 
 ## Scenes
 
-A scene is an ordered list of steps that puts the screens into one state in one go: apply a display profile, open a workspace, pin a window (the frontmost window of a program whose title fits a pattern), unpin every window, switch keep-awake on or off, pick a drawing preset (and start drawing, or not), and start or stop a recording. **New scene** in Settings > Screens opens its sheet: a name, a hotkey (none by default), and its steps, each added, changed, moved up or down, or removed; up to nine scenes of up to twenty steps. Scenes live in `layouts.json` with the profiles and workspaces, so export and import carry them too. A step names its profile or workspace by name: a renamed or deleted one makes that step fail with the reason, and the sheet marks it "not found".
+A scene is an ordered list of steps that puts the screens into one state in one go: apply a display profile, open a workspace, pin a window (the frontmost window of a program whose title fits a pattern), unpin every window, switch keep-awake on or off, pick a drawing preset (and start drawing, or not), start or stop a recording, and run the share-safe sweep (failed when any of its rules failed). **New scene** in Settings > Screens opens its sheet: a name, a hotkey (none by default), and its steps, each added, changed, moved up or down, or removed; up to nine scenes of up to twenty steps. Scenes live in `layouts.json` with the profiles and workspaces, so export and import carry them too. A step names its profile or workspace by name: a renamed or deleted one makes that step fail with the reason, and the sheet marks it "not found".
 
 A scene runs from its hotkey, from its button at the top of the Scenes group (the page's phone view shows them as large tiles), from **Run now** in its sheet, or from another app through the API below. Its steps run one after another; each ends **done**, **skipped** (already so: keep-awake already on, nothing pinned, a recording already running, the window tools switched off) or **failed**, with the reason, and a failed step does not stop the ones after it. A display profile step waits for its keep-or-revert prompt on this PC, so it is kept only when someone clicks Keep within 15 seconds, and a workspace step waits until its windows are placed or timed out. A recording step where ffmpeg is missing or blocked fails as "recording is unavailable". One scene runs at a time. When it ends, one notification names each failure, and the Scenes group and the sheet show each step's outcome until Overmark quits.
 
@@ -228,6 +235,30 @@ A sample app-launcher job, its `http-check` kind with no script (a phone tap or 
 ```
 
 Once an app password is set the server serves HTTPS, so the URL becomes `https://127.0.0.1:8467/...`.
+
+## Presenter panes
+
+Two panes only the presenter sees: screenshots, recordings and screen shares leave them out, as they leave out the toolbar (`SetWindowDisplayAffinity`). A pane is shown only once Windows confirms the exclusion; if it does not, the pane stays hidden and a notification says so, so the audience never sees your notes by accident.
+
+- **Presenter timer**: `Ctrl+Alt+T` (or the tray menu) shows a countdown from the timer length in Settings (10 minutes by default, 1 to 240) and starts it; the same key hides it. It turns amber in its last minute, then red, and counts the time over (`+01:05`).
+- **Cue card**: `Ctrl+Alt+K` (or the tray menu) shows your cues, written in Settings > Record > Cues (up to 2,000 characters, shown as written); the same key hides them. A change saved while the card is shown appears at once.
+
+Both sit in the top-left corner of the screen under the pointer, the timer above the card, and let clicks through to what is below them. Both hotkeys can be changed or cleared in Settings.
+
+## Share-safe sweep
+
+The sweep tidies the screens before you share one: it runs a list of rules in order, each ending **done**, **skipped** (nothing to do) or **failed** with its reason, and a failed rule does not stop the rest. A rule either minimises every open window of a program (its file name, such as `outlook.exe`; `*` and `?` match any text, in the program and the title) whose title fits a pattern, or hides the desktop icons. The default rules minimise the common mail and chat apps and hide the desktop icons; edit, add or delete them in Settings > Record > Share-safe sweep (up to twenty).
+
+Run it with `Ctrl+Alt+H`, the tray menu, **Run the sweep now** in Settings (which lists each rule's outcome), a scene step, or `POST /api/sweep`. **Sweep before recording** (off by default) runs it each time a recording starts, before its first frame; then only a failure gets a notification. A window running as administrator, or one that is not responding, is named in the rule's outcome, never skipped in silence.
+
+**Undo sweep** (tray menu, Settings, or `POST /api/sweep/undo`) brings back the windows the sweep minimised that are still minimised, and the desktop icons. Quitting Overmark shows the icons again too. Hiding the icons does not change the desktop's own "Show desktop icons" setting.
+
+| Route | Answer |
+|---|---|
+| `POST /api/sweep` | `{"headline": text, "rules": [{"rule", "status", "reason"}, ...]}` once every rule has ended; `status` is `done`, `skipped` or `failed` |
+| `POST /api/sweep/undo` | `{"headline": text}`: what came back |
+
+Both follow the same access rule as the scene routes above.
 
 ## Install
 

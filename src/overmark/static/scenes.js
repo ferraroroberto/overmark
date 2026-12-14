@@ -15,6 +15,7 @@ const KINDS = [
   ['keep_awake', 'Keep-awake'],
   ['preset', 'Drawing preset'],
   ['recording', 'Recording'],
+  ['share_sweep', 'Run the share-safe sweep'],
 ];
 // A new step of each kind starts with these arguments.
 const FRESH = {
@@ -25,6 +26,7 @@ const FRESH = {
   keep_awake: () => ({ on: true }),
   preset: () => ({ preset: 1, draw: false }),
   recording: () => ({ action: 'start' }),
+  share_sweep: () => ({}),
 };
 const STATUS_TEXT = { pending: 'Waiting', running: 'Running', done: 'Done', skipped: 'Skipped', failed: 'Failed' };
 // While a scene runs, its outcome is read again this often, and only while the page is shown.

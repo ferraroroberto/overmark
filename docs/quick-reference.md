@@ -21,7 +21,7 @@ Overmark lets a facilitator draw on any screen while an audience watches a share
 One transparent window per monitor holds the ink, and all of them share one drawing. While drawing is off, clicks pass through to the application underneath.
 
 - **The ink is captured.** It is what the audience is meant to see. With `recording.include_ink` off, it is hidden from capture for the length of a recording.
-- **The controls are not.** The toolbar, the cheat-sheet and the recording chip are excluded from screen capture.
+- **The controls are not.** The toolbar, the cheat-sheet, the recording chip and the presenter timer and cue card are excluded from screen capture.
 - **The capture source matters.** OBS Display Capture records the ink; Window Capture of another application does not.
 
 ## Where state lives

@@ -61,16 +61,23 @@ def list_microphones(ffmpeg_path: str) -> list[str]:
 
 
 class RecordingControls(QObject):
-    """Owns at most one recording. ``hide_ink(True)`` takes the ink out of the capture."""
+    """Owns at most one recording. ``hide_ink(True)`` takes the ink out of the capture;
+    ``before_start`` runs once a start has passed its checks, before ffmpeg captures a frame."""
 
     state_changed = Signal()
     notify = Signal(str)
     _finished = Signal(str, object)  # (operation, result or exception), worker to UI thread
 
-    def __init__(self, settings: Callable[[], Settings], hide_ink: Callable[[bool], None]) -> None:
+    def __init__(
+        self,
+        settings: Callable[[], Settings],
+        hide_ink: Callable[[bool], None],
+        before_start: Callable[[], None] = lambda: None,
+    ) -> None:
         super().__init__()
         self._settings = settings
         self._hide_ink = hide_ink
+        self._before_start = before_start
         self._worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="overmark-rec")
         self._pickers: dict[str, EncoderPicker] = {}
         self._recorder: Recorder | None = None  # UI thread's view, set when "start" reports
@@ -157,6 +164,7 @@ class RecordingControls(QObject):
                 lambda enc: _run_quiet(encoder_test_command(ffmpeg, enc)).returncode == 0
             ),
         )
+        self._before_start()
         self._set_ink_hidden(not opts.include_ink)
 
         def begin() -> Recorder:

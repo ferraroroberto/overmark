@@ -18,6 +18,7 @@ from overmark.recording.controls import list_microphones
 from overmark.recording.loopback import list_loopback_devices
 from overmark.recording.monitors import describe
 from overmark.scenes.runner import SceneRunner, report
+from overmark.sweep.model import RuleOutcome
 from overmark.web.bridge import QtBridge
 from overmark.workspaces.model import Spot
 from overmark.workspaces.tools import Workspaces
@@ -40,6 +41,8 @@ class QtBackend:
         apply_layouts: Callable[[Layouts], str | None],
         scenes: SceneRunner,
         run_scene: Callable[[str], str | None],
+        run_sweep: Callable[[], list[RuleOutcome]],
+        undo_sweep: Callable[[], str],
     ) -> None:
         self._bridge = bridge
         self._read = read
@@ -49,6 +52,8 @@ class QtBackend:
         self._apply_layouts = apply_layouts
         self._scenes = scenes
         self._run_scene = run_scene
+        self._run_sweep = run_sweep
+        self._undo_sweep = undo_sweep
 
     def settings(self) -> Settings:
         return self._bridge.call(lambda: copy.deepcopy(self._read()))
@@ -98,3 +103,9 @@ class QtBackend:
 
     def run_scene(self, name: str) -> str | None:
         return self._bridge.call(lambda: self._run_scene(name))
+
+    def run_sweep(self) -> list[RuleOutcome]:
+        return self._bridge.call(self._run_sweep)
+
+    def undo_sweep(self) -> str:
+        return self._bridge.call(self._undo_sweep)
