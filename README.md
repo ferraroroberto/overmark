@@ -12,7 +12,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 
 - A tray app with one global hotkey (`Ctrl+Alt+D` by default, rebindable in Settings) that toggles between drawing and click-through. Ink stays visible while you click through to the application underneath.
 - Every monitor at once: one transparent overlay per screen, sharing one drawing in desktop coordinates, so a stroke can cross from one monitor to the next.
-- Tools: pen, highlighter (translucent, drawn under other ink), arrow, text label (click, type, `Enter`; `Shift+Enter` for a new line), laser (hold `L`: a dot with a short fading trail, never stored or undone, system cursor hidden), undo, clear.
+- Tools: pen, highlighter (translucent, drawn under other ink), arrow, text label (click, type, `Enter`; `Shift+Enter` for a new line), eraser (`R` or the toolbar's Eraser button, then drag over ink: it removes whole strokes, fading and pinned ink included, and undo brings them back), laser (hold `L`: a dot with a short fading trail, never stored or undone, system cursor hidden), undo, clear.
 - Seven presets (colour, thickness, transparency on/off and amount, outline on/off and thickness): keys `1` to `7`, the mouse wheel over the toolbar, or a [global hotkey](#global-hotkeys) of your own per preset.
 - Fading is a setting: on or off plus a delay in seconds; strokes then ease out over about 0.6 s. `F` pins the ink on screen so it stops fading.
 - Hide ink without clearing it: `V` or the toolbar's eye button takes every stroke off screen and brings it back exactly as it was (fading pauses meanwhile), for example for a clean screenshot. Drawing, erasing or undo shows it again first; Clear (`E`) still deletes for good. With **Folding the toolbar hides ink** on (the default), the toolbar's fold button hides the ink and keeps the pill folded until it is clicked, which shows the ink again; the collapse after the pointer leaves the pill never hides ink.
@@ -56,6 +56,7 @@ These work in any application, and each is set in Settings. A hotkey that clashe
 | Key | Action |
 |---|---|
 | `P` / `H` / `A` / `T` | pen / highlighter / arrow / text |
+| `R` | eraser |
 | hold `L` | laser |
 | `1` to `7` | preset |
 | `Ctrl+Z` | undo |

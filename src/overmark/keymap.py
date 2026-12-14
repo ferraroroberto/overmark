@@ -26,6 +26,7 @@ _ALIASES = {
 DEFAULT_KEYS: dict[str, str] = {
     "pen": "p",
     "highlighter": "h",
+    "eraser": "r",
     "arrow": "a",
     "text": "t",
     "laser": "l",
@@ -41,6 +42,7 @@ DEFAULT_KEYS: dict[str, str] = {
 ACTION_LABELS: dict[str, str] = {
     "pen": "Pen",
     "highlighter": "Highlighter",
+    "eraser": "Eraser (drag over ink)",
     "arrow": "Arrow",
     "text": "Text label (click, type, Enter)",
     "laser": "Laser (hold)",
