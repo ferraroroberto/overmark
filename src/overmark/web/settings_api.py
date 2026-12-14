@@ -3,10 +3,10 @@
 A save carries the whole ``config.json`` shape. It gets the same checks the settings
 window ran before the page replaced it: every hotkey must parse (a preset's or a window
 tool's, a presenter pane's or the sweep's may be empty), no two hotkeys may share a combo,
-take an in-draw key or a display profile's hotkey, and the keep-awake, recording, screenshot,
-window-tool and presenter values and the sweep's rules must be valid. A display profile or
-workspace change (``checked_layouts``) gets the same hotkey checks. A failed check names the
-problem and changes nothing.
+take an in-draw key or a display profile's hotkey, and the toolbar's unfold side, the keep-awake,
+recording, screenshot, window-tool and presenter values and the sweep's rules must be valid. A
+display profile or workspace change (``checked_layouts``) gets the same hotkey checks. A failed
+check names the problem and changes nothing.
 """
 
 from __future__ import annotations
@@ -40,6 +40,7 @@ from overmark.keepawake import (
     parse_mode,
 )
 from overmark.keymap import ACTION_LABELS, hotkey_clashes, parse_hotkey
+from overmark.placement import parse_fold
 from overmark.presenter.options import (
     MAX_CUE_CHARS,
     MAX_TIMER_MINUTES,
@@ -93,6 +94,7 @@ CHOICES: dict[str, Any] = {
         ["ddagrab", "GPU duplication"],
         ["gdigrab", "GDI (slower)"],
     ],
+    "toolbar_folds": [["left", "Left"], ["centre", "Centre"], ["right", "Right"]],
     "frame_rates": list(FRAME_RATES),
     "jpeg_qualities": list(QUALITY_CHOICES),
     "grid_columns": list(GRID_COLUMN_CHOICES),
@@ -178,6 +180,8 @@ def checked_update(current: Settings, raw: Any, profiles: Layouts | None = None)
         clashes += hotkey_problems(profiles, combos, current.keys)
     if clashes:
         raise SettingsError("Hotkeys clash: " + "; ".join(clashes))
+
+    _check("Toolbar", parse_fold, _block(raw, "toolbar").get("fold"))
 
     awake = _block(raw, "keep_awake")
     _check("Keep-awake", parse_mode, awake.get("mode"))

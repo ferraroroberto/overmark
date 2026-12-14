@@ -30,7 +30,7 @@ def test_keys_sizes_and_toolbar_positions_come_from_the_running_app() -> None:
     current = Settings()
     current.keys["pen"] = "j"
     current.toolbar_positions = {"layout-a": (10, 20)}
-    raw = saved(keys={"pen": "p"}, toolbar={"positions": {}})
+    raw = saved(keys={"pen": "p"}, toolbar__positions={})
     updated = checked_update(current, raw)
     assert updated.keys["pen"] == "j"
     assert updated.toolbar_positions == {"layout-a": (10, 20)}
@@ -47,6 +47,7 @@ def test_keys_sizes_and_toolbar_positions_come_from_the_running_app() -> None:
         ({"recording__name_pattern": "{nope}"}, "Recording: Name pattern has unknown token"),
         ({"recording__bitrate_kbps": -1}, "Recording: Bitrate must be from 0"),
         ({"recording__screen": 99}, "Recording: Screen number must be from 1"),
+        ({"toolbar__fold": "up"}, "Toolbar: Unfold side must be one of"),
         ({"snap__jpeg_quality": 101}, "Screenshot: JPEG quality must be a whole number"),
         ({"snap__file_prefix": "a|b"}, "Screenshot: File prefix cannot contain |"),
         ({"hotkey__screenshot": "ctrl+alt+d"}, "Hotkeys clash: Draw and Screenshot both use"),

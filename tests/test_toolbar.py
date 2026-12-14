@@ -11,11 +11,11 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QMouseEvent  # noqa: E402
 from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget  # noqa: E402
 
-from overmark import config  # noqa: E402
+from overmark import config, placement  # noqa: E402
 from overmark.config import Settings  # noqa: E402
 from overmark.controller import Controller  # noqa: E402
 from overmark.strokes import Tool  # noqa: E402
-from overmark.toolbar import Toolbar  # noqa: E402
+from overmark.toolbar import Toolbar, _layout_key  # noqa: E402
 
 LEFT = Qt.MouseButton.LeftButton
 
@@ -89,6 +89,33 @@ def test_an_empty_part_of_the_pill_drags_and_collapse_waits(app, tmp_path) -> No
     assert bar.expanded and bar.pos() == start + QPoint(0, 150)
     send(bar, QEvent.Type.MouseButtonRelease, corner + QPoint(0, 150))
     assert bar.y() == start.y() + 150
+
+
+@pytest.mark.parametrize("fold", ["left", "centre", "right"])
+def test_unfolding_opens_to_the_chosen_side_and_keeps_the_handle(
+    app, tmp_path, monkeypatch, fold
+) -> None:
+    # The offscreen screen is narrower than the pill, which would clamp every side alike.
+    wide = [placement.Area(0, 0, 4000, 1000)]
+    monkeypatch.setattr("overmark.toolbar._available_areas", lambda: wide)
+    controller = Controller(Settings(toolbar_fold=fold), tmp_path / "config.json")
+    bar = Toolbar(controller)
+    controller.set_toolbar_position(_layout_key(), (2000, 200))
+    bar.place()
+    handle = bar.geometry()
+    assert handle.width() == bar._handle_width()
+
+    bar.expand()
+    pill = bar.geometry()
+    if fold == "right":
+        assert pill.left() == handle.left()
+    elif fold == "left":
+        assert pill.right() == handle.right()
+    else:
+        assert abs(pill.center().x() - handle.center().x()) <= 1
+    bar._drop(pill.center())  # dropped where it opened, nothing moves
+    bar.collapse()
+    assert bar.geometry() == handle
 
 
 def test_every_button_is_named_after_its_tooltip(app, tmp_path) -> None:

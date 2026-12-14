@@ -57,6 +57,7 @@ log = logging.getLogger(__name__)
 
 STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
 SPRITE_MARK = "<!-- icons-sprite -->"  # where the page takes the inline icon sprite
+SHEETS_MARK = "<!-- sheets -->"  # where the page takes its pop-up sheets (sheets.html)
 LOOPBACK_NAMES = frozenset({"127.0.0.1", "localhost", "::1"})
 READ_METHODS = frozenset({"GET", "HEAD"})
 STOP_TIMEOUT_S = 5.0
@@ -177,6 +178,13 @@ def _add_compression_and_timing(app: FastAPI) -> None:
     app.add_middleware(RequestTimingMiddleware)
 
 
+def _page_source(sprite: str) -> str:
+    """index.html with its two parts put in: the icon sprite and the pop-up sheets."""
+    page = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    sheets = (STATIC_DIR / "sheets.html").read_text(encoding="utf-8")
+    return page.replace(SPRITE_MARK, sprite).replace(SHEETS_MARK, sheets)
+
+
 def create_app(
     backend: Backend,
     *,
@@ -215,8 +223,7 @@ def create_app(
 
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request) -> Response:
-        page = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
-        page = stamp_page(page.replace(SPRITE_MARK, sprite), build)
+        page = stamp_page(_page_source(sprite), build)
         etag = fingerprint.etag(git_sha, page)
         headers = {"Cache-Control": PAGE_CACHE, "ETag": etag}
         if matches(request.headers.get("if-none-match"), etag):
