@@ -644,7 +644,7 @@ def test_a_password_set_in_settings_signs_a_device_in_without_a_restart(
     this_pc = TestClient(app, base_url=BASE, client=LOOPBACK)
     with caplog.at_level("DEBUG"):
         saved = _set_password(this_pc, NEW_SECRET)
-    assert saved.json() == {"restart_needed": False}
+    assert saved.json() == {"restart_needed": False, "access_token_created": False}
     assert NEW_SECRET not in caplog.text
     assert NEW_SECRET not in password_file.read_text(encoding="utf-8")
     assert _signs_in(app, NEW_SECRET) == 200
@@ -658,7 +658,10 @@ def test_the_first_password_needs_a_restart_and_the_access_line_says_so(
     this_pc = TestClient(app, base_url=BASE, client=LOOPBACK)
     assert this_pc.get("/api/security/password").json() == {"configured": False}
     assert this_pc.get("/api/access").json()["restart_to_https"] is False
-    assert _set_password(this_pc, NEW_SECRET).json() == {"restart_needed": True}
+    assert _set_password(this_pc, NEW_SECRET).json() == {
+        "restart_needed": True,
+        "access_token_created": False,
+    }
     assert this_pc.get("/api/security/password").json() == {"configured": True}
     access = this_pc.get("/api/access").json()
     assert access["restart_to_https"] is True
