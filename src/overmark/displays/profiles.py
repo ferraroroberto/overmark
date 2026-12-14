@@ -243,16 +243,21 @@ def layouts_to_dict(layouts: Layouts) -> dict[str, Any]:
     }
 
 
+def layout_hotkeys(layouts: Layouts) -> dict[str, str]:
+    """Label to combo for every hotkey a display profile, workspace or scene holds."""
+    return {
+        **{f'Profile "{p.name}"': p.hotkey for p in layouts.profiles if p.hotkey},
+        **{f'Workspace "{w.name}"': w.hotkey for w in layouts.workspaces if w.hotkey},
+        **{f'Scene "{s.name}"': s.hotkey for s in layouts.scenes if s.hotkey},
+    }
+
+
 def hotkey_problems(
     layouts: Layouts, taken: dict[str, str], draw_keys: dict[str, str]
 ) -> list[str]:
     """Clashes between profile, workspace and scene hotkeys, the app's other hotkeys (label to
     combo) and the in-draw keys."""
-    own_keys = {
-        **{f'Profile "{p.name}"': p.hotkey for p in layouts.profiles if p.hotkey},
-        **{f'Workspace "{w.name}"': w.hotkey for w in layouts.workspaces if w.hotkey},
-        **{f'Scene "{s.name}"': s.hotkey for s in layouts.scenes if s.hotkey},
-    }
+    own_keys = layout_hotkeys(layouts)
     # Clashes among the app's other hotkeys alone are the settings checks' to report.
     already = set(hotkey_clashes(taken, draw_keys))
     return [p for p in hotkey_clashes({**taken, **own_keys}, draw_keys) if p not in already]

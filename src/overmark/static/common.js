@@ -10,6 +10,7 @@ const MODIFIERS = ['Control', 'Alt', 'Shift', 'Meta', 'OS'];
 const NAMED_KEYS = {
   Space: 'space', Pause: 'pause', Insert: 'insert', Home: 'home', End: 'end',
   ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down',
+  PrintScreen: 'printscreen',
 };
 
 // Another device signs in once; the server answers with a session cookie, which this page's calls
@@ -64,12 +65,18 @@ export function comboFromEvent(event) {
 
 // A key press in a sheet's hotkey box: the combination it makes goes to set(); Escape, Tab and
 // Enter alone keep their usual job.
-export function captureHotkey(event, set) {
+function takeHotkey(event, set) {
   const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
   if (plain && (event.key === 'Escape' || event.key === 'Tab' || event.key === 'Enter')) return;
   event.preventDefault();
   const combo = comboFromEvent(event);
   if (combo) set(combo);
+}
+
+// Windows gives a browser only the release of Print Screen, so the box listens for both.
+export function captureHotkey(box, set) {
+  box.addEventListener('keydown', (event) => { if (event.code !== 'PrintScreen') takeHotkey(event, set); });
+  box.addEventListener('keyup', (event) => { if (event.code === 'PrintScreen') takeHotkey(event, set); });
 }
 
 export function glyph(className, name) {

@@ -510,6 +510,15 @@
     <div class="settings-page-body">
       <h2 class="settings-group-label" id="groupHotkeys">Hotkeys</h2>
       <section class="card settings-group" aria-labelledby="groupHotkeys">
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-keyboard"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Key preset</span>
+            <span class="settings-row-hint">Many keys at once</span>
+          </span>
+          <select class="settings-row-select" id="keyPresetSelect" data-track="settings.key-preset"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
         <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="toggle_draw" data-title="Draw hotkey" data-track="settings.hotkey-draw">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pencil"></use></svg>
           <span class="settings-row-label">Draw on and off</span>
@@ -531,10 +540,11 @@
         <button type="button" class="settings-row" aria-haspopup="dialog" id="keysRow" data-track="settings.draw-keys">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-keyboard"></use></svg>
           <span class="settings-row-label">Keys while drawing</span>
-          <span class="settings-row-value">Fixed</span>
+          <span class="settings-row-value">View</span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
       </section>
+      <p class="settings-footnote" id="keyPresetNote" hidden></p>
 
       <h2 class="settings-group-label" id="groupAwake">Keep-awake</h2>
       <section class="card settings-group" aria-labelledby="groupAwake">

@@ -63,6 +63,11 @@ MOD_WIN = 0x0008
 _MOD_FLAGS = {"ctrl": MOD_CONTROL, "alt": MOD_ALT, "shift": MOD_SHIFT, "win": MOD_WIN}
 
 
+def combo_label(combo: str) -> str:
+    """A combo as a person reads it: ``"ctrl+shift+a"`` is ``"Ctrl+Shift+A"``."""
+    return "+".join(part.capitalize() for part in combo.split("+"))
+
+
 def normalize_combo(text: str) -> str:
     """Return ``text`` as a canonical combo; raise ``ValueError`` if it is not one key."""
     parts = [p.strip().lower() for p in text.replace(" ", "").split("+")]
@@ -140,6 +145,7 @@ def _virtual_key(key: str) -> int | None:
     named = {
         "space": 0x20,
         "pause": 0x13,
+        "printscreen": 0x2C,
         "insert": 0x2D,
         "home": 0x24,
         "end": 0x23,

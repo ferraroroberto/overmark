@@ -352,10 +352,10 @@ export function bindScenes() {
   $('sceneNewRow').addEventListener('click', () => openScene(null));
   $('sceneSheetDone').addEventListener('click', sceneDone);
   $('sceneName').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); sceneDone(); } });
-  $('sceneHotkey').addEventListener('keydown', (event) => captureHotkey(event, (combo) => {
+  captureHotkey($('sceneHotkey'), (combo) => {
     sceneCombo = combo;
     $('sceneHotkey').value = comboText(combo);
-  }));
+  });
   $('sceneHotkeyClear').addEventListener('click', () => { sceneCombo = ''; $('sceneHotkey').value = ''; });
   $('sceneAddStep').addEventListener('click', () => {
     draftSteps.push({ kind: 'keep_awake', ...FRESH.keep_awake() });
