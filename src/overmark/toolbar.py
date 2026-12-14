@@ -154,24 +154,7 @@ class Toolbar(CaptureHidden):
         self.draw_button.setCheckable(True)
         panel_row.addWidget(self.draw_button)
 
-        self.tool_buttons: dict[Tool, QToolButton] = {}
-        for tool, glyph, tip in (
-            (Tool.PEN, "pencil", "Pen (P)"),
-            (Tool.HIGHLIGHTER, "highlighter", "Highlighter (H)"),
-            (Tool.ARROW, "arrow-up-right", "Arrow (A)"),
-            (Tool.TEXT, "type", "Text label (T)"),
-        ):
-            button = self._button(glyph, tip, lambda _=False, t=tool: controller.set_tool(t))
-            button.setCheckable(True)
-            self.tool_buttons[tool] = button
-            panel_row.addWidget(button)
-
-        self.swatches: list[_Swatch] = []
-        for i in range(len(controller.settings.presets)):
-            swatch = _Swatch(i)
-            swatch.clicked.connect(lambda _=False, n=i: controller.select_preset(n))
-            self.swatches.append(swatch)
-            panel_row.addWidget(swatch)
+        self._add_ink_choices(panel_row)
 
         for glyph, tip, slot in (
             ("rotate-ccw", "Undo (Ctrl+Z)", controller.undo),
@@ -203,12 +186,39 @@ class Toolbar(CaptureHidden):
         self.apply_theme()
         self.refresh()
 
-    def _button(self, glyph: str, tip: str, slot) -> QToolButton:
+    def _add_ink_choices(self, row: QHBoxLayout) -> None:
+        """The tool buttons, then one swatch per preset."""
+        controller = self.controller
+        self.tool_buttons: dict[Tool, QToolButton] = {}
+        for tool, glyph, tip in (
+            (Tool.PEN, "pencil", "Pen (P)"),
+            (Tool.HIGHLIGHTER, "highlighter", "Highlighter (H)"),
+            (Tool.ERASER, None, "Eraser (R)"),  # the icon sprite has no eraser glyph
+            (Tool.ARROW, "arrow-up-right", "Arrow (A)"),
+            (Tool.TEXT, "type", "Text label (T)"),
+        ):
+            button = self._button(glyph, tip, lambda _=False, t=tool: controller.set_tool(t))
+            if glyph is None:
+                button.setText("Eraser")
+                button.setObjectName("eraserTool")
+            button.setCheckable(True)
+            self.tool_buttons[tool] = button
+            row.addWidget(button)
+
+        self.swatches: list[_Swatch] = []
+        for i in range(len(controller.settings.presets)):
+            swatch = _Swatch(i)
+            swatch.clicked.connect(lambda _=False, n=i: controller.select_preset(n))
+            self.swatches.append(swatch)
+            row.addWidget(swatch)
+
+    def _button(self, glyph: str | None, tip: str, slot) -> QToolButton:
         button = QToolButton()
         button.setAutoRaise(True)  # hover tints the glyph through the icon's Active mode
         button.setIconSize(QSize(theme.ICON_TOOLBAR, theme.ICON_TOOLBAR))
         _label(button, tip)
-        self._glyphs[button] = glyph
+        if glyph is not None:
+            self._glyphs[button] = glyph
         button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.clicked.connect(slot)

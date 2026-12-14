@@ -23,6 +23,7 @@ ERASER_RADIUS_PX = 12.0
 TOOL_ACTIONS = {
     "pen": Tool.PEN,
     "highlighter": Tool.HIGHLIGHTER,
+    "eraser": Tool.ERASER,
     "arrow": Tool.ARROW,
     "text": Tool.TEXT,
 }
@@ -131,6 +132,8 @@ class Controller(QObject):
     def draw_with_preset(self, index: int) -> None:
         """A preset's global hotkey: pick the preset and start drawing, from anywhere."""
         self.select_preset(index)
+        if self.tool is Tool.ERASER:
+            self.set_tool(Tool.PEN)  # "start drawing" must not leave the pointer erasing
         self.set_drawing(True)
 
     def step_preset(self, delta: int) -> None:
@@ -162,7 +165,7 @@ class Controller(QObject):
             return
         if erase or not self.laser_active:
             self.show_ink()  # new ink, or the eraser, never acts on an invisible layer
-        if erase:
+        if erase or (self.tool is Tool.ERASER and not self.laser_active):
             self.erase(x, y)
             return
         if self.laser_active:
@@ -187,7 +190,8 @@ class Controller(QObject):
             self.laser.add(x, y, time.monotonic())
             self._refresh_laser()
             return
-        if erase:
+        # A stroke already under way stays a stroke if the Eraser is picked mid-drag.
+        if erase or (self.tool is Tool.ERASER and self._active is None):
             self.erase(x, y)
             return
         stroke = self._active

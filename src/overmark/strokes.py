@@ -18,6 +18,7 @@ class Tool(StrEnum):
     HIGHLIGHTER = "highlighter"
     ARROW = "arrow"
     TEXT = "text"
+    ERASER = "eraser"  # selectable only: removes strokes, never makes one
 
 
 @dataclass(frozen=True)

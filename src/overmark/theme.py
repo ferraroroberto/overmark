@@ -137,6 +137,7 @@ def stylesheet(t: dict[str, str]) -> str:
     QToolButton:hover {{ color: {t["fg"]}; }}
     QToolButton:checked {{ background: {t["accent_soft"]}; color: {t["accent_text"]}; }}
     QToolButton#drawToggle {{ padding: 0 {SPACE_MD}px; }}
+    QToolButton#eraserTool {{ padding: 0 {SPACE_SM}px; }}
     QToolButton#drawToggle:checked {{ background: {t["accent_fill"]}; color: {t["accent_fg"]}; }}
     QToolTip {{
         background: {t["card"]}; color: {t["fg"]}; border: 1px solid {t["border"]};
