@@ -34,6 +34,7 @@ class Controller(QObject):
     mode_changed = Signal(bool)
     tool_changed = Signal()
     laser_changed = Signal(bool)
+    ink_hidden_changed = Signal(bool)
     cheat_sheet_requested = Signal()
     settings_changed = Signal()
     restore_focus_requested = Signal()
@@ -159,6 +160,8 @@ class Controller(QObject):
     def pointer_down(self, x: float, y: float, pressure: float = 1.0, erase: bool = False) -> None:
         if not self.drawing:
             return
+        if erase or not self.laser_active:
+            self.show_ink()  # new ink, or the eraser, never acts on an invisible layer
         if erase:
             self.erase(x, y)
             return
@@ -216,6 +219,7 @@ class Controller(QObject):
         if self.editing is not None:
             self._cancel_text()
             return
+        self.show_ink()  # what undo changes must be seen
         self._emit_area(self.board.undo(time.monotonic()))
         self._update_ticker()
 
@@ -223,6 +227,36 @@ class Controller(QObject):
         self._cancel_text()
         if self.board.clear():
             self.changed.emit(QRectF())
+        self.show_ink()  # nothing is left to hide
+
+    @property
+    def ink_hidden(self) -> bool:
+        return self.board.hidden
+
+    def toggle_ink_hidden(self) -> None:
+        if self.board.hidden:
+            self.show_ink()
+        else:
+            self.hide_ink()
+
+    def hide_ink(self) -> None:
+        """Take the ink off screen, keeping every stroke; fading pauses until it is shown."""
+        self._commit_text()
+        self._finish_active()
+        if not self.board.hide(time.monotonic()):
+            return
+        log.info("ℹ️ ink hidden (%d strokes kept)", len(self.board.strokes))
+        self.changed.emit(QRectF())
+        self._update_ticker()
+        self.ink_hidden_changed.emit(True)
+
+    def show_ink(self) -> None:
+        if not self.board.show(time.monotonic()):
+            return
+        log.info("ℹ️ ink shown (%d strokes)", len(self.board.strokes))
+        self.changed.emit(QRectF())
+        self._update_ticker()
+        self.ink_hidden_changed.emit(False)
 
     def pin(self) -> None:
         pinned = self.board.pin_all()
@@ -270,6 +304,8 @@ class Controller(QObject):
             self.clear()
         elif action == "pin":
             self.pin()
+        elif action == "hide":
+            self.toggle_ink_hidden()
         elif action == "cheat_sheet":
             self.cheat_sheet_requested.emit()
         elif action and action.startswith("preset_"):
@@ -371,7 +407,8 @@ class Controller(QObject):
 
     def _update_ticker(self) -> None:
         fade_on = self.settings.fade.enabled
-        needed = self.laser_active or self.board.needs_fade_ticks(enabled=fade_on)
+        fading = not self.board.hidden and self.board.needs_fade_ticks(enabled=fade_on)
+        needed = self.laser_active or fading
         if needed and not self._ticker.isActive():
             self._ticker.start()
         elif not needed and self._ticker.isActive():
@@ -381,6 +418,11 @@ class Controller(QObject):
         now = time.monotonic()
         fade_cfg = self.settings.fade
         area: Rect | None = None
+        if self.board.hidden:  # fading pauses while the ink is hidden; the laser still ticks
+            if self.laser_active:
+                self._refresh_laser()
+            self._update_ticker()
+            return
         for stroke in self.board.strokes:
             if stroke.finished_at is None or stroke.pinned or not fade_cfg.enabled:
                 continue

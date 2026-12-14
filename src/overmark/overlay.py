@@ -145,9 +145,10 @@ class OverlayWindow(QWidget):
         dpr = self.devicePixelRatioF()
         now = time.monotonic()
         settings = self.controller.settings
+        board = self.controller.board
         self.renderer.paint(
             painter,
-            self.controller.board.paint_order(),
+            [] if board.hidden else board.paint_order(),
             origin=origin,
             dpr=dpr,
             clip=clip,

@@ -150,6 +150,8 @@ class Settings:
     sweep: SweepOptions = field(default_factory=SweepOptions)
     # Screen-layout key to the toolbar's top-centre point, written when it is dragged.
     toolbar_positions: dict[str, tuple[int, int]] = field(default_factory=dict)
+    # A deliberate fold of the toolbar hides the ink and unfolding shows it again.
+    fold_hides_ink: bool = True
     # Whether the settings page opens from other devices once an app password is set; read when
     # the tray starts, so a change takes effect on the next start.
     remote_access: bool = True
@@ -297,6 +299,7 @@ def settings_from_dict(raw: dict[str, Any]) -> Settings:
 
     fade_raw = raw.get("fade") if isinstance(raw.get("fade"), dict) else {}
     sizes_raw = raw.get("sizes") if isinstance(raw.get("sizes"), dict) else {}
+    toolbar_raw = raw.get("toolbar") if isinstance(raw.get("toolbar"), dict) else {}
     screens_raw = raw.get("screens") if isinstance(raw.get("screens"), dict) else {}
 
     presets_raw = raw.get("presets") if isinstance(raw.get("presets"), list) else []
@@ -347,6 +350,7 @@ def settings_from_dict(raw: dict[str, Any]) -> Settings:
         presenter=presenter_from_dict(raw.get("presenter")),
         sweep=sweep_from_dict(raw.get("sweep")),
         toolbar_positions=_toolbar_positions_from(raw.get("toolbar")),
+        fold_hides_ink=_flag(toolbar_raw.get("fold_hides_ink"), True),
         remote_access=remote_access_enabled(raw),
     )
 
@@ -399,7 +403,10 @@ def settings_to_dict(settings: Settings) -> dict[str, Any]:
         "windows": windows_to_dict(settings.windows),
         "presenter": presenter_to_dict(settings.presenter),
         "sweep": sweep_to_dict(settings.sweep),
-        "toolbar": {"positions": {k: list(v) for k, v in settings.toolbar_positions.items()}},
+        "toolbar": {
+            "fold_hides_ink": settings.fold_hides_ink,
+            "positions": {k: list(v) for k, v in settings.toolbar_positions.items()},
+        },
         "remote_access": settings.remote_access,
     }
 

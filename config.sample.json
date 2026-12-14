@@ -225,6 +225,7 @@
     ]
   },
   "toolbar": {
+    "fold_hides_ink": true,
     "positions": {}
   },
   "remote_access": true

@@ -118,6 +118,8 @@ class Toolbar(CaptureHidden):
         super().__init__()
         self.controller = controller
         self.expanded = False
+        # Folded on purpose (fold button or hide key): hover no longer expands it, a click does.
+        self.folded = False
         self.setWindowTitle("Overmark toolbar")
         self.dragging = False
         self._press: QPoint | None = None  # pointer at a left press that may become a drag
@@ -134,7 +136,7 @@ class Toolbar(CaptureHidden):
 
         self._glyphs: dict[QToolButton, str] = {}
         self.handle = self._button(
-            theme.BRAND_GLYPH, "Overmark: hover or click to expand", self.expand
+            theme.BRAND_GLYPH, "Overmark: hover or click to expand", self.unfold
         )
         row.addWidget(self.handle)
 
@@ -177,12 +179,15 @@ class Toolbar(CaptureHidden):
             ("pin", "Pin ink so it stops fading (F)", controller.pin),
         ):
             panel_row.addWidget(self._button(glyph, tip, slot))
+        self.ink_button = self._button("eye-off", "", controller.toggle_ink_hidden)
+        panel_row.addWidget(self.ink_button)
         self.awake_button = self._button("sun", "", controller.toggle_keep_awake)
         self.awake_button.setCheckable(True)
         panel_row.addWidget(self.awake_button)
         for glyph, tip, slot in (
             ("keyboard", "Cheat-sheet (?)", controller.cheat_sheet_requested.emit),
             ("settings", "Settings", self.settings_requested.emit),
+            ("chevron-left", "Fold toolbar", self.fold),
         ):
             panel_row.addWidget(self._button(glyph, tip, slot))
         row.addWidget(self.panel)
@@ -194,6 +199,7 @@ class Toolbar(CaptureHidden):
         controller.mode_changed.connect(lambda _on: self.refresh())
         controller.tool_changed.connect(self.refresh)
         controller.settings_changed.connect(self.refresh)
+        controller.ink_hidden_changed.connect(self._follow_ink)
         self.apply_theme()
         self.refresh()
 
@@ -229,12 +235,23 @@ class Toolbar(CaptureHidden):
         armed = c.settings.keep_awake.enabled
         self.awake_button.setChecked(armed)
         _label(self.awake_button, f"Keep display awake: {'on' if armed else 'off'}")
+        hidden = c.ink_hidden
+        self._set_glyph(self.ink_button, "eye" if hidden else "eye-off")
+        _label(self.ink_button, "Show ink (V)" if hidden else "Hide ink (V)")
+        self._set_glyph(self.handle, "eye-off" if hidden else theme.BRAND_GLYPH)
         _label(
             self.handle,
-            f"Overmark: {c.settings.toggle_hotkey.upper()} toggles drawing; hover to expand"
+            f"Overmark: {c.settings.toggle_hotkey.upper()} toggles drawing; "
+            + ("click to unfold" if self.folded else "hover to expand")
+            + ("; ink hidden" if hidden else "")
             + ("; keep-awake on" if armed else "")
         )
         self.place()
+
+    def _set_glyph(self, button: QToolButton, glyph: str) -> None:
+        if self._glyphs[button] != glyph:
+            self._glyphs[button] = glyph
+            button.setIcon(icons.icon(glyph, theme.tokens()))
 
     # ----- position and drag -----------------------------------------------------
 
@@ -323,8 +340,39 @@ class Toolbar(CaptureHidden):
             self.handle.show()
             self.place()
 
-    def enterEvent(self, event) -> None:  # noqa: N802 (Qt override)
+    def fold(self) -> None:
+        """A deliberate fold: it stays folded until clicked, and may hide the ink."""
+        self.folded = True
+        self.collapse()
+        if self.controller.settings.fold_hides_ink:
+            self.controller.hide_ink()
+        self.refresh()
+
+    def unfold(self) -> None:
+        """The handle's click: expand, and bring back ink a deliberate fold hid."""
+        was_folded, self.folded = self.folded, False
         self.expand()
+        if was_folded and self.controller.settings.fold_hides_ink:
+            self.controller.show_ink()
+        self.refresh()
+
+    def _follow_ink(self, hidden: bool) -> None:
+        """Hiding or showing ink elsewhere (key, button, a new stroke) moves the fold with it.
+
+        Only the folded flag follows when ink comes back: the pointer may be far away, so the
+        pill is not expanded under it.
+        """
+        if self.controller.settings.fold_hides_ink:
+            if hidden and not self.folded:
+                self.folded = True
+                self.collapse()
+            elif not hidden:
+                self.folded = False
+        self.refresh()
+
+    def enterEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        if not self.folded:  # the hover-out auto-collapse and this re-expand never touch ink
+            self.expand()
         super().enterEvent(event)
 
     def leaveEvent(self, event) -> None:  # noqa: N802 (Qt override)
