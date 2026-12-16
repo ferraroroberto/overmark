@@ -30,6 +30,7 @@ HEX = re.compile(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b")
 USED = [
     theme.BRAND_GLYPH,
     "highlighter",
+    "eraser",
     "arrow-up-right",
     "type",
     "rotate-ccw",
