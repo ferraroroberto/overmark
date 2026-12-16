@@ -152,7 +152,8 @@ def test_the_toolbar_button_and_cheat_sheet_offer_the_eraser(app, tmp_path) -> N
     button = bar.tool_buttons[Tool.ERASER]
     button.click()
     assert c.tool is Tool.ERASER and button.isChecked()
-    assert button.text() == "Eraser" and button.accessibleName() == "Eraser (R)"
+    assert not button.icon().isNull() and not button.text()
+    assert button.toolTip() == button.accessibleName() == "Eraser (R)"
     sheet = CheatSheet(c)
     texts = {label.text() for label in sheet.findChildren(QLabel)}
     assert {"R", "Eraser (drag over ink)"} <= texts

@@ -197,14 +197,11 @@ class Toolbar(CaptureHidden):
         for tool, glyph, tip in (
             (Tool.PEN, "pencil", "Pen (P)"),
             (Tool.HIGHLIGHTER, "highlighter", "Highlighter (H)"),
-            (Tool.ERASER, None, "Eraser (R)"),  # the icon sprite has no eraser glyph
+            (Tool.ERASER, "eraser", "Eraser (R)"),
             (Tool.ARROW, "arrow-up-right", "Arrow (A)"),
             (Tool.TEXT, "type", "Text label (T)"),
         ):
             button = self._button(glyph, tip, lambda _=False, t=tool: controller.set_tool(t))
-            if glyph is None:
-                button.setText("Eraser")
-                button.setObjectName("eraserTool")
             button.setCheckable(True)
             self.tool_buttons[tool] = button
             row.addWidget(button)
@@ -216,13 +213,12 @@ class Toolbar(CaptureHidden):
             self.swatches.append(swatch)
             row.addWidget(swatch)
 
-    def _button(self, glyph: str | None, tip: str, slot) -> QToolButton:
+    def _button(self, glyph: str, tip: str, slot) -> QToolButton:
         button = QToolButton()
         button.setAutoRaise(True)  # hover tints the glyph through the icon's Active mode
         button.setIconSize(QSize(theme.ICON_TOOLBAR, theme.ICON_TOOLBAR))
         _label(button, tip)
-        if glyph is not None:
-            self._glyphs[button] = glyph
+        self._glyphs[button] = glyph
         button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.clicked.connect(slot)
