@@ -72,6 +72,16 @@ class Connected:
     screen: Screen
 
 
+@dataclass(frozen=True)
+class Present:
+    """A monitor Windows can drive now, switched on or off."""
+
+    key: str  # the graphics adapter and output, stable while the monitor stays on that port
+    fingerprint: str
+    name: str
+    active: Connected | None = None  # its device and mode while it is switched on
+
+
 @dataclass
 class Profile:
     name: str
@@ -93,6 +103,15 @@ class Plan:
     changes: list[Connected]  # each device with the mode the profile gives it
     missing: list[str]  # the profile's screens that are not connected
     untouched: list[str]  # connected screens the profile does not hold
+
+
+@dataclass
+class Choice:
+    """Which monitors a profile switches on, and which it cannot place or switches off."""
+
+    on: list[tuple[Present, Screen]]  # each monitor to light, with the screen the profile gives it
+    missing: list[str]  # the profile's screens that are not connected
+    off: list[str]  # connected monitors the profile does not hold
 
 
 # ----- EDID --------------------------------------------------------------------------------
@@ -330,3 +349,53 @@ def plan(profile: Profile, connected: list[Connected]) -> Plan:
         changes.append(Connected(match.pop(0).device, wanted))
     untouched = [c.screen.name or c.device for group in pending.values() for c in group]
     return Plan(changes, missing, untouched)
+
+
+def choose(profile: Profile, present: list[Present]) -> Choice:
+    """Pair each of the profile's screens with a monitor of the same fingerprint, on or off now.
+
+    Monitors that are on pair first, left to right then top to bottom, so two identical
+    monitors without a serial number keep their sides. Whatever is left over is switched off.
+    """
+
+    def order(item: Present) -> tuple[int, int, int, str]:
+        shown = item.active
+        return (0, shown.screen.x, shown.screen.y, item.key) if shown else (1, 0, 0, item.key)
+
+    pending: dict[str, list[Present]] = {}
+    for item in sorted(present, key=order):
+        pending.setdefault(item.fingerprint, []).append(item)
+    on, missing = [], []
+    for wanted in sorted(profile.screens, key=lambda s: (s.x, s.y)):
+        match = pending.get(wanted.fingerprint)
+        if not match:
+            missing.append(wanted.name or wanted.fingerprint)
+            continue
+        on.append((match.pop(0), wanted))
+    off = [item.name or item.key for group in pending.values() for item in group]
+    return Choice(on, missing, off)
+
+
+def assign_sources(
+    wanted: list[tuple[str, int | None]], allowed: dict[str, set[int]]
+) -> dict[str, int] | None:
+    """A video source for each monitor key to switch on, or None when there are too few.
+
+    A monitor already on keeps its source while nothing else wants it; the others take the
+    lowest source they can use that is still free.
+    """
+    taken: set[int] = set()
+    given: dict[str, int] = {}
+    for key, current in wanted:
+        if current is not None and current in allowed.get(key, set()) and current not in taken:
+            given[key] = current
+            taken.add(current)
+    for key, _current in wanted:
+        if key in given:
+            continue
+        free = sorted(allowed.get(key, set()) - taken)
+        if not free:
+            return None
+        given[key] = free[0]
+        taken.add(free[0])
+    return given

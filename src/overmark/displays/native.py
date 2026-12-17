@@ -1,8 +1,9 @@
 """ctypes calls into user32 for display profiles: read the connected screens, change their modes.
 
-``QueryDisplayConfig`` names each active monitor and the GDI device that drives it; the EDID
-under the monitor's registry key gives its fingerprint; ``EnumDisplaySettingsEx`` reads its
-mode and ``ChangeDisplaySettingsEx`` sets one. None of these needs administrator rights. Off
+``QueryDisplayConfig`` names each monitor Windows can drive, and the GDI device of those that
+are on; the EDID under the monitor's registry key gives its fingerprint;
+``SetDisplayConfig`` switches monitors on and off; ``EnumDisplaySettingsEx`` reads a mode and
+``ChangeDisplaySettingsEx`` sets one. None of these needs administrator rights. Off
 Windows every call returns a neutral value, so importing this module never fails.
 """
 
@@ -13,13 +14,26 @@ import logging
 import sys
 from ctypes import wintypes
 
-from overmark.displays.profiles import Connected, Screen, device_path_parts, parse_edid
+from overmark.displays.profiles import (
+    Connected,
+    Present,
+    Screen,
+    assign_sources,
+    device_path_parts,
+    parse_edid,
+)
 
 log = logging.getLogger(__name__)
 
 IS_WINDOWS = sys.platform == "win32"
 
+QDC_ALL_PATHS = 0x1
 QDC_ONLY_ACTIVE_PATHS = 0x2
+DISPLAYCONFIG_PATH_ACTIVE = 0x1
+PATH_MODE_IDX_INVALID = 0xFFFFFFFF
+SDC_TOPOLOGY_SUPPLIED = 0x10
+SDC_APPLY = 0x80
+SDC_ALLOW_PATH_ORDER_CHANGES = 0x2000
 DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME = 1
 DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME = 2
 ERROR_SUCCESS = 0
@@ -47,6 +61,14 @@ DISP_CHANGE_TEXT = {
     -4: "the request was malformed",
     -5: "the request was malformed",
     -6: "the screens cannot be arranged that way",
+}
+# What each SetDisplayConfig error means, for a notice.
+SDC_ERROR_TEXT = {
+    5: "access was denied (display changes need the signed-in console session)",
+    31: "the graphics driver would not run that combination of screens",
+    50: "the graphics driver does not support that arrangement",
+    87: "Windows rejected the screen arrangement",
+    1610: "the display configuration is not available",
 }
 ENUM_DISPLAY_KEY = r"SYSTEM\CurrentControlSet\Enum\DISPLAY"
 
@@ -174,6 +196,14 @@ if IS_WINDOWS:
     _user32.QueryDisplayConfig.restype = wintypes.LONG
     _user32.DisplayConfigGetDeviceInfo.argtypes = [ctypes.POINTER(_InfoHeader)]
     _user32.DisplayConfigGetDeviceInfo.restype = wintypes.LONG
+    _user32.SetDisplayConfig.argtypes = [
+        ctypes.c_uint32,
+        ctypes.POINTER(_PathInfo),
+        ctypes.c_uint32,
+        ctypes.c_void_p,
+        ctypes.c_uint32,
+    ]
+    _user32.SetDisplayConfig.restype = wintypes.LONG
     _user32.EnumDisplaySettingsExW.argtypes = [
         wintypes.LPCWSTR,
         wintypes.DWORD,
@@ -198,19 +228,18 @@ def remote_session() -> bool:
     return IS_WINDOWS and bool(_user32.GetSystemMetrics(SM_REMOTESESSION))
 
 
-def _active_paths() -> list[_PathInfo]:
+def _paths(scope: int) -> list[_PathInfo]:
+    """The display paths of ``scope``: the active ones, or every one Windows knows."""
     for _ in range(QUERY_ATTEMPTS):
         paths, modes = ctypes.c_uint32(), ctypes.c_uint32()
-        error = _user32.GetDisplayConfigBufferSizes(
-            QDC_ONLY_ACTIVE_PATHS, ctypes.byref(paths), ctypes.byref(modes)
-        )
+        error = _user32.GetDisplayConfigBufferSizes(scope, ctypes.byref(paths), ctypes.byref(modes))
         if error != ERROR_SUCCESS:
             log.warning("⚠️ GetDisplayConfigBufferSizes failed (error %d)", error)
             return []
         path_array = (_PathInfo * paths.value)()
         mode_buffer = ctypes.create_string_buffer(MODE_INFO_BYTES * max(modes.value, 1))
         error = _user32.QueryDisplayConfig(
-            QDC_ONLY_ACTIVE_PATHS,
+            scope,
             ctypes.byref(paths),
             path_array,
             ctypes.byref(modes),
@@ -277,51 +306,125 @@ def _current_mode(device: str) -> _DevMode | None:
     return mode
 
 
-def connected() -> list[Connected]:
-    """Every active monitor with its device, fingerprint, name and current mode."""
+def _target_key(path: _PathInfo) -> str:
+    adapter = path.targetInfo.adapterId
+    return f"{adapter.HighPart:x}.{adapter.LowPart:x}.{path.targetInfo.id}"
+
+
+def present() -> list[Present]:
+    """Every monitor Windows can drive, switched on or not, with its device and mode when on."""
     if not IS_WINDOWS:
         return []
+    chosen: dict[str, _PathInfo] = {}
+    for path in _paths(QDC_ALL_PATHS):
+        on = bool(path.flags & DISPLAYCONFIG_PATH_ACTIVE)
+        if path.targetInfo.targetAvailable or on:
+            key = _target_key(path)
+            if on or key not in chosen:  # a monitor that is on is described by its live path
+                chosen[key] = path
     result = []
-    seen: set[str] = set()
-    for path in _active_paths():
-        source, target = _SourceName(), _TargetName()
+    for key, path in chosen.items():
+        target = _TargetName()
         if not _device_info(
-            source,
-            DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME,
-            path.sourceInfo.adapterId,
-            path.sourceInfo.id,
-        ) or not _device_info(
             target,
             DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME,
             path.targetInfo.adapterId,
             path.targetInfo.id,
         ):
             continue
-        device = source.viewGdiDeviceName
-        if device in seen:
-            continue  # a duplicated (mirrored) screen: the source is set once
-        seen.add(device)
-        mode = _current_mode(device)
-        if mode is None:
-            continue
         fingerprint, name = _identity(target)
-        result.append(
-            Connected(
-                device,
-                Screen(
-                    fingerprint=fingerprint,
-                    name=name,
-                    x=mode.dmPosition.x,
-                    y=mode.dmPosition.y,
-                    width=mode.dmPelsWidth,
-                    height=mode.dmPelsHeight,
-                    refresh_hz=mode.dmDisplayFrequency,
-                    orientation=mode.dmDisplayOrientation * 90,
-                    primary=mode.dmPosition.x == 0 and mode.dmPosition.y == 0,
-                ),
-            )
-        )
+        result.append(Present(key, fingerprint, name, _live(path, fingerprint, name)))
     return result
+
+
+def _live(path: _PathInfo, fingerprint: str, name: str) -> Connected | None:
+    """The device and mode of a monitor that is on; None for one that is off."""
+    if not path.flags & DISPLAYCONFIG_PATH_ACTIVE:
+        return None
+    source = _SourceName()
+    if not _device_info(
+        source,
+        DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME,
+        path.sourceInfo.adapterId,
+        path.sourceInfo.id,
+    ):
+        return None
+    device = source.viewGdiDeviceName
+    mode = _current_mode(device)
+    if mode is None:
+        return None
+    return Connected(
+        device,
+        Screen(
+            fingerprint=fingerprint,
+            name=name,
+            x=mode.dmPosition.x,
+            y=mode.dmPosition.y,
+            width=mode.dmPelsWidth,
+            height=mode.dmPelsHeight,
+            refresh_hz=mode.dmDisplayFrequency,
+            orientation=mode.dmDisplayOrientation * 90,
+            primary=mode.dmPosition.x == 0 and mode.dmPosition.y == 0,
+        ),
+    )
+
+
+def connected() -> list[Connected]:
+    """Every monitor that is on, with its device, fingerprint, name and current mode."""
+    seen: set[str] = set()
+    result = []
+    for item in present():
+        if item.active is not None and item.active.device not in seen:
+            seen.add(item.active.device)  # a duplicated (mirrored) screen: the source is set once
+            result.append(item.active)
+    return result
+
+
+def set_topology(keys: list[str]) -> str | None:
+    """Switch exactly the monitors ``keys`` name on and every other one off; the reason when
+    Windows refuses, else None. Modes and positions are set afterwards, by ``apply``."""
+    if not IS_WINDOWS:
+        return "Display profiles need Windows."
+    paths = _paths(QDC_ALL_PATHS)
+    if not paths:
+        return "Windows would not list the screens."
+    allowed: dict[str, set[int]] = {}
+    current: dict[str, int] = {}
+    for path in paths:
+        key = _target_key(path)
+        if path.targetInfo.targetAvailable:
+            allowed.setdefault(key, set()).add(path.sourceInfo.id)
+        if path.flags & DISPLAYCONFIG_PATH_ACTIVE:
+            current[key] = path.sourceInfo.id
+    lost = [key for key in keys if key not in allowed]
+    if lost:
+        return "A screen of the profile was unplugged while it was being applied."
+    sources = assign_sources([(key, current.get(key)) for key in keys], allowed)
+    if sources is None:
+        return "Windows has too few video outputs for those screens."
+    chosen = []
+    for path in paths:
+        key = _target_key(path)
+        if sources.get(key) == path.sourceInfo.id and path.targetInfo.targetAvailable:
+            # Windows picks each mode itself for a supplied topology: no mode entries.
+            wanted = _PathInfo.from_buffer_copy(path)
+            wanted.flags |= DISPLAYCONFIG_PATH_ACTIVE
+            wanted.sourceInfo.modeInfoIdx = PATH_MODE_IDX_INVALID
+            wanted.targetInfo.modeInfoIdx = PATH_MODE_IDX_INVALID
+            chosen.append(wanted)
+    array = (_PathInfo * len(chosen))(*chosen)
+    error = _user32.SetDisplayConfig(
+        len(chosen),
+        array,
+        0,
+        None,
+        SDC_APPLY | SDC_TOPOLOGY_SUPPLIED | SDC_ALLOW_PATH_ORDER_CHANGES,
+    )
+    if error != ERROR_SUCCESS:
+        log.warning("⚠️ SetDisplayConfig(%d screen(s)) returned %d", len(chosen), error)
+        return f"{SDC_ERROR_TEXT.get(error, f'Windows refused the change (code {error})')}."
+    log.info("ℹ️ screens switched: %d on, the rest off", len(chosen))
+    return None
 
 
 def _change_text(result: int) -> str:
