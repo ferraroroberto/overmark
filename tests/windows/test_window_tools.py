@@ -27,6 +27,7 @@ class Desktop:
         self.frames: dict[int, Rect] = {}
         self.names: dict[int, tuple[str, str]] = {}
         self.elevated: set[int] = set()
+        self.unreadable: set[int] = set()  # elevated, and its elevation cannot be read either
         self.frozen: set[int] = set()  # refuses to move but reports success
         self.topmost: set[int] = set()
         self.maximized: set[int] = set()
@@ -85,7 +86,7 @@ class Desktop:
             title=lambda h: desk.names[h][0],
             process_name=lambda h: desk.names[h][1],
             self_elevated=lambda: False,
-            window_elevated=lambda h: h in desk.elevated,
+            window_elevated=lambda h: None if h in desk.unreadable else h in desk.elevated,
             is_topmost=lambda h: h in desk.topmost,
             set_topmost=set_topmost,
             is_window=lambda h: h in desk.frames,
@@ -175,6 +176,27 @@ def test_an_elevated_window_is_named_and_left_alone(desk, tools) -> None:
     assert len(tools.notices) == 2
     assert all('"Admin console" (console.exe)' in n for n in tools.notices)
     assert "runs as administrator" in tools.notices[1]
+
+
+def test_a_window_whose_elevation_is_unreadable_is_still_named_by_the_denial(desk, tools) -> None:
+    desk.focused = desk.add(1, Rect(100, 100, 500, 400), "Admin console", "console.exe")
+    desk.elevated.add(1)
+    desk.unreadable.add(1)
+    tools.snap("left")
+    tools.toggle_pin()
+    assert desk.frames[1] == Rect(100, 100, 500, 400)
+    assert len(tools.notices) == 2
+    assert all("runs as administrator and Overmark does not" in n for n in tools.notices)
+
+
+def test_a_denied_token_marks_a_window_as_elevated(monkeypatch) -> None:
+    advapi = SimpleNamespace(OpenProcessToken=lambda *_: 0)
+    monkeypatch.setattr(native, "_advapi32", advapi, raising=False)
+    monkeypatch.setattr(native.ctypes, "get_last_error", lambda: native.ERROR_ACCESS_DENIED)
+    assert native._token_elevated(1, denied=True) is True
+    assert native._token_elevated(1) is None
+    monkeypatch.setattr(native.ctypes, "get_last_error", lambda: 87)
+    assert native._token_elevated(1, denied=True) is None
 
 
 def test_a_window_that_silently_ignores_the_move_is_named(desk, tools) -> None:

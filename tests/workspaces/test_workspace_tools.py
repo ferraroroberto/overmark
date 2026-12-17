@@ -207,7 +207,7 @@ def test_a_start_failure_a_store_app_and_an_administrator_window_are_each_named(
     assert notice.startswith('Workspace "Writing": 0 of 3 windows in place.')
     assert "Could not start notes.exe: notes.exe is no longer installed there." in notice
     assert "Could not start ApplicationFrameHost.exe" in notice
-    assert "Windows refused to move" in notice and "(sheets.exe)" in notice
+    assert "Cannot move" in notice and "(sheets.exe)" in notice
 
 
 def test_a_missing_screen_sends_the_window_to_screen_1_and_says_so(tools, desk: Desk) -> None:
