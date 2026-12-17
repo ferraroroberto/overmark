@@ -52,6 +52,17 @@ def describe(api: ModuleType, hwnd: int) -> str:
     return f'"{text}"' if text else (program or "the window")
 
 
+def refusal(api: ModuleType, hwnd: int, verb: str, error: int) -> str:
+    """The notice for a window Windows refused: access denied is User Interface Privilege
+    Isolation, a normal process acting on an administrator's window, so it names that."""
+    if error == native.ERROR_ACCESS_DENIED:
+        return (
+            f"Cannot {verb} {describe(api, hwnd)}: it runs as administrator and Overmark does not."
+        )
+    shown = f" (error {error})" if error else ""
+    return f"Windows refused to {verb} {describe(api, hwnd)}{shown}; it may run as administrator."
+
+
 def place(api: ModuleType, hwnd: int, target: Rect) -> str | None:
     """Put the visible frame of ``hwnd`` at ``target``; a message when it would not go."""
     if api.is_maximized(hwnd) or api.is_minimized(hwnd):
@@ -65,10 +76,7 @@ def place(api: ModuleType, hwnd: int, target: Rect) -> str | None:
         error = api.set_window_rect(hwnd, outer_rect(target, window, frame))
         if error:
             log.warning("⚠️ SetWindowPos refused (error %d)", error)
-            return (
-                f"Windows refused to move {describe(api, hwnd)} (error {error}); "
-                "it may run as administrator."
-            )
+            return refusal(api, hwnd, "move", error)
         after = api.frame_rect(hwnd)
         if after is not None and same_place(after, target):
             return None
@@ -121,10 +129,7 @@ class WindowTools(QObject):
             self._self_elevated = self._api.self_elevated()
         if self._self_elevated or not self._api.window_elevated(hwnd):
             return None
-        return (
-            f"Cannot {verb} {describe(self._api, hwnd)}: it runs as administrator "
-            "and Overmark does not."
-        )
+        return refusal(self._api, hwnd, verb, native.ERROR_ACCESS_DENIED)
 
     def _works(self) -> list[Rect]:
         return [screen.work for screen in self._api.screens()]
@@ -291,11 +296,7 @@ class WindowTools(QObject):
         error = api.set_topmost(hwnd, True)
         if error or not api.is_topmost(hwnd):
             log.warning("⚠️ pin refused (error %d)", error)
-            return (
-                f"Windows refused to pin {describe(api, hwnd)}"
-                + (f" (error {error})" if error else "")
-                + "; it may run as administrator."
-            )
+            return refusal(api, hwnd, "pin", error)
         pin = _Pin(hwnd, describe(api, hwnd), was_topmost, None, None)
         pin.watch = api.WindowWatch(hwnd, lambda h, event, own=hwnd: self._on_event(own, h, event))
         self._pins[hwnd] = pin

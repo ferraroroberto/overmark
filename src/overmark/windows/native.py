@@ -390,10 +390,12 @@ def process_name(hwnd: int) -> str:
     return PureWindowsPath(path).name if path else ""
 
 
-def _token_elevated(process: int) -> bool | None:
+def _token_elevated(process: int, denied: bool | None = None) -> bool | None:
+    """Whether ``process``'s token is elevated; ``denied`` when Windows will not let this
+    process read the token, and None when it fails any other way."""
     token = wintypes.HANDLE()
     if not _advapi32.OpenProcessToken(process, TOKEN_QUERY, ctypes.byref(token)):
-        return None
+        return denied if ctypes.get_last_error() == ERROR_ACCESS_DENIED else None
     try:
         value = wintypes.DWORD()
         size = wintypes.DWORD()
@@ -413,15 +415,17 @@ def self_elevated() -> bool:
 
 
 def window_elevated(hwnd: int) -> bool | None:
-    """Whether the program owning ``hwnd`` runs as administrator; None when it cannot be read
-    (a process this one may not even query is treated as out of reach by the caller)."""
+    """Whether the program owning ``hwnd`` runs as administrator; None when it cannot be read.
+
+    Windows refuses a normal process the token of an elevated one (access denied), so a denied
+    token is the signature of an administrator's window, not an unknown."""
     if not IS_WINDOWS:
         return False
     handle = _open_process(thread_and_process(hwnd)[1])
     if not handle:
         return None
     try:
-        return _token_elevated(handle)
+        return _token_elevated(handle, denied=True)
     finally:
         _kernel32.CloseHandle(handle)
 
