@@ -9,8 +9,11 @@ from overmark.displays.profiles import (
     Connected,
     Layouts,
     LayoutsError,
+    Present,
     Profile,
     Screen,
+    assign_sources,
+    choose,
     device_path_parts,
     free_hotkey,
     hotkey_problems,
@@ -101,6 +104,43 @@ def test_a_connected_screen_the_profile_lacks_is_left_alone() -> None:
     profile = Profile("Solo", "", [screen("ONE", 0, primary=True)])
     steps = plan(profile, [Connected("A", screen("ONE", 0)), Connected("B", screen("TWO", 1920))])
     assert steps.untouched == ["TWO"]
+
+
+def test_a_screen_that_is_plugged_in_but_off_is_chosen_and_the_others_go_off() -> None:
+    profile = Profile("Pair", "", [screen("ONE", 0, primary=True), screen("TWO", 1920)])
+    present = [
+        Present("k1", "ONE", "One"),
+        Present("k2", "TWO", "Two", Connected("A", screen("TWO", 0, primary=True))),
+        Present("k3", "THREE", "Three", Connected("B", screen("THREE", 1920))),
+    ]
+    choice = choose(profile, present)
+    assert [(item.key, wanted.x) for item, wanted in choice.on] == [("k1", 0), ("k2", 1920)]
+    assert choice.missing == []
+    assert choice.off == ["Three"]
+
+
+def test_a_profile_screen_with_no_monitor_is_missing_not_chosen() -> None:
+    profile = Profile("Solo", "", [screen("ONE", 0, primary=True), screen("GONE", 1920)])
+    choice = choose(profile, [Present("k1", "ONE", "One")])
+    assert [item.key for item, _wanted in choice.on] == ["k1"]
+    assert choice.missing == ["GONE"]
+
+
+def test_identical_monitors_that_are_on_pair_before_those_that_are_off() -> None:
+    twin = "ABC1234"
+    profile = Profile("Twins", "", [screen(twin, 0, primary=True)])
+    present = [
+        Present("off", twin, "Off"),
+        Present("on", twin, "On", Connected("A", screen(twin, 0, primary=True))),
+    ]
+    assert [item.key for item, _ in choose(profile, present).on] == ["on"]
+
+
+def test_sources_keep_what_a_monitor_has_and_fill_the_lowest_free_one() -> None:
+    allowed = {"a": {0, 1, 2}, "b": {0, 1, 2}, "c": {0, 1, 2}}
+    assert assign_sources([("a", 1), ("b", None), ("c", None)], allowed) == {"a": 1, "b": 0, "c": 2}
+    assert assign_sources([("a", 0), ("b", 0)], allowed) == {"a": 0, "b": 1}
+    assert assign_sources([("a", None), ("b", None)], {"a": {0}, "b": {0}}) is None
 
 
 def test_layouts_round_trip_and_name_the_first_problem() -> None:

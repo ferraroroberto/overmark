@@ -16,7 +16,16 @@ from PySide6.QtCore import QObject, QTimer, Signal
 
 from overmark.displays import native
 from overmark.displays import profiles as store
-from overmark.displays.profiles import Connected, Layouts, LayoutsError, Screen, plan
+from overmark.displays.profiles import (
+    Choice,
+    Connected,
+    Layouts,
+    LayoutsError,
+    Profile,
+    Screen,
+    choose,
+    plan,
+)
 from overmark.displays.prompt import ConfirmPrompt
 
 log = logging.getLogger(__name__)
@@ -83,42 +92,69 @@ class DisplayProfiles(QObject):
         if self._api.remote_session():
             return REMOTE_TEXT
         before = self._api.connected()
-        steps = plan(profile, before)
-        if not steps.changes:
+        present = self._api.present()
+        choice = choose(profile, present)
+        if not choice.on:
             return f'None of the screens in "{profile.name}" is connected.'
-        if not any(change.screen.primary for change in steps.changes):
+        if not any(screen.primary for _item, screen in choice.on):
             return f'The primary screen of "{profile.name}" is not connected.'
-        problem = self._api.apply(steps.changes)
+        log.info(
+            "ℹ️ applying display profile %r: %d screen(s) on, %d off, %d not connected",
+            profile.name,
+            len(choice.on),
+            len(choice.off),
+            len(choice.missing),
+        )
+        keys_before = [item.key for item in present if item.active]
+        problem = self._show(profile, choice, {item.key for item in present if item.active})
         if problem:
-            # A refused step can leave earlier ones staged; putting back the old modes clears them.
-            self._api.apply(before)
+            # A refused step can leave earlier ones staged; the old screens put back clear them.
+            restore = self._put_back(keys_before, before)
+            if restore:
+                log.error("❌ display profile %r: old screens not back: %s", profile.name, restore)
             return f'Could not apply "{profile.name}": {problem}'
-        log.info("ℹ️ display profile %r applied; waiting for keep or revert", profile.name)
         prompt = self._make_prompt(profile.name)
-        prompt.kept.connect(lambda: on_done(True, self._kept(profile.name, steps)))
-        prompt.reverted.connect(lambda: on_done(False, self._revert(profile.name, before)))
+        prompt.kept.connect(lambda: on_done(True, self._kept(profile.name, choice)))
+        prompt.reverted.connect(
+            lambda: on_done(False, self._revert(profile.name, keys_before, before))
+        )
         self._prompt = prompt
+        log.info("ℹ️ display profile %r applied; waiting for keep or revert", profile.name)
         prompt.start()
         return None
 
-    def _kept(self, name: str, steps: store.Plan) -> str:
+    def _show(self, profile: Profile, choice: Choice, active: set[str]) -> str | None:
+        """Switch the profile's screens on and the others off, then give each its mode."""
+        keys = [item.key for item, _screen in choice.on]
+        if set(keys) != active:
+            problem = self._api.set_topology(keys)
+            if problem:
+                return problem
+        return self._api.apply(plan(profile, self._api.connected()).changes)
+
+    def _put_back(self, keys: list[str], before: list[Connected]) -> str | None:
+        """Switch the screens that were on back on and give each its old mode; the reason when
+        Windows refuses."""
+        if {item.key for item in self._api.present() if item.active} != set(keys):
+            problem = self._api.set_topology(keys)
+            if problem:
+                return problem
+        old = Profile("", "", [item.screen for item in before])
+        return self._api.apply(plan(old, self._api.connected()).changes)
+
+    def _kept(self, name: str, choice: Choice) -> str:
         """Say what the kept profile could not place; the text, or "kept" when it placed all."""
         self._prompt = None
         log.info("✅ display profile %r kept", name)
-        notes = []
-        if steps.missing:
-            notes.append("not connected: " + ", ".join(steps.missing))
-        if steps.untouched:
-            notes.append("left as they were: " + ", ".join(steps.untouched))
-        if not notes:
+        if not choice.missing:
             return "kept"
-        text = f'"{name}" applied; ' + "; ".join(notes) + "."
+        text = f'"{name}" applied; not connected: ' + ", ".join(choice.missing) + "."
         self.notify.emit(text)
         return text
 
-    def _revert(self, name: str, before: list[Connected]) -> str:
+    def _revert(self, name: str, keys: list[str], before: list[Connected]) -> str:
         self._prompt = None
-        problem = self._api.apply(before)
+        problem = self._put_back(keys, before)
         if problem:
             log.error("❌ display profile %r could not be reverted: %s", name, problem)
             text = f"Could not put the previous display settings back: {problem}"
