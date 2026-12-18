@@ -14,7 +14,7 @@ import sys
 import tempfile
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from overmark.recording.command import (
@@ -74,6 +74,24 @@ _KNOWN_FAILURES = (
     ("Permission denied", "the destination folder is not writable"),
 )
 MAX_MESSAGE = 160
+
+# ffmpeg binaries (path, mtime, size) that refused the microphone's -thread_queue_size. Some
+# builds do, and ffmpeg names the option in the refusal, so a start that fails that way is
+# retried once without it and the binary is not asked again. A replaced binary has a new key.
+_QUEUE_REJECTED: set[tuple[str, int, int]] = set()
+
+
+def _binary_key(ffmpeg: str) -> tuple[str, int, int]:
+    try:
+        info = os.stat(ffmpeg)
+    except OSError:
+        return (ffmpeg, 0, 0)
+    return (ffmpeg, info.st_mtime_ns, info.st_size)
+
+
+def rejects_queue_option(lines: list[str]) -> bool:
+    """True when ffmpeg's last log lines refuse the microphone's queue-size option."""
+    return any("thread_queue_size" in line for line in lines)
 
 
 def _wall_minus_perf() -> float:
@@ -275,11 +293,23 @@ class Recorder:
                 system_audio_path(out).unlink(missing_ok=True)
                 self.segments.abandon_current()
                 raise RecordingError(str(exc)) from None
+        key = _binary_key(self.ffmpeg)
+        if self.plan.microphone and self.plan.mic_queue and key in _QUEUE_REJECTED:
+            self.plan = replace(self.plan, mic_queue=False)
         log_path = self.work_dir / f"{out.stem.lstrip('.')}.log"
         self._log_path = log_path
         self._log_file = open(log_path, "wb")  # noqa: SIM115 (closed in _close_log)
         cmd = segment_command(self.ffmpeg, self.plan, out)
-        log.info("ℹ️ recording segment %s with %s", out.name, self.plan.backend)
+        if self.plan.microphone:
+            form = "with" if self.plan.mic_queue else "without"
+            log.info(
+                "ℹ️ recording segment %s with %s, microphone %s -thread_queue_size",
+                out.name,
+                self.plan.backend,
+                form,
+            )
+        else:
+            log.info("ℹ️ recording segment %s with %s", out.name, self.plan.backend)
         self._launched_at = self._perf_clock()
         try:
             self._proc = self._popen(
@@ -305,6 +335,14 @@ class Recorder:
         out.unlink(missing_ok=True)
         self.segments.abandon_current()
         lines = _tail(log_path)
+        if self.plan.microphone and self.plan.mic_queue and rejects_queue_option(lines):
+            _QUEUE_REJECTED.add(key)
+            log.warning(
+                "⚠️ this ffmpeg rejects -thread_queue_size (%s); retrying without it",
+                " | ".join(lines),
+            )
+            self.plan = replace(self.plan, mic_queue=False)
+            return self._begin_segment()
         log.warning("⚠️ %s capture did not start: %s", self.plan.backend, " | ".join(lines))
         raise RecordingError(explain_failure(lines))
 

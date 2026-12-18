@@ -38,6 +38,7 @@ class CapturePlan:
     microphone: str | None = None  # DirectShow device name, or None for no audio
     system_audio: str | None = None  # loopback device name ("" = default), None for off
     container: str = "mp4"  # the joined file's container; segments are always MKV
+    mic_queue: bool = True  # False on an ffmpeg build that rejects -thread_queue_size
 
 
 def capture_plans(
@@ -163,10 +164,9 @@ def segment_command(ffmpeg: str, plan: CapturePlan, out: Path) -> list[str]:
         raise ValueError(f"unknown capture backend {plan.backend!r}")
 
     if plan.microphone:
-        cmd += [
-            "-thread_queue_size", DSHOW_QUEUE,
-            "-f", "dshow", "-i", f"audio={plan.microphone}",
-        ]  # fmt: skip
+        if plan.mic_queue:
+            cmd += ["-thread_queue_size", DSHOW_QUEUE]
+        cmd += ["-f", "dshow", "-i", f"audio={plan.microphone}"]
     cmd += ["-filter_complex", graph, "-map", "[vout]"]
     cmd += ["-c:v", plan.encoder, *encoder_args(plan.encoder, plan.quality, plan.bitrate_kbps)]
     cmd += ["-g", str(plan.frame_rate * 2)]  # a keyframe every 2 s keeps seeking quick

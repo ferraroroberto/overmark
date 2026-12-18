@@ -6,6 +6,7 @@ import pytest
 
 from overmark.recording.command import (
     DDAGRAB,
+    DSHOW_QUEUE,
     GDIGRAB,
     CapturePlan,
     SystemPart,
@@ -96,6 +97,24 @@ def test_microphone_adds_one_audio_track(backend: str, audio_input: str) -> None
     assert cmd[cmd.index("-c:a") + 1] == "aac"
     maps = [cmd[i + 1] for i, part in enumerate(cmd) if part == "-map"]
     assert maps == ["[vout]", audio_input]
+
+
+@pytest.mark.parametrize("backend", [DDAGRAB, GDIGRAB])
+def test_the_microphone_input_buffers_packets_by_default(backend: str) -> None:
+    cmd = segment_command("ffmpeg", plan(backend=backend, microphone="Mic"), OUT)
+    at = cmd.index("-thread_queue_size")
+    assert cmd[at + 1] == DSHOW_QUEUE
+    assert cmd[at + 2 : at + 6] == ["-f", "dshow", "-i", "audio=Mic"]  # an input option
+
+
+@pytest.mark.parametrize("backend", [DDAGRAB, GDIGRAB])
+def test_a_build_that_rejects_the_queue_option_gets_the_bare_microphone_input(
+    backend: str,
+) -> None:
+    cmd = segment_command("ffmpeg", plan(backend=backend, microphone="Mic", mic_queue=False), OUT)
+    assert "-thread_queue_size" not in cmd
+    at = cmd.index("dshow")
+    assert cmd[at - 1 : at + 3] == ["-f", "dshow", "-i", "audio=Mic"]
 
 
 def test_webm_audio_is_opus() -> None:
