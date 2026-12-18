@@ -45,11 +45,13 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 | `Ctrl+Alt+Left`, `Right`, `Up`, `Down` | snap the focused window (see [Windows](#windows)) |
 | `Ctrl+Alt+C`, `Ctrl+Alt+G` | snap to the middle; step through the grid |
 | `Ctrl+Alt+N`, `Ctrl+Alt+W` | move to the next screen; distribute the open windows |
-| `Ctrl+Alt+1` to `9` | apply a display profile: each new profile takes the first free one |
+| `Ctrl+Alt+1` to `9` | apply a display profile: each new profile takes the first free one that no keyboard layout types (else `Ctrl+Alt+Shift+1` to `9`) |
 | `Ctrl+Alt+T`, `Ctrl+Alt+K` | show or hide the presenter timer; the cue card |
 | `Ctrl+Alt+H` | run the share-safe sweep |
 
 These work in any application, and each is set in Settings. A hotkey that clashes with another one or with an in-draw key is refused. One that Windows will not register (another program holds it) is refused when you save it, and named in a notification when Overmark starts.
+
+Windows reads AltGr as Ctrl+Alt, so a Ctrl+Alt hotkey would take a character such as `@` (AltGr+2 on a Spanish keyboard) from every application. Overmark reads what AltGr types on each installed keyboard layout: Settings refuses a new Ctrl+Alt hotkey that is one of those characters, naming it ("Ctrl+Alt+2 types @ on this keyboard; pick another"). A hotkey already saved that is one is not registered, is shown as **Needs a new key** (the reason on hover) and is named in the startup notification; Overmark never rebinds it, so you pick the new key. The layouts are read when Overmark starts and on each Settings read, so a layout added later is checked after the next restart.
 
 ## Keys while drawing
 

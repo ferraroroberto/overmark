@@ -3,7 +3,14 @@
 import pytest
 
 from overmark.config import Settings, settings_to_dict
-from overmark.web.settings_api import SettingsError, checked_update
+from overmark.displays.profiles import Layouts, Profile, Screen, layouts_to_dict
+from overmark.scenes.model import Scene
+from overmark.web.settings_api import (
+    SettingsError,
+    blocked_hotkeys,
+    checked_layouts,
+    checked_update,
+)
 
 
 def saved(**changes) -> dict:
@@ -115,3 +122,48 @@ def test_a_window_hotkey_may_be_cleared_but_not_shared() -> None:
 def test_an_unknown_grid_size_is_refused() -> None:
     with pytest.raises(SettingsError, match="Windows: grid columns"):
         checked_update(Settings(), saved(windows__grid_columns=7))
+
+
+# ----- AltGr: a Ctrl+Alt hotkey that is a character on the keyboard ------------------------
+
+AT_SIGN = {"es": {(ord("2"), False): "@", (ord("D"), False): "ð"}}
+
+
+def test_a_new_hotkey_that_types_a_character_is_refused_naming_it() -> None:
+    with pytest.raises(SettingsError, match=r"Draw hotkey: Ctrl\+Alt\+2 types @ on this keyboard"):
+        checked_update(Settings(), saved(hotkey__toggle_draw="ctrl+alt+2"), None, AT_SIGN)
+
+
+def test_a_new_preset_hotkey_is_checked_the_same_way() -> None:
+    with pytest.raises(SettingsError, match="Preset 3 hotkey: Ctrl.Alt.2 types @"):
+        checked_update(Settings(), saved(hotkey__preset_3="ctrl+alt+2"), None, AT_SIGN)
+
+
+def test_a_saved_hotkey_that_types_a_character_does_not_block_another_save() -> None:
+    current = Settings()
+    current.toggle_hotkey = "ctrl+alt+d"
+    raw = saved(hotkey__toggle_draw="ctrl+alt+d", fade__delay_seconds=4)
+    updated = checked_update(current, raw, None, AT_SIGN)
+    assert updated.toggle_hotkey == "ctrl+alt+d"
+    assert updated.fade.delay_seconds == 4
+
+
+def test_the_defaults_are_checked_by_the_same_rule() -> None:
+    table = {"es": {(ord("E"), False): "€"}}
+    assert set(blocked_hotkeys(Settings(), Layouts(), table)) == set()
+    current = Settings()
+    current.window_hotkeys["window_distribute"] = "ctrl+alt+e"
+    assert set(blocked_hotkeys(current, Layouts(), table)) == {"ctrl+alt+e"}
+
+
+def test_saved_profile_and_scene_hotkeys_are_listed_too() -> None:
+    layouts = Layouts([Profile("Desk", "ctrl+alt+2", [])], [], [Scene("Go", "ctrl+alt+d", [])])
+    assert set(blocked_hotkeys(Settings(), layouts, AT_SIGN)) == {"ctrl+alt+2", "ctrl+alt+d"}
+
+
+def test_a_new_profile_hotkey_is_refused_and_a_saved_one_is_not() -> None:
+    desk = Profile("Desk", "ctrl+alt+2", [Screen("ONE", "One", 0, 0, 1920, 1080, 60, 0, True)])
+    raw = layouts_to_dict(Layouts([desk]))
+    with pytest.raises(SettingsError, match=r'Profile "Desk" hotkey: Ctrl\+Alt\+2 types @'):
+        checked_layouts(Settings(), raw, Layouts(), AT_SIGN)
+    assert checked_layouts(Settings(), raw, Layouts([desk]), AT_SIGN).profiles == [desk]

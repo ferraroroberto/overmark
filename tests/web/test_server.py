@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from src import password
 from src.remote_bind import STATE_NO_PASSWORD, STATE_SELF_SIGNED, Bind, hint, resolve_bind
 
+from overmark.altgr.collision import AltGrTable
 from overmark.buildprobe import VERSION_PATH
 from overmark.config import Settings, settings_to_dict
 from overmark.displays.profiles import Layouts, LayoutsError, Screen
@@ -44,6 +45,7 @@ class FakeApp:
         self.applied: list[Settings] = []
         self.taken = "ctrl+alt+y"
         self.current_layouts = Layouts()
+        self.altgr: AltGrTable = {}
         self.screens_now = [Screen("ABC1234-0001", "Desk Screen", 0, 0, 1920, 1080, 60, 0, True)]
         self.applied_profiles: list[int] = []
         self.windows_now = [NOTES]
@@ -80,6 +82,9 @@ class FakeApp:
 
     def pick_folder(self, start: str) -> str | None:
         return start + "\\picked"
+
+    def altgr_table(self) -> AltGrTable:
+        return self.altgr
 
     def layouts(self) -> Layouts:
         return copy.deepcopy(self.current_layouts)

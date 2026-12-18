@@ -38,6 +38,7 @@ from src.request_timing import RequestTimingMiddleware
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
+from overmark.altgr.collision import AltGrTable
 from overmark.buildprobe import HOST, VERSION_PATH, VERSION_PORT, version_payload
 from overmark.config import Settings, settings_to_dict
 from overmark.displays.profiles import Layouts, Screen
@@ -50,6 +51,7 @@ from overmark.web.scenes_routes import scenes_router
 from overmark.web.settings_api import (
     CHOICES,
     SettingsError,
+    blocked_hotkeys,
     checked_update,
     key_preset_state,
 )
@@ -94,6 +96,9 @@ class Backend(Protocol):
         """A folder chosen in a dialog on this PC, or None when cancelled."""
 
     def layouts(self) -> Layouts: ...
+
+    def altgr_table(self) -> AltGrTable:
+        """What AltGr types on each installed keyboard layout; empty when none can be read."""
 
     def apply_layouts(self, layouts: Layouts) -> str | None:
         """Register the profiles' hotkeys and save; a message (and no change) when refused."""
@@ -190,6 +195,17 @@ def _page_source(sprite: str) -> str:
     return page.replace(SPRITE_MARK, sprite).replace(SHEETS_MARK, sheets)
 
 
+def _settings_answer(backend: Backend) -> dict[str, Any]:
+    """The settings, the key preset they match and the saved hotkeys this keyboard types."""
+    settings = backend.settings()
+    layouts = backend.layouts()
+    return {
+        "settings": settings_to_dict(settings),
+        "key_preset": key_preset_state(settings, layouts),
+        "altgr_blocked": blocked_hotkeys(settings, layouts, backend.altgr_table()),
+    }
+
+
 def create_app(
     backend: Backend,
     *,
@@ -239,27 +255,22 @@ def create_app(
     def version_route() -> dict[str, object]:
         return version
 
-    def settings_now() -> dict[str, Any]:
-        settings = backend.settings()
-        return {
-            "settings": settings_to_dict(settings),
-            "key_preset": key_preset_state(settings, backend.layouts()),
-        }
-
     @app.get("/api/settings")
     def read_settings() -> dict[str, Any]:
-        return {**settings_now(), "choices": CHOICES}
+        return {**_settings_answer(backend), "choices": CHOICES}
 
     @app.put("/api/settings")
     def save_settings(body: Any = Body(...)) -> Any:  # noqa: B008 (FastAPI's own idiom)
         try:
-            updated = checked_update(backend.settings(), body, backend.layouts())
+            updated = checked_update(
+                backend.settings(), body, backend.layouts(), backend.altgr_table()
+            )
         except SettingsError as exc:
             return _error(422, f"{exc}.")
         problem = backend.apply(updated)
         if problem:
             return _error(409, problem)
-        return settings_now()
+        return _settings_answer(backend)
 
     @app.get("/api/devices")
     def devices(ffmpeg_path: str = "") -> dict[str, list[str]]:

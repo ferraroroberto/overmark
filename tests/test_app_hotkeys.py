@@ -9,6 +9,7 @@ import pytest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from overmark import win32  # noqa: E402
+from overmark.altgr.collision import AltGrTable  # noqa: E402
 from overmark.app import (  # noqa: E402
     DRAW_HOTKEY_ID,
     PRESENTER_HOTKEY_IDS,
@@ -34,6 +35,8 @@ class Windows:
         self.taken: set[tuple[int, int]] = set()
         self.registered: dict[int, int] = {}  # id to virtual key
         self.pressed = 0
+        self.altgr: AltGrTable = {}  # what AltGr types: none, whatever keyboard runs the tests
+        monkeypatch.setattr("overmark.app.altgr_table", lambda: self.altgr)
         monkeypatch.setattr(win32, "register_hotkey", self.register)
         monkeypatch.setattr(win32, "unregister_hotkey", lambda i: self.registered.pop(i, None))
         monkeypatch.setattr(win32, "hotkey_id_from_msg", lambda _message: self.pressed)
@@ -240,3 +243,25 @@ def test_presenter_and_sweep_hotkeys_register_and_an_empty_cue_card_says_so(
     cleared.presenter_hotkeys["presenter_timer"] = ""
     assert app.apply_settings(cleared) is None
     assert PRESENTER_HOTKEY_IDS["presenter_timer"] not in windows.registered
+
+
+def test_a_hotkey_the_keyboard_types_is_not_registered_and_is_named_at_startup(
+    make_app, windows: Windows
+) -> None:
+    windows.altgr = {"es": {(ord("2"), False): "@"}}
+    app = make_app(preset_1="ctrl+alt+1", preset_2="ctrl+alt+2")
+    assert PRESET_HOTKEY_IDS[0] in windows.registered
+    assert PRESET_HOTKEY_IDS[1] not in windows.registered
+    assert app.notices == [
+        "Hotkey not registered: Preset 2 (CTRL+ALT+2). Pick another in Settings."
+    ]
+    # The saved key is kept for the owner to replace, not rebound.
+    assert app.controller.settings.preset_hotkeys[1] == "ctrl+alt+2"
+
+
+def test_a_save_may_not_register_a_hotkey_the_keyboard_types(make_app, windows: Windows) -> None:
+    app = make_app(preset_1="ctrl+alt+1")
+    windows.altgr = {"es": {(ord("2"), False): "@"}}
+    problem = app.apply_settings(edited(app, preset_hotkeys=presets(preset_1="ctrl+alt+2")))
+    assert problem == "Ctrl+Alt+2 types @ on this keyboard; pick another"
+    assert windows.registered[PRESET_HOTKEY_IDS[0]] == ord("1")

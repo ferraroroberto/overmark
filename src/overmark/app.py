@@ -24,6 +24,8 @@ from src.remote_bind import hint, resolve_bind
 from overmark import config as config_mod
 from overmark import icons, theme, win32
 from overmark._vendored.single_instance import SingleInstance
+from overmark.altgr.collision import AltGrTable, altgr_message
+from overmark.altgr.native import altgr_table
 from overmark.buildprobe import VERSION_PORT, read_git_sha, started_at
 from overmark.config import PRESENTER_HOTKEYS, PRESET_COUNT, WINDOW_HOTKEYS, Settings
 from overmark.controller import Controller
@@ -368,12 +370,13 @@ class OvermarkApp:
 
     def register_startup_hotkeys(self) -> None:
         """Register every hotkey; one notice names all the refused ones, so none hides another."""
+        table = altgr_table()
         refused = [
             f"{HOTKEY_LABELS[hotkey_id]} ({combo.upper()})"
             for hotkey_id, combo in self.wanted_hotkeys(
                 self.controller.settings, self.displays.layouts
             ).items()
-            if not self.register_hotkey(hotkey_id, combo)
+            if not self.register_hotkey(hotkey_id, combo, table)
         ]
         if refused:
             self.tray.showMessage(
@@ -381,8 +384,15 @@ class OvermarkApp:
                 f"Hotkey not registered: {', '.join(refused)}. Pick another in Settings.",
             )
 
-    def register_hotkey(self, hotkey_id: int, combo: str) -> bool:
+    def register_hotkey(self, hotkey_id: int, combo: str, table: AltGrTable | None = None) -> bool:
+        """Register ``combo``; false when it is invalid, a character AltGr types on an installed
+        keyboard layout (the saved key stays, Settings names it) or one Windows refuses."""
         label = HOTKEY_LABELS[hotkey_id]
+        message = altgr_message(combo, altgr_table() if table is None else table)
+        if message:
+            self.unregister_hotkey(hotkey_id)
+            log.warning("⚠️ %s hotkey not registered: %s", label, message)
+            return False
         try:
             modifiers, vk = parse_hotkey(combo)
         except ValueError as exc:
@@ -419,12 +429,13 @@ class OvermarkApp:
         why."""
         # Not registered as the save wants it: edited, cleared, or refused earlier.
         changed = [i for i in HOTKEY_LABELS if self._hotkeys.get(i) != after.get(i)]
+        table = altgr_table()
         # Release every changed combo first, so two of our hotkeys can swap keys.
         for hotkey_id in changed:
             self.unregister_hotkey(hotkey_id)
         for hotkey_id in changed:
             combo = after.get(hotkey_id)
-            if combo is None or self.register_hotkey(hotkey_id, combo):
+            if combo is None or self.register_hotkey(hotkey_id, combo, table):
                 continue
             if combo == before.get(hotkey_id):
                 continue  # refused before this save too: it must not block an unrelated one
@@ -432,8 +443,10 @@ class OvermarkApp:
                 self.unregister_hotkey(undo_id)
             for undo_id in changed:
                 if undo_id in before:
-                    self.register_hotkey(undo_id, before[undo_id])
-            return f"{combo.upper()} is already used by another application."
+                    self.register_hotkey(undo_id, before[undo_id], table)
+            return altgr_message(combo, table) or (
+                f"{combo.upper()} is already used by another application."
+            )
         return None
 
     def apply_settings(self, new: Settings) -> str | None:

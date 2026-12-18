@@ -23,6 +23,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
+from overmark.altgr.collision import AltGrTable  # noqa: E402
 from overmark.buildprobe import VERSION_PATH  # noqa: E402
 from overmark.config import Settings  # noqa: E402
 from overmark.displays.profiles import Layouts, Profile, Screen  # noqa: E402
@@ -87,6 +88,9 @@ class SyntheticBackend:
 
     def pick_folder(self, start: str) -> str | None:
         return None
+
+    def altgr_table(self) -> AltGrTable:
+        return {}
 
     def layouts(self) -> Layouts:
         return copy.deepcopy(self.current_layouts)

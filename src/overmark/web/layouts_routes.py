@@ -21,7 +21,12 @@ from overmark.displays.profiles import (
     layouts_to_dict,
     summary,
 )
-from overmark.web.settings_api import SettingsError, checked_layouts, labelled_hotkeys
+from overmark.web.settings_api import (
+    SettingsError,
+    blocked_hotkeys,
+    checked_layouts,
+    labelled_hotkeys,
+)
 from overmark.workspaces.model import Workspace, WorkspaceError
 from overmark.workspaces.model import summary as workspace_summary
 
@@ -33,9 +38,10 @@ def _error(status: int, message: str) -> JSONResponse:
     return JSONResponse({"error": message}, status_code=status)
 
 
-def _answer(layouts: Layouts) -> dict[str, Any]:
+def _answer(backend: Backend, layouts: Layouts) -> dict[str, Any]:
     return {
         "layouts": layouts_to_dict(layouts),
+        "altgr_blocked": blocked_hotkeys(backend.settings(), layouts, backend.altgr_table()),
         "summaries": [summary(profile.screens) for profile in layouts.profiles],
         "workspace_summaries": [workspace_summary(space) for space in layouts.workspaces],
     }
@@ -50,13 +56,15 @@ def _save(backend: Backend, layouts: Layouts) -> Any:
     problem = backend.apply_layouts(layouts)
     if problem:
         return _error(409, problem)
-    return _answer(backend.layouts())
+    return _answer(backend, backend.layouts())
 
 
 def _checked_save(backend: Backend, layouts: Layouts) -> Any:
     """Save ``layouts`` after every check an import gets."""
     try:
-        layouts = checked_layouts(backend.settings(), layouts_to_dict(layouts))
+        layouts = checked_layouts(
+            backend.settings(), layouts_to_dict(layouts), backend.layouts(), backend.altgr_table()
+        )
     except SettingsError as exc:
         return _error(422, f"{exc}.")
     return _save(backend, layouts)
@@ -67,12 +75,14 @@ def layouts_router(backend: Backend) -> APIRouter:
 
     @router.get("/api/layouts")
     def read_layouts() -> dict[str, Any]:
-        return _answer(backend.layouts())
+        return _answer(backend, backend.layouts())
 
     @router.put("/api/layouts")
     def replace_layouts(body: Any = Body(...)) -> Any:  # noqa: B008 (FastAPI's own idiom)
         try:
-            layouts = checked_layouts(backend.settings(), body)
+            layouts = checked_layouts(
+                backend.settings(), body, backend.layouts(), backend.altgr_table()
+            )
         except SettingsError as exc:
             return _error(422, f"{exc}.")
         return _save(backend, layouts)
@@ -93,7 +103,9 @@ def layouts_router(backend: Backend) -> APIRouter:
             layouts.profiles[index].screens = screens
         else:
             name = body.get("name") if isinstance(body, dict) else None
-            hotkey = free_hotkey(layouts, list(labelled_hotkeys(settings).values()))
+            hotkey = free_hotkey(
+                layouts, list(labelled_hotkeys(settings).values()), backend.altgr_table()
+            )
             layouts.profiles.append(Profile(str(name or "").strip(), hotkey, screens))
         return _checked_save(backend, layouts)
 

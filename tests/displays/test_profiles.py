@@ -176,6 +176,15 @@ def test_a_new_profile_takes_the_first_free_default_hotkey() -> None:
     assert free_hotkey(layouts, ["Ctrl+Alt+2"]) == "ctrl+alt+3"
 
 
+def test_the_suggested_hotkey_skips_what_the_keyboard_types() -> None:
+    table = {"es": {(ord("1"), False): "|", (ord("2"), False): "@"}}
+    assert free_hotkey(Layouts(), [], table) == "ctrl+alt+3"
+    every_digit = {"es": {(ord(str(n)), False): "x" for n in range(1, 10)}}
+    assert free_hotkey(Layouts(), [], every_digit) == "ctrl+alt+shift+1"
+    both = {"es": {**every_digit["es"], (ord("1"), True): "y"}}
+    assert free_hotkey(Layouts(), [], both) == "ctrl+alt+shift+2"
+
+
 def test_a_summary_names_the_primary_screen_first() -> None:
     screens = [
         screen("TWO", 1920, width=2560, height=1440, refresh_hz=144),
