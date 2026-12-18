@@ -14,7 +14,7 @@ from overmark.recording.session import Recorder, RecordingError, explain_failure
 SCREEN = Monitor("screen", 0, 0, 1280, 720, dda_index=0)
 
 
-def plan(backend: str) -> CapturePlan:
+def plan(backend: str, microphone: str | None = None) -> CapturePlan:
     return CapturePlan(
         monitors=(SCREEN,),
         backend=backend,
@@ -22,6 +22,7 @@ def plan(backend: str) -> CapturePlan:
         cursor=True,
         encoder="libx264",
         quality="medium",
+        microphone=microphone,
         container="mp4",
     )
 
@@ -71,16 +72,28 @@ class FakeProc:
 
 
 class FakeFfmpeg:
-    def __init__(self, fail_backends=(), hangs: bool = False, fail_message: str = "") -> None:
+    def __init__(
+        self,
+        fail_backends=(),
+        hangs: bool = False,
+        fail_message: str = "",
+        rejects_queue_option: bool = False,
+    ) -> None:
         self.fail_backends = set(fail_backends)
         self.hangs = hangs
         self.fail_message = fail_message
+        self.rejects_queue_option = rejects_queue_option
         self.procs: list[FakeProc] = []
         self.joins: list[list[str]] = []
 
     def popen(self, cmd, **kwargs):
         backend = GDIGRAB if "gdigrab" in cmd else DDAGRAB
         fails = self.fail_message if backend in self.fail_backends else None
+        if self.rejects_queue_option and "-thread_queue_size" in cmd:
+            fails = (  # what an ffmpeg build without the option prints, then exits non-zero
+                "Unrecognized option 'thread_queue_size'.\n"
+                "Error splitting the argument list: Option not found\n"
+            )
         proc = FakeProc(cmd, fails, self.hangs, kwargs["stderr"])
         self.procs.append(proc)
         return proc
@@ -93,9 +106,9 @@ class FakeFfmpeg:
         return subprocess.CompletedProcess(cmd, 0, b"", b"")
 
 
-def recorder(tmp_path: Path, ffmpeg: FakeFfmpeg, plans=None) -> Recorder:
+def recorder(tmp_path: Path, ffmpeg: FakeFfmpeg, plans=None, binary: str = "ffmpeg") -> Recorder:
     return Recorder(
-        "ffmpeg",
+        binary,
         plans or [plan(DDAGRAB), plan(GDIGRAB)],
         tmp_path / "talk.mp4",
         popen=ffmpeg.popen,
@@ -118,6 +131,59 @@ def test_record_pause_resume_stop_gives_one_file_and_no_part_files(tmp_path: Pat
     assert [p.stdin.data for p in ffmpeg.procs] == [b"q", b"q"]
     assert sorted(p.name for p in tmp_path.iterdir()) == ["talk.mp4"]
     assert not rec.work_dir.exists()
+
+
+def mic_plans() -> list[CapturePlan]:
+    return [plan(DDAGRAB, "Mic"), plan(GDIGRAB, "Mic")]
+
+
+def test_a_build_that_rejects_the_queue_option_records_once_it_is_dropped(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    ffmpeg = FakeFfmpeg(rejects_queue_option=True)
+    rec = recorder(tmp_path, ffmpeg, mic_plans(), binary="ffmpeg-rejects-a")
+    with caplog.at_level("INFO"):
+        rec.start()
+    rec.pause()
+    rec.resume()
+    assert rec.stop().backend == DDAGRAB  # the backend did not fall back over a mic option
+    assert ["-thread_queue_size" in p.cmd for p in ffmpeg.procs] == [True, False, False]
+    assert all("audio=Mic" in p.cmd for p in ffmpeg.procs)
+    assert "without -thread_queue_size" in caplog.text
+
+
+def test_a_rejecting_binary_is_remembered_for_the_next_recording(tmp_path: Path) -> None:
+    first = FakeFfmpeg(rejects_queue_option=True)
+    recorder(tmp_path, first, mic_plans(), binary="ffmpeg-rejects-b").start()
+    second = FakeFfmpeg(rejects_queue_option=True)
+    (tmp_path / "again").mkdir()
+    recorder(tmp_path / "again", second, mic_plans(), binary="ffmpeg-rejects-b").start()
+    assert len(second.procs) == 1
+    assert "-thread_queue_size" not in second.procs[0].cmd
+
+
+def test_a_build_that_accepts_the_queue_option_keeps_it(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    ffmpeg = FakeFfmpeg()
+    rec = recorder(tmp_path, ffmpeg, mic_plans(), binary="ffmpeg-accepts")
+    with caplog.at_level("INFO"):
+        rec.start()
+    assert len(ffmpeg.procs) == 1
+    assert "-thread_queue_size" in ffmpeg.procs[0].cmd
+    assert "with -thread_queue_size" in caplog.text
+
+
+def test_another_microphone_failure_does_not_drop_the_queue_option(tmp_path: Path) -> None:
+    ffmpeg = FakeFfmpeg(
+        fail_backends={DDAGRAB, GDIGRAB},
+        fail_message="[dshow @ 0x1] Could not find audio only device with name [Mic]\n",
+    )
+    rec = recorder(tmp_path, ffmpeg, mic_plans(), binary="ffmpeg-no-mic")
+    with pytest.raises(RecordingError, match="microphone was not found"):
+        rec.start()
+    assert all("-thread_queue_size" in p.cmd for p in ffmpeg.procs)
+    assert len(ffmpeg.procs) == 2  # one start per backend, no retry
 
 
 def test_a_failing_ddagrab_falls_back_to_gdigrab_for_every_segment(tmp_path: Path) -> None:
