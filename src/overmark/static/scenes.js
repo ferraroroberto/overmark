@@ -3,7 +3,7 @@
 // to /api/layouts with the rest of layouts.json, through layouts.js.
 
 import { showToast } from '/static/_vendored/toast/toast.js';
-import { $, api, captureHotkey, comboText, glyph, sheetToast, wireClose } from '/static/common.js';
+import { $, api, captureHotkey, comboText, glyph, sheetToast, showCombo, wireClose } from '/static/common.js';
 import { currentLayouts, onLayouts, sendLayouts } from '/static/layouts.js';
 
 // The step kinds, as layouts.json spells them, and how the sheet names them.
@@ -111,7 +111,7 @@ function sceneRow(scene, index) {
   text.append(label, hint);
   const value = document.createElement('span');
   value.className = 'settings-row-value';
-  value.textContent = comboText(scene.hotkey) || 'No hotkey';
+  showCombo(value, scene.hotkey, 'No hotkey');
   row.append(glyph('icon settings-row-icon', 'rocket'), text, value, glyph('icon settings-row-chevron', 'chevron-right'));
   row.addEventListener('click', () => openScene(index));
   return row;

@@ -6,14 +6,18 @@ window ran before the page replaced it: every hotkey must parse (a preset's or a
 tool's, a presenter pane's or the sweep's may be empty), no two hotkeys may share a combo,
 take an in-draw key or a display profile's hotkey, and the toolbar's unfold side, the keep-awake,
 recording, screenshot, window-tool and presenter values and the sweep's rules must be valid. A
-display profile or workspace change (``checked_layouts``) gets the same hotkey checks. A failed
-check names the problem and changes nothing.
+display profile or workspace change (``checked_layouts``) gets the same hotkey checks. A hotkey
+that is a character on an installed keyboard layout (AltGr) is refused when a save sets it; one
+already saved is named by ``blocked_hotkeys``, never rebound. A failed check names the problem
+and changes nothing.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
+from overmark.altgr.collision import AltGrTable, altgr_message, blocked_combos
 from overmark.config import (
     MAX_TRANSPARENCY_PERCENT,
     PRESENTER_HOTKEYS,
@@ -42,7 +46,7 @@ from overmark.keepawake import (
     parse_mode,
 )
 from overmark.key_presets import KEY_PRESETS, PRESET_GLOBALS, apply_preset, preset_state
-from overmark.keymap import ACTION_LABELS, hotkey_clashes, parse_hotkey
+from overmark.keymap import ACTION_LABELS, hotkey_clashes, normalize_combo, parse_hotkey
 from overmark.placement import parse_fold
 from overmark.presenter.options import (
     MAX_CUE_CHARS,
@@ -159,6 +163,22 @@ def _other_hotkeys(settings: Settings, profiles: Layouts | None) -> dict[str, st
     return {**own, **(layout_hotkeys(profiles) if profiles is not None else {})}
 
 
+def blocked_hotkeys(settings: Settings, layouts: Layouts, table: AltGrTable) -> dict[str, str]:
+    """Combo to its message for every saved hotkey that types a character on this keyboard."""
+    combos = [*labelled_hotkeys(settings).values(), *layout_hotkeys(layouts).values()]
+    return blocked_combos(combos, table)
+
+
+def _refuse_altgr(combos: dict[str, str], saved: Iterable[str], table: AltGrTable) -> None:
+    """Refuse a hotkey that types a character here, unless it is already saved: a save of
+    something else must not be blocked by a key the owner has yet to replace."""
+    kept = {normalize_combo(combo) for combo in saved if combo}
+    for label, combo in combos.items():
+        message = None if normalize_combo(combo) in kept else altgr_message(combo, table)
+        if message:
+            raise SettingsError(f"{label} hotkey: {message}")
+
+
 def key_preset_state(settings: Settings, profiles: Layouts) -> dict[str, Any]:
     """The preset the page shows as picked, and the keys it left out."""
     active, left_out = preset_state(settings, _other_hotkeys(settings, profiles))
@@ -183,21 +203,38 @@ def _with_key_preset(
     return {**raw, "hotkey": hotkeys}, new.keys
 
 
-def checked_layouts(settings: Settings, raw: Any) -> Layouts:
-    """The layouts a save asks for, or ``SettingsError`` saying why it is refused."""
+def checked_layouts(
+    settings: Settings,
+    raw: Any,
+    saved: Layouts | None = None,
+    altgr: AltGrTable | None = None,
+) -> Layouts:
+    """The layouts a save asks for, or ``SettingsError`` saying why it is refused; with the
+    keyboard's AltGr characters (``altgr``), a hotkey the ``saved`` layouts do not hold already
+    may not type one."""
     try:
         layouts = layouts_from_dict(raw)
     except LayoutsError as exc:
         raise SettingsError(str(exc)) from None
+    if altgr:
+        own = layout_hotkeys(saved or Layouts()).values()
+        kept = [*labelled_hotkeys(settings).values(), *own]
+        _refuse_altgr(layout_hotkeys(layouts), kept, altgr)
     clashes = hotkey_problems(layouts, labelled_hotkeys(settings), settings.keys)
     if clashes:
         raise SettingsError("Hotkeys clash: " + "; ".join(clashes))
     return layouts
 
 
-def checked_update(current: Settings, raw: Any, profiles: Layouts | None = None) -> Settings:
+def checked_update(
+    current: Settings,
+    raw: Any,
+    profiles: Layouts | None = None,
+    altgr: AltGrTable | None = None,
+) -> Settings:
     """The settings a save asks for, or ``SettingsError`` saying why it is refused; a hotkey
-    may not take one of the ``profiles``' hotkeys.
+    may not take one of the ``profiles``' hotkeys, nor, when it is not saved already, type a
+    character in ``altgr`` (the keyboard's AltGr characters).
 
     The in-draw keys, tool sizes, toolbar positions and remote access are not edited on the
     page, so they come from ``current``: a toolbar drag made while the page was open survives.
@@ -224,6 +261,10 @@ def checked_update(current: Settings, raw: Any, profiles: Layouts | None = None)
         clashes += hotkey_problems(profiles, combos, keys)
     if clashes:
         raise SettingsError("Hotkeys clash: " + "; ".join(clashes))
+    if altgr:
+        own = layout_hotkeys(profiles or Layouts()).values()
+        kept = [*labelled_hotkeys(current).values(), *own]
+        _refuse_altgr(combos, kept, altgr)
 
     _check("Toolbar", parse_fold, _block(raw, "toolbar").get("fold"))
 

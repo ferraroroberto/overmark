@@ -11,6 +11,8 @@ from PySide6.QtCore import QDir
 from PySide6.QtWidgets import QFileDialog
 
 from overmark import win32
+from overmark.altgr.collision import AltGrTable
+from overmark.altgr.native import altgr_table
 from overmark.config import Settings
 from overmark.displays.profiles import Layouts, Screen
 from overmark.displays.tools import DisplayProfiles
@@ -79,6 +81,10 @@ class QtBackend:
         folder = self._bridge.call(choose, timeout=PICK_TIMEOUT_S)
         log.info("ℹ️ recording folder dialog %s", "chose a folder" if folder else "cancelled")
         return folder
+
+    def altgr_table(self) -> AltGrTable:
+        # Win32 only: no Qt, so the request thread reads the layouts itself.
+        return altgr_table()
 
     def layouts(self) -> Layouts:
         return self._bridge.call(lambda: copy.deepcopy(self._displays.layouts))

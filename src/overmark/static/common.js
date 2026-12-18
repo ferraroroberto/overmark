@@ -47,6 +47,26 @@ export function comboText(combo) {
   return combo ? combo.split('+').map((part) => part.length === 1 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1)).join(' + ') : '';
 }
 
+// The combos that type a character on this keyboard (AltGr), combo to the reason; the app sends
+// them with the settings and the layouts, whichever the page reads first.
+let blocked = {};
+
+// A hotkey row's value: the combo, or `none` when there is none. A saved combo the keyboard
+// cannot take shows as needing a new key (the app never rebinds it), the reason on hover.
+export function showCombo(el, combo, none) {
+  const reason = blocked[combo];
+  el.dataset.combo = combo || '';
+  el.dataset.none = none;
+  el.textContent = reason ? 'Needs a new key' : comboText(combo) || none;
+  el.title = reason || '';
+  if (reason) el.dataset.tone = 'attention'; else delete el.dataset.tone;
+}
+
+export function setBlocked(map) {
+  blocked = map || {};
+  document.querySelectorAll('[data-combo]').forEach((el) => showCombo(el, el.dataset.combo, el.dataset.none));
+}
+
 // The combination a key press makes, in config.json's spelling, or '' for a modifier alone.
 export function comboFromEvent(event) {
   if (MODIFIERS.includes(event.key)) return '';

@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from overmark.altgr.collision import AltGrTable, altgr_character
 from overmark.keymap import hotkey_clashes, normalize_combo, parse_hotkey
 from overmark.scenes.model import Scene, SceneError, scene_to_dict, scenes_from
 from overmark.workspaces.model import (
@@ -37,6 +38,9 @@ MAX_PROFILES = 9
 MAX_NAME_CHARS = 40
 ORIENTATIONS = (0, 90, 180, 270)
 DEFAULT_HOTKEYS = tuple(f"ctrl+alt+{n}" for n in range(1, MAX_PROFILES + 1))
+# Where a digit is an AltGr character (Ctrl+Alt+2 types @ on a Spanish keyboard) the suggestion
+# moves to these.
+FALLBACK_HOTKEYS = tuple(f"ctrl+alt+shift+{n}" for n in range(1, MAX_PROFILES + 1))
 # EDID: maker and model at bytes 8 to 11, the serial number at 12 to 15, four 18-byte
 # descriptors from byte 54; descriptor tag 0xFF holds the serial as text, 0xFC the model name.
 EDID_HEADER = bytes.fromhex("00ffffffffffff00")
@@ -317,12 +321,20 @@ def save(layouts: Layouts, path: Path = LAYOUTS_PATH) -> None:
 # ----- profiles and screens ----------------------------------------------------------------
 
 
-def free_hotkey(layouts: Layouts, taken: list[str]) -> str:
-    """The first default profile hotkey nothing else uses, or none."""
+def free_hotkey(layouts: Layouts, taken: list[str], altgr: AltGrTable | None = None) -> str:
+    """The first suggested profile hotkey nothing else uses and no keyboard layout types as a
+    character (``altgr``), or none."""
     used = {normalize_combo(combo) for combo in taken if combo}
     saved = (*layouts.profiles, *layouts.workspaces, *layouts.scenes)
     used |= {item.hotkey for item in saved if item.hotkey}
-    return next((combo for combo in DEFAULT_HOTKEYS if combo not in used), "")
+    return next(
+        (
+            combo
+            for combo in (*DEFAULT_HOTKEYS, *FALLBACK_HOTKEYS)
+            if combo not in used and not altgr_character(combo, altgr or {})
+        ),
+        "",
+    )
 
 
 def summary(screens: list[Screen]) -> str:

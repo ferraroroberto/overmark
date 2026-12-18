@@ -13,7 +13,7 @@ import { bindAutoUpdate } from '/static/_vendored/auto-update/auto-update.js';
 import { bindTextSize } from '/static/_vendored/text-size/text-size.js';
 import { bindSecuritySettings } from '/static/_vendored/security-settings/security-settings.js';
 import { initNavTabs } from '/static/_vendored/nav/nav-tabs.js';
-import { $, api, captureHotkey, comboText, glyph, sheetToast, wireClose } from '/static/common.js';
+import { $, api, captureHotkey, comboText, glyph, setBlocked, sheetToast, showCombo, wireClose } from '/static/common.js';
 import { bindLayouts, loadLayouts } from '/static/layouts.js';
 import { bindPresenter, renderPresenter } from '/static/presenter.js';
 import { bindScenes, loadScenes } from '/static/scenes.js';
@@ -73,6 +73,7 @@ async function save(change, dialog) {
     const data = await api('PUT', '/api/settings', draft);
     settings = data.settings;
     keyPreset = data.key_preset;
+    setBlocked(data.altgr_blocked);
     render();
     showToast('Saved');
     return true;
@@ -162,8 +163,8 @@ function renderPresets() {
 function renderPresetHotkeys() {
   $('presetHotkeyList').replaceChildren(...settings.presets.map((preset, index) => {
     const key = 'preset_' + (index + 1);
-    const combo = comboText(settings.hotkey[key]) || 'None';
-    const row = presetRow(preset, index, 'settings.hotkey-preset', combo);
+    const row = presetRow(preset, index, 'settings.hotkey-preset');
+    showCombo(row.querySelector('.settings-row-value'), settings.hotkey[key], 'None');
     row.dataset.hotkey = key;
     row.dataset.title = 'Preset ' + (index + 1) + ' hotkey';
     row.dataset.optional = 'true';
@@ -180,7 +181,7 @@ function render() {
   });
   // The fixed rows only: renderPresetHotkeys fills its own.
   document.querySelectorAll('[data-hotkey] .settings-row-value').forEach((el) => {
-    el.textContent = comboText(settings.hotkey[el.parentElement.dataset.hotkey]) || 'None';
+    showCombo(el, settings.hotkey[el.parentElement.dataset.hotkey], 'None');
   });
   document.querySelectorAll('[data-text]').forEach((row) => {
     const value = getPath(settings, row.dataset.text);
@@ -561,6 +562,7 @@ async function start() {
     const data = await api('GET', '/api/settings');
     settings = data.settings;
     keyPreset = data.key_preset;
+    setBlocked(data.altgr_blocked);
     choices = data.choices;
     $('awakeInterval').min = String(choices.min_interval_s);
     $('awakeInterval').max = String(choices.max_interval_s);

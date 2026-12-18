@@ -4,7 +4,7 @@
 
 import { setSwitch } from '/static/_vendored/switch/switch.js';
 import { showToast } from '/static/_vendored/toast/toast.js';
-import { $, api, captureHotkey, comboText, glyph, sheetToast, wireClose } from '/static/common.js';
+import { $, api, captureHotkey, comboText, glyph, setBlocked, sheetToast, showCombo, wireClose } from '/static/common.js';
 
 let choices = null; // the settings answer's limits: how many profiles and workspaces fit
 let layouts = null; // the display profiles and workspaces the app holds, as layouts.json spells them
@@ -19,6 +19,7 @@ export function currentLayouts() { return layouts; }
 // ----- display profiles ------------------------------------------------------------------
 
 function showLayouts(data) {
+  setBlocked(data.altgr_blocked);
   layouts = data.layouts;
   summaries = data.summaries;
   workspaceSummaries = data.workspace_summaries;
@@ -58,7 +59,7 @@ function layoutRow(item, hint, iconName, track, open) {
   text.append(label, sub);
   const value = document.createElement('span');
   value.className = 'settings-row-value';
-  value.textContent = comboText(item.hotkey) || 'No hotkey';
+  showCombo(value, item.hotkey, 'No hotkey');
   row.append(glyph('icon settings-row-icon', iconName), text, value, glyph('icon settings-row-chevron', 'chevron-right'));
   row.addEventListener('click', open);
   return row;
