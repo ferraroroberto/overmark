@@ -16,6 +16,8 @@ FRAME_RATES = (15, 24, 30, 60)
 BACKENDS = ("auto", "ddagrab", "gdigrab")
 SCREEN_ALL = "all"
 SCREEN_ACTIVE = "active"
+SCREEN_FOLLOW = "follow"
+SCREEN_WORDS = (SCREEN_ALL, SCREEN_ACTIVE, SCREEN_FOLLOW)
 MAX_BITRATE_KBPS = 200_000  # far above any screen recording; guards against typos
 MAX_SCREENS = 16
 
@@ -40,7 +42,7 @@ class RecordingOptions:
     quality: str = "medium"
     bitrate_kbps: int = 0  # 0 means the quality preset decides
     frame_rate: int = 30
-    screen: str | int = SCREEN_ALL  # "all", "active", or a screen number from 1
+    screen: str | int = SCREEN_ALL  # "all", "active", "follow", or a screen number from 1
     cursor: bool = True
     include_ink: bool = True
     microphone: Microphone = field(default_factory=Microphone)
@@ -50,14 +52,14 @@ class RecordingOptions:
 
 
 def parse_screen(value: Any) -> str | int:
-    if isinstance(value, str) and value.strip().lower() in (SCREEN_ALL, SCREEN_ACTIVE):
+    if isinstance(value, str) and value.strip().lower() in SCREEN_WORDS:
         return value.strip().lower()
     if isinstance(value, bool):
-        raise ValueError("Screen must be 'all', 'active' or a number from 1")
+        raise ValueError("Screen must be 'all', 'active', 'follow' or a number from 1")
     try:
         number = int(str(value).strip())
     except ValueError:
-        raise ValueError("Screen must be 'all', 'active' or a number from 1") from None
+        raise ValueError("Screen must be 'all', 'active', 'follow' or a number from 1") from None
     if not 1 <= number <= MAX_SCREENS:
         raise ValueError(f"Screen number must be from 1 to {MAX_SCREENS}")
     return number

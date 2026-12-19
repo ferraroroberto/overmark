@@ -25,7 +25,7 @@ from overmark.recording.devices import (
 from overmark.recording.indicator import RecordingIndicator
 from overmark.recording.monitors import Monitor, numbered, select
 from overmark.recording.naming import render_name, unique_path
-from overmark.recording.options import SCREEN_ALL
+from overmark.recording.options import SCREEN_ALL, SCREEN_FOLLOW
 from overmark.recording.segments import State
 from overmark.recording.session import NO_WINDOW, Outcome, Recorder
 
@@ -139,8 +139,8 @@ class RecordingControls(QObject):
         except ValueError as exc:
             self._tell(f"Recording did not start: {exc}.")
             return
-        if opts.screen == SCREEN_ALL:
-            self._screen_label = SCREEN_ALL
+        if opts.screen in (SCREEN_ALL, SCREEN_FOLLOW):
+            self._screen_label = opts.screen
             under = [m for m in chosen if pointer and m.contains(*pointer)]
             self._indicator_monitor = under[0] if under else chosen[0]
         else:
@@ -149,9 +149,8 @@ class RecordingControls(QObject):
         folder = Path(opts.folder) if opts.folder else default_folder()
         try:
             folder.mkdir(parents=True, exist_ok=True)
-            token: str | int = (
-                SCREEN_ALL if self._screen_label == SCREEN_ALL else int(self._screen_label)
-            )
+            label = self._screen_label
+            token: str | int = label if label in (SCREEN_ALL, SCREEN_FOLLOW) else int(label)
             final = unique_path(
                 folder, render_name(opts.name_pattern, datetime.now(), token), opts.container
             )
@@ -179,8 +178,9 @@ class RecordingControls(QObject):
                 microphone=microphone,
                 container=opts.container,
                 system_audio=system_audio,
+                follow=opts.screen == SCREEN_FOLLOW,
             )
-            recorder = Recorder(ffmpeg, plans, final)
+            recorder = Recorder(ffmpeg, plans, final, pointer=win32.cursor_position)
             recorder.start()
             self._live = recorder
             return recorder

@@ -363,3 +363,58 @@ def test_a_failed_ffmpeg_start_removes_the_segment_wav(tmp_path: Path) -> None:
     with pytest.raises(RecordingError):
         rec.start()
     assert list(tmp_path.iterdir()) == []
+
+
+LEFT = Monitor("left", 0, 0, 1280, 720, dda_index=0)
+RIGHT = Monitor("right", 1280, 0, 800, 600, dda_index=1)
+
+
+class FakeTrack:
+    """Hands back one scripted pointer log, as ``PointerTrack.stop`` would."""
+
+    def __init__(self, script) -> None:
+        self.script = script
+
+    def start(self) -> None:
+        pass
+
+    def stop(self):
+        return self.script
+
+
+def test_follow_cuts_the_joined_video_to_the_pointer_screen(tmp_path: Path) -> None:
+    # On the first-frame stamp's clock (10.3 s): the first segment moves to the right
+    # screen at 2 s after a 0.3 s brush past it; the second goes back left at 1.5 s.
+    scripts = iter(
+        [
+            [(10.3 + t / 10, 1 if 10 <= t < 13 or t >= 20 else 0) for t in range(40)],
+            [(10.3 + t / 10, 1 if t < 15 else 0) for t in range(40)],
+        ]
+    )
+    base = plan(DDAGRAB)
+    follow = CapturePlan(**{**base.__dict__, "monitors": (LEFT, RIGHT), "follow": True})
+    ffmpeg = StampingFfmpeg()
+    rec = Recorder(
+        "ffmpeg",
+        [follow],
+        tmp_path / "talk.mp4",
+        popen=ffmpeg.popen,
+        run=ffmpeg.run,
+        startup_grace_s=0.05,
+        wall_minus_perf=lambda: 0.0,
+        pointer=lambda: (10, 10),
+        track=lambda probe, clock: FakeTrack(next(scripts)),
+    )
+    rec.start()
+    rec.pause()
+    rec.resume()
+    rec.stop()
+    join = ffmpeg.joins[0]
+    g = join[join.index("-filter_complex") + 1]
+    # Each probed segment is 4 s long: left 0-2, right 2-5.5 across the pause, left after.
+    assert "[f0]trim=start=0.000:end=2.000,setpts=PTS-STARTPTS,crop=1280:720:0:0," in g
+    assert "[f1]trim=start=2.000:end=5.500,setpts=PTS-STARTPTS,crop=800:600:1280:0," in g
+    assert "[f2]trim=start=5.500,setpts=PTS-STARTPTS,crop=1280:720:0:0," in g
+    assert join[join.index("-c:v") + 1] == "libx264"
+    assert ["-g", "60"] == join[join.index("-g") : join.index("-g") + 2]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["talk.mp4"]

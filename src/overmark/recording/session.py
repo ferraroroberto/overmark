@@ -21,6 +21,7 @@ from overmark.recording.command import (
     CapturePlan,
     SystemPart,
     concat_list,
+    encoder_args,
     join_command,
     parse_anchor,
     parse_duration,
@@ -28,6 +29,14 @@ from overmark.recording.command import (
     segment_command,
 )
 from overmark.recording.containment import contain
+from overmark.recording.follow import (
+    PointerTrack,
+    Sample,
+    cuts,
+    pointer_screen,
+    switches,
+    video_graph,
+)
 from overmark.recording.loopback import Capture, LoopbackCapture, LoopbackError
 from overmark.recording.naming import joining_path, system_audio_path
 from overmark.recording.segments import Segments, State
@@ -39,6 +48,9 @@ STARTUP_GRACE_S = 1.5  # a bad device or capture source makes ffmpeg exit well i
 STOP_WAIT_S = 5.0  # time for ffmpeg to flush and close its file after "q"
 KILL_WAIT_S = 2.0
 JOIN_TIMEOUT_S = 600.0  # stream copy runs at disk speed; hours of video still fit
+# Following the pointer re-encodes the video on stop; even a software encoder cutting a
+# composed multi-screen video runs faster than three seconds per recorded second.
+FOLLOW_SECONDS_PER_S = 3.0
 PROBE_TIMEOUT_S = 30.0  # reads one file header
 LOG_TAIL_LINES = 6
 
@@ -136,6 +148,8 @@ class Recorder:
         loopback: Callable[[Path, str], LoopbackCapture] = LoopbackCapture,
         wall_minus_perf: Callable[[], float] = _wall_minus_perf,
         perf_clock: Callable[[], float] = time.perf_counter,
+        pointer: Callable[[], tuple[int, int] | None] = lambda: None,
+        track: Callable[..., PointerTrack] = PointerTrack,
     ) -> None:
         if not plans:
             raise ValueError("at least one capture plan is needed")
@@ -155,6 +169,11 @@ class Recorder:
         self._capture: LoopbackCapture | None = None
         self._launched_at = 0.0  # perf_counter at ffmpeg's launch: the anchor's fallback
         self._audio: dict[Path, _SegmentAudio] = {}
+        self._pointer = pointer
+        self._track_factory = track
+        self._track: PointerTrack | None = None
+        self._pointer_log: dict[Path, list[Sample]] = {}  # from each segment's first frame
+        self._initial_screen = 0
         self.work_dir = Path(tempfile.mkdtemp(prefix="overmark-rec-"))
 
     @property
@@ -171,6 +190,8 @@ class Recorder:
     # ----- lifecycle ------------------------------------------------------------------
 
     def start(self) -> None:
+        if self.plan.follow:
+            self._initial_screen = self._screen_now() or 0
         errors: list[str] = []
         for plan in self._plans:
             self.plan = plan
@@ -207,6 +228,7 @@ class Recorder:
         system_parts = None
         if self.plan.system_audio is not None:
             system_parts = self._system_parts(kept, final)
+        video = self._follow_video(kept) if self.plan.follow else None
         cmd = join_command(
             self.ffmpeg,
             list_file,
@@ -214,18 +236,22 @@ class Recorder:
             joined,
             system_parts=system_parts,
             microphone=self.plan.microphone is not None,
+            video=video,
         )
+        timeout = JOIN_TIMEOUT_S
+        if video is not None:
+            timeout = max(timeout, self.segments.elapsed() * FOLLOW_SECONDS_PER_S)
         try:
             done = self._run(
                 cmd,
                 capture_output=True,
-                timeout=JOIN_TIMEOUT_S,
+                timeout=timeout,
                 creationflags=NO_WINDOW,
                 check=False,
             )
         except subprocess.TimeoutExpired:
             raise RecordingError(
-                f"joining the segments took over {JOIN_TIMEOUT_S:.0f} s; "
+                f"joining the segments took over {timeout:.0f} s; "
                 f"they are kept as {final.stem} part files in {final.parent.name}"
             ) from None
         if done.returncode != 0 or not joined.exists():
@@ -248,6 +274,27 @@ class Recorder:
         )
 
     # ----- segments -------------------------------------------------------------------
+
+    def _screen_now(self) -> int | None:
+        return pointer_screen(self.plan.monitors, self._pointer())
+
+    def _follow_video(self, kept: list[Path]) -> tuple[str, list[str]]:
+        """The graph that cuts the joined video to the pointer's screen, and its encoder."""
+        initial = self._initial_screen
+        timeline = []
+        for segment in kept:
+            points = switches(self._pointer_log.get(segment, []), initial)
+            initial = points[-1][1]
+            timeline.append((points, self._duration(segment)))
+        parts = cuts(timeline, self._initial_screen)
+        log.info(
+            "ℹ️ follow the pointer: %d cut(s), screens %s",
+            len(parts),
+            " ".join(str(part.screen + 1) for part in parts),
+        )
+        rate = encoder_args(self.plan.encoder, self.plan.quality, self.plan.bitrate_kbps)
+        keyframes = ["-g", str(self.plan.frame_rate * 2)]
+        return video_graph(self.plan.monitors, parts), [self.plan.encoder, *rate, *keyframes]
 
     def _system_parts(self, kept: list[Path], final: Path) -> list[SystemPart]:
         """Each kept segment's WAV with its offset and its video length."""
@@ -310,6 +357,9 @@ class Recorder:
             )
         else:
             log.info("ℹ️ recording segment %s with %s", out.name, self.plan.backend)
+        if self.plan.follow:
+            self._track = self._track_factory(self._screen_now, clock=self._perf_clock)
+            self._track.start()
         self._launched_at = self._perf_clock()
         try:
             self._proc = self._popen(
@@ -322,6 +372,7 @@ class Recorder:
         except OSError as exc:
             self._close_log()
             self._drop_capture()
+            self._drop_track()
             self.segments.abandon_current()
             raise RecordingError(f"ffmpeg could not be started ({exc})") from None
         contain(self._proc)
@@ -332,6 +383,7 @@ class Recorder:
         self._proc = None
         self._close_log()
         self._drop_capture()
+        self._drop_track()
         out.unlink(missing_ok=True)
         self.segments.abandon_current()
         lines = _tail(log_path)
@@ -368,14 +420,14 @@ class Recorder:
                     log.error("❌ ffmpeg survived terminate; its segment may be incomplete")
         self._close_log()
         current = self.segments.all_paths[-1]
-        self._finish_capture(current)
+        if self._capture is not None or self._track is not None:
+            first_frame = self._first_frame(current)
+            self._finish_capture(current, first_frame)
+            self._finish_track(current, first_frame)
         return current.exists() and current.stat().st_size > 0
 
-    def _finish_capture(self, segment: Path) -> None:
-        """Stop the segment's system audio and work out where its video starts in it."""
-        if self._capture is None:
-            return
-        capture, self._capture = self._capture.stop(), None
+    def _first_frame(self, segment: Path) -> float:
+        """The segment's first video frame on ``perf_counter``'s clock, from its log stamp."""
         anchor = None
         if self._log_path is not None:
             try:
@@ -384,13 +436,30 @@ class Recorder:
                 anchor = None
         if anchor is None:
             log.warning(
-                "⚠️ %s: first-frame time not in the ffmpeg log; system audio is aligned to "
-                "the ffmpeg launch instead, sync not confirmed",
+                "⚠️ %s: first-frame time not in the ffmpeg log; system audio and the pointer "
+                "log are aligned to the ffmpeg launch instead, sync not confirmed",
                 segment.name,
             )
-            first_frame = self._launched_at
-        else:
-            first_frame = anchor - self._wall_minus_perf()
+            return self._launched_at
+        return anchor - self._wall_minus_perf()
+
+    def _finish_track(self, segment: Path, first_frame: float) -> None:
+        """Stop the pointer log and keep it in seconds from the segment's first frame."""
+        if self._track is None:
+            return
+        samples, self._track = self._track.stop(), None
+        self._pointer_log[segment] = [(t - first_frame, screen) for t, screen in samples]
+
+    def _drop_track(self) -> None:
+        if self._track is not None:
+            self._track.stop()
+            self._track = None
+
+    def _finish_capture(self, segment: Path, first_frame: float) -> None:
+        """Stop the segment's system audio and work out where its video starts in it."""
+        if self._capture is None:
+            return
+        capture, self._capture = self._capture.stop(), None
         offset = first_frame - capture.origin
         log.info("ℹ️ %s: video starts %.3f s into the system audio", segment.name, offset)
         self._audio[segment] = _SegmentAudio(capture, offset)

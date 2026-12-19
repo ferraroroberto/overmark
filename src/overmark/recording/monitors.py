@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from overmark.recording.options import SCREEN_ACTIVE, SCREEN_ALL
+from overmark.recording.options import SCREEN_ACTIVE, SCREEN_ALL, SCREEN_FOLLOW
 
 
 @dataclass(frozen=True)
@@ -46,8 +46,8 @@ def select(
     if not monitors:
         raise ValueError("Windows reports no monitors")
     ordered = numbered(monitors)
-    if screen == SCREEN_ALL:
-        return ordered
+    if screen in (SCREEN_ALL, SCREEN_FOLLOW):
+        return ordered  # follow records them all and cuts to one on stop
     if screen == SCREEN_ACTIVE:
         if pointer is not None:
             for monitor in ordered:

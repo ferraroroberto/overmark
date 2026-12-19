@@ -39,6 +39,7 @@ class CapturePlan:
     system_audio: str | None = None  # loopback device name ("" = default), None for off
     container: str = "mp4"  # the joined file's container; segments are always MKV
     mic_queue: bool = True  # False on an ffmpeg build that rejects -thread_queue_size
+    follow: bool = False  # every screen is captured; stop cuts the video to the pointer's
 
 
 def capture_plans(
@@ -53,6 +54,7 @@ def capture_plans(
     microphone: str | None,
     container: str,
     system_audio: str | None = None,
+    follow: bool = False,
 ) -> list[CapturePlan]:
     """Plans to try in order for the ``backend`` setting (``auto``, ``ddagrab``, ``gdigrab``).
 
@@ -72,6 +74,7 @@ def capture_plans(
             microphone=microphone,
             system_audio=system_audio,
             container=container,
+            follow=follow,
         )
 
     reachable = all(m.dda_index is not None for m in monitors)
@@ -113,12 +116,13 @@ def audio_codec(container: str) -> str:
 # Encoders need even dimensions; a black edge pixel beats a failed recording.
 _FINISH = "pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p[vout]"
 # Logs the wall-clock time (microseconds) of the segment's first frame, which is time 0
-# of its video: the anchor that lines the system-audio WAV up with the picture.
+# of its video: the anchor that lines the system-audio WAV and the pointer log up with it.
 _STAMP = "setpts='PTS+0*if(eq(N,0),print(RTCTIME,24),0)',"
 
 
 def _finish(plan: CapturePlan) -> str:
-    return (_STAMP if plan.system_audio is not None else "") + _FINISH
+    stamped = plan.system_audio is not None or plan.follow
+    return (_STAMP if stamped else "") + _FINISH
 
 
 def _ddagrab_graph(plan: CapturePlan) -> str:
@@ -253,24 +257,33 @@ def join_command(
     *,
     system_parts: list[SystemPart] | None = None,
     microphone: bool = False,
+    video: tuple[str, list[str]] | None = None,
 ) -> list[str]:
-    """Join the segments into the chosen container. Video is always copied; with system
-    audio the audio is mixed and re-encoded, otherwise everything is copied.
+    """Join the segments into the chosen container. Video is copied unless ``video``
+    gives a filter graph ending in ``[vout]`` and the encoder arguments to re-encode it
+    with; with system audio the audio is mixed and re-encoded, otherwise it is copied.
     """
     cmd = [
         ffmpeg, "-hide_banner", "-loglevel", "error", "-n",
         "-f", "concat", "-safe", "0", "-i", str(list_file),
     ]  # fmt: skip
+    graphs = [video[0]] if video else []
+    for part in system_parts or []:
+        cmd += ["-i", str(part.wav)]
     if system_parts:
-        for part in system_parts:
-            cmd += ["-i", str(part.wav)]
-        cmd += [
-            "-filter_complex", system_audio_graph(system_parts, microphone),
-            "-map", "0:v", "-map", "[aout]", "-c:v", "copy",
-            "-c:a", audio_codec(container), "-b:a", AUDIO_BITRATE,
-        ]  # fmt: skip
-    else:
+        graphs.append(system_audio_graph(system_parts, microphone))
+    if not graphs:
         cmd += ["-map", "0", "-c", "copy"]
+    else:
+        cmd += ["-filter_complex", ";".join(graphs)]
+        if video:
+            cmd += ["-map", "[vout]", "-c:v", *video[1]]
+        else:
+            cmd += ["-map", "0:v", "-c:v", "copy"]
+        if system_parts:
+            cmd += ["-map", "[aout]", "-c:a", audio_codec(container), "-b:a", AUDIO_BITRATE]
+        else:
+            cmd += ["-map", "0:a?", "-c:a", "copy"]  # the microphone track, if there is one
     if container == "mp4":
         cmd += ["-movflags", "+faststart"]
     return [*cmd, "-f", _MUXERS[container], str(out)]
