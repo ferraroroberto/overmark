@@ -71,6 +71,14 @@ STOP_TIMEOUT_S = 5.0
 GZIP_MIN_BYTES = 1000  # below this the gzip header and CPU outweigh the bytes saved
 # The browser keeps the page but asks each time; a matching ETag gets a body-less 304.
 PAGE_CACHE = "no-cache, must-revalidate"
+# Set on every answer, a refusal included: no site may frame the page, a browser may not guess a
+# type for a response, and a link out carries no Referer.
+SECURITY_HEADERS = {
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 # What a caller that has not signed in may fetch: the page that asks for the password, its code
 # and the login itself. None of it carries settings.
 SIGN_IN_PATHS = frozenset({"/", "/api/login"})
@@ -176,6 +184,18 @@ def _access_guard(bind: Bind, sessions: Sessions):
     return access_guard
 
 
+def _security_headers():
+    """The outermost middleware: stamps ``SECURITY_HEADERS`` on every answer."""
+
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
+        return response
+
+    return security_headers
+
+
 def _add_compression_and_timing(app: FastAPI) -> None:
     # Added first so it sits inside every other middleware and sees whole responses; PNGs are
     # already compressed.
@@ -233,6 +253,7 @@ def create_app(
     _add_compression_and_timing(app)
     sessions = Sessions()
     app.middleware("http")(_access_guard(bind, sessions))
+    app.middleware("http")(_security_headers())
     app.include_router(sign_in_router(bind, sessions, is_this_pc))
     app.include_router(layouts_router(backend))
     app.include_router(scenes_router(backend))
