@@ -87,7 +87,8 @@ async function save(change, dialog) {
 // ----- render ----------------------------------------------------------------------------
 
 function screenOptions(current) {
-  const options = [['all', 'All screens in one video'], ['active', 'Screen under the pointer']];
+  const options = [['all', 'All screens in one video'], ['active', 'Screen under the pointer'],
+    ['follow', 'Follow the pointer']];
   devices.screens.forEach((label, i) => options.push([String(i + 1), label]));
   if (typeof current === 'number' && current > devices.screens.length) {
     options.push([String(current), 'Screen ' + current + ' (not connected)']);

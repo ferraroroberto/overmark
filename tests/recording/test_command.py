@@ -230,6 +230,40 @@ def test_system_audio_stamps_the_first_frame_time_in_the_log(backend: str) -> No
     assert STAMP not in off
 
 
+@pytest.mark.parametrize("backend", [DDAGRAB, GDIGRAB])
+def test_follow_stamps_the_first_frame_so_the_pointer_log_lines_up(backend: str) -> None:
+    assert STAMP in graph(segment_command("ffmpeg", plan(backend=backend, follow=True), OUT))
+
+
+def test_follow_plans_carry_the_flag_and_default_off() -> None:
+    kwargs = dict(
+        frame_rate=30, cursor=True, encoder="libx264", quality="medium",
+        bitrate_kbps=0, microphone=None, container="mp4",
+    )  # fmt: skip
+    assert all(p.follow for p in capture_plans([LEFT], "auto", follow=True, **kwargs))
+    assert not any(p.follow for p in capture_plans([LEFT], "auto", **kwargs))
+
+
+VIDEO = ("[0:v]crop=10:10:0:0[vout]", ["libx264", "-crf", "23"])
+
+
+def test_join_with_a_video_graph_re_encodes_and_copies_the_microphone() -> None:
+    cmd = join_command("ffmpeg", Path("list.txt"), "mp4", Path(".t.part.mp4"), video=VIDEO)
+    assert graph(cmd) == VIDEO[0]
+    assert audio_streams(cmd) == ["[vout]", "0:a?"]
+    assert cmd[cmd.index("-c:v") + 1 : cmd.index("-c:v") + 4] == ["libx264", "-crf", "23"]
+    assert cmd[cmd.index("-c:a") + 1] == "copy"
+
+
+def test_join_with_a_video_graph_and_system_audio_shares_one_filter_graph() -> None:
+    cmd = join_command(
+        "ffmpeg", Path("list.txt"), "mp4", Path(".t.part.mp4"), system_parts=PARTS, video=VIDEO
+    )
+    assert graph(cmd).startswith(VIDEO[0] + ";[1:a]atrim")
+    assert audio_streams(cmd) == ["[vout]", "[aout]"]
+    assert cmd.count("-filter_complex") == 1
+
+
 def test_system_audio_adds_no_input_to_the_segment() -> None:
     cmd = segment_command("ffmpeg", plan(system_audio=""), OUT)
     assert "-i" not in cmd

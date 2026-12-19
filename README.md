@@ -154,7 +154,7 @@ Recording needs [ffmpeg](https://ffmpeg.org/download.html) on `PATH` (or `record
 
 | `recording` key | Meaning |
 |---|---|
-| `screen` | `all` (every monitor in one video, placed as on the desktop), `active` (the screen under the pointer at start) or a number from 1, counting screens left to right, then top to bottom |
+| `screen` | `all` (every monitor in one video, placed as on the desktop), `active` (the screen under the pointer at start), `follow` (the screen the pointer is on, switching when it stays on another screen for half a second; every screen is recorded and the video is cut to the right one on stop, re-encoded, so stopping takes longer; screens of different sizes are fitted into the largest one) or a number from 1, counting screens left to right, then top to bottom |
 | `folder` | destination; empty means the Videos folder plus `Overmark` |
 | `name_pattern` | file name with `{date}`, `{time}`, `{screen}`; a taken name gets `-2`, `-3` and so on, never overwritten |
 | `container` | `mp4` (H.264), `mkv` (H.264) or `webm` (VP9) |

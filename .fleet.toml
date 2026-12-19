@@ -188,6 +188,14 @@ enabled = true
 [request_budget_ratchet]
 enabled = true
 
+# One GetCursorPos call per pass, only while a Follow the pointer recording runs: the half-second
+# dwell needs the crossing timed to a tenth of a second, and no viewer exists to wait for.
+[[request_budget.loops]]
+path       = "src/overmark/recording/follow.py"
+function   = "PointerTrack._run"
+interval_s = 0.1
+why        = "times screen crossings during a Follow the pointer recording; nobody views it"
+
 [install_standard_ratchet]
 enabled = true
 

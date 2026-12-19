@@ -72,7 +72,9 @@ def test_bad_recording_hotkeys_fall_back() -> None:
     assert settings.pause_hotkey == "ctrl+alt+f10"
 
 
-@pytest.mark.parametrize(("value", "expected"), [("all", "all"), (" Active ", "active"), (3, 3)])
+@pytest.mark.parametrize(
+    ("value", "expected"), [("all", "all"), (" Active ", "active"), ("Follow", "follow"), (3, 3)]
+)
 def test_screen_values(value, expected) -> None:
     assert parse_screen(value) == expected
 
@@ -96,6 +98,10 @@ def test_screens_are_numbered_left_to_right_then_top_to_bottom() -> None:
 
 def test_all_screens_selects_every_monitor() -> None:
     assert select([A, B, C], "all", None) == [C, A, B]
+
+
+def test_follow_records_every_monitor_whatever_the_pointer() -> None:
+    assert select([A, B, C], "follow", (2500, 500)) == [C, A, B]
 
 
 def test_active_screen_is_the_one_under_the_pointer() -> None:
