@@ -135,6 +135,7 @@ def _answers(base: str) -> bool:
     deadline = time.monotonic() + READY_TIMEOUT_S
     while time.monotonic() < deadline:
         try:
+            # security-exempt: base is the loopback URL of the throwaway server this script started
             with urllib.request.urlopen(base + VERSION_PATH, timeout=1):  # noqa: S310 (loopback)
                 return True
         except OSError:

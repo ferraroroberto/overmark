@@ -157,6 +157,23 @@ def test_version_carries_what_the_restart_check_and_footer_read(client: TestClie
     }
 
 
+def test_every_answer_carries_the_security_headers(client: TestClient) -> None:
+    for path in ("/", VERSION_PATH, "/api/missing"):
+        headers = client.get(path).headers
+        assert headers["x-frame-options"] == "DENY"
+        assert headers["content-security-policy"] == "frame-ancestors 'none'"
+        assert headers["x-content-type-options"] == "nosniff"
+        assert headers["referrer-policy"] == "no-referrer"
+
+
+def test_a_refused_caller_still_gets_the_security_headers(fake: FakeApp, tmp_path: Path) -> None:
+    app = create_app(fake, git_sha="abc1234", built_at="t", pid=1, restart_dir=tmp_path)
+    remote = TestClient(app, base_url=BASE, client=("192.0.2.10", 50000))
+    refused = remote.get("/api/settings")
+    assert refused.status_code == 403
+    assert refused.headers["x-frame-options"] == "DENY"
+
+
 def test_the_page_carries_the_inline_icon_sprite(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200
