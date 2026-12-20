@@ -59,6 +59,7 @@ WINDOW_HOTKEYS = (
     ("window_centre", "ctrl+alt+c", "Snap centre"),
     ("window_grid", "ctrl+alt+g", "Snap to grid"),
     ("window_next_screen", "ctrl+alt+n", "Next screen"),
+    ("window_previous_screen", "ctrl+alt+shift+n", "Previous screen"),
     ("window_distribute", "ctrl+alt+w", "Distribute"),
 )
 # The presenter panes' and the sweep's hotkeys, in the same shape. Each may be cleared.

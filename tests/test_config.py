@@ -5,7 +5,7 @@ from pathlib import Path
 
 from overmark import config
 from overmark.config import PRESET_COUNT, Settings, settings_from_dict, settings_to_dict
-from overmark.keymap import DEFAULT_KEYS
+from overmark.keymap import DEFAULT_KEYS, hotkey_clashes
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -21,6 +21,20 @@ def test_missing_config_is_created_from_the_sample(tmp_path: Path) -> None:
 def test_sample_matches_built_in_defaults() -> None:
     sample = json.loads((ROOT / "config.sample.json").read_text(encoding="utf-8"))
     assert settings_from_dict(sample) == Settings()
+
+
+def test_window_and_presenter_hotkey_defaults_share_no_combo() -> None:
+    s = Settings()
+    combos = {
+        **{f"window {key}": combo for key, combo in s.window_hotkeys.items()},
+        **{f"presenter {key}": combo for key, combo in s.presenter_hotkeys.items()},
+        "draw": s.toggle_hotkey,
+        "record": s.record_hotkey,
+        "pause": s.pause_hotkey,
+        "screenshot": s.screenshot_hotkey,
+    }
+    assert s.window_hotkeys["window_previous_screen"] == "ctrl+alt+shift+n"
+    assert hotkey_clashes(combos, DEFAULT_KEYS) == []
 
 
 def test_defaults_are_compression_safe() -> None:

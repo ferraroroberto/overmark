@@ -10,6 +10,7 @@ from overmark.windows.layout import (
     next_place,
     next_screen,
     outer_rect,
+    previous_screen,
     screen_index,
     snap_places,
 )
@@ -78,6 +79,12 @@ def test_next_screen_runs_left_to_right_and_wraps() -> None:
     assert next_screen(SCREENS, 1) == 0
     assert next_screen(SCREENS, 0) == 2
     assert next_screen(SCREENS, 2) == 1
+
+
+def test_previous_screen_runs_right_to_left_and_wraps() -> None:
+    assert previous_screen(SCREENS, 0) == 1
+    assert previous_screen(SCREENS, 1) == 2
+    assert previous_screen(SCREENS, 2) == 0
 
 
 def test_a_left_half_stays_a_left_half_on_a_screen_of_another_size() -> None:

@@ -159,6 +159,21 @@ def test_next_screen_keeps_the_spot_and_scales_it(desk, tools) -> None:
     assert desk.frames[1] == Rect(1000, 0, 2000, 1600)
 
 
+def test_previous_screen_goes_back_the_way_next_screen_came(desk, tools) -> None:
+    desk.focused = desk.add(1, Rect(1000, 0, 2000, 1600))
+    tools.previous_screen()
+    assert desk.frames[1] == Rect(0, 0, 500, 800)
+    assert tools.notices == []
+
+
+def test_a_maximised_window_stays_maximised_on_the_previous_screen(desk, tools) -> None:
+    desk.focused = desk.add(1, Rect(1100, 100, 1500, 400))
+    desk.maximized.add(1)
+    tools.previous_screen()
+    assert 1 in desk.maximized
+    assert desk.frames[1].right <= LEFT_SCREEN.right
+
+
 def test_a_maximised_window_stays_maximised_on_the_next_screen(desk, tools) -> None:
     desk.focused = desk.add(1, Rect(100, 100, 500, 400))
     desk.maximized.add(1)
