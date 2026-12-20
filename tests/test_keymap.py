@@ -94,6 +94,36 @@ def test_parse_hotkey_maps_the_physical_keys(key: str, vk: int) -> None:
     assert parse_hotkey(f"ctrl+{key}") == (MOD_CONTROL, vk)
 
 
+# Where the Spanish layout puts its virtual keys, by scan code (from MapVirtualKeyExW on es-ES).
+_SPANISH = {0x29: 0xDC, 0x0C: 0xDB, 0x0D: 0xDD, 0x27: 0xC0, 0x2B: 0xBF}
+
+
+def _layout(monkeypatch: pytest.MonkeyPatch, keys: dict[int, int]) -> None:
+    monkeypatch.setattr("overmark.win32.layout_virtual_key", lambda scan: keys.get(scan, 0))
+
+
+def test_punctuation_resolves_through_the_active_layout(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The key left of 1 (º on Spanish) is VK_OEM_5 there, not the US VK_OEM_3, which is ñ.
+    _layout(monkeypatch, _SPANISH)
+    assert parse_hotkey("ctrl+backquote") == (MOD_CONTROL, 0xDC)
+    assert parse_hotkey("ctrl+semicolon") == (MOD_CONTROL, 0xC0)
+    assert parse_hotkey("ctrl+alt+q") == (MOD_CONTROL | MOD_ALT, ord("Q"))
+    assert parse_hotkey("ctrl+pageup") == (MOD_CONTROL, 0x21)
+
+
+def test_punctuation_keeps_the_us_key_on_the_us_layout(monkeypatch: pytest.MonkeyPatch) -> None:
+    _layout(monkeypatch, {0x29: 0xC0, 0x27: 0xBA})
+    assert parse_hotkey("ctrl+backquote") == (MOD_CONTROL, 0xC0)
+    assert parse_hotkey("ctrl+semicolon") == (MOD_CONTROL, 0xBA)
+
+
+def test_two_names_the_layout_puts_on_one_key_clash(monkeypatch: pytest.MonkeyPatch) -> None:
+    # On AZERTY the key where US has ``;`` is M: both combos register Ctrl+M.
+    _layout(monkeypatch, {0x27: ord("M")})
+    problems = hotkey_clashes({"Draw": "ctrl+semicolon", "Record": "ctrl+m"}, DEFAULT_KEYS)
+    assert problems == ["Draw and Record both use CTRL+M"]
+
+
 def test_a_layout_character_is_not_a_hotkey_key() -> None:
     # The page names the key by position, never by what a layout prints on it.
     with pytest.raises(ValueError):

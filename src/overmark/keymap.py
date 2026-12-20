@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import logging
 
+from overmark import win32
+
 log = logging.getLogger(__name__)
 
 MODIFIER_ORDER = ("ctrl", "alt", "shift", "win")
@@ -115,7 +117,9 @@ def hotkey_clashes(hotkeys: dict[str, str], draw_keys: dict[str, str]) -> list[s
     map. A global hotkey wins over the overlay, so a shared combo silently disables one.
     """
     problems = []
-    seen: dict[str, str] = {}
+    # Keyed by the registered key where the combo parses, so two names the active layout puts on
+    # one key (AZERTY's M sits where ``semicolon`` is) clash the way RegisterHotKey sees them.
+    seen: dict[tuple[int, int] | str, str] = {}
     in_draw = {}
     for action, combo in draw_keys.items():
         try:
@@ -127,10 +131,14 @@ def hotkey_clashes(hotkeys: dict[str, str], draw_keys: dict[str, str]) -> list[s
             key = normalize_combo(combo)
         except ValueError:
             continue  # validity is reported by parse_hotkey, not here
-        if key in seen:
-            problems.append(f"{seen[key]} and {label} both use {key.upper()}")
+        try:
+            registered: tuple[int, int] | str = parse_hotkey(key)
+        except ValueError:
+            registered = key
+        if registered in seen:
+            problems.append(f"{seen[registered]} and {label} both use {key.upper()}")
         else:
-            seen[key] = label
+            seen[registered] = label
         if key in in_draw:
             action = ACTION_LABELS.get(in_draw[key], in_draw[key])
             problems.append(f"{label} uses {key.upper()}, the in-draw key for {action}")
@@ -140,7 +148,8 @@ def hotkey_clashes(hotkeys: dict[str, str], draw_keys: dict[str, str]) -> list[s
 # Every key a global hotkey can sit on besides letters, digits and F1 to F24, by the name a combo
 # spells it with, to its virtual key. The punctuation keys are named after the physical key (the
 # browser's ``KeyboardEvent.code`` in lower case), so a combo means the same key on every keyboard
-# layout: ``backquote`` is the key left of 1, which types ``º`` on a Spanish keyboard.
+# layout: ``backquote`` is the key left of 1, which types ``º`` on a Spanish keyboard. Their values
+# here are the US layout's; ``_virtual_key`` asks the active layout first (``PHYSICAL_SCAN_CODES``).
 NAMED_KEYS: dict[str, int] = {
     "backspace": 0x08,
     "tab": 0x09,
@@ -184,7 +193,30 @@ NAMED_KEYS: dict[str, int] = {
 }
 
 
+# The punctuation keys' scan codes, which name the physical key on every layout. Windows gives a
+# punctuation key a different virtual key per layout (the key left of 1 is VK_OEM_3 on US and
+# VK_OEM_5 on Spanish), so these are resolved through the active layout when a hotkey is parsed.
+PHYSICAL_SCAN_CODES: dict[str, int] = {
+    "backquote": 0x29,
+    "minus": 0x0C,
+    "equal": 0x0D,
+    "bracketleft": 0x1A,
+    "bracketright": 0x1B,
+    "backslash": 0x2B,
+    "semicolon": 0x27,
+    "quote": 0x28,
+    "comma": 0x33,
+    "period": 0x34,
+    "slash": 0x35,
+    "intlbackslash": 0x56,
+}
+
+
 def _virtual_key(key: str) -> int | None:
+    scan = PHYSICAL_SCAN_CODES.get(key)
+    if scan is not None:
+        # No active layout, or one with no key there: fall back to the US virtual key.
+        return win32.layout_virtual_key(scan) or NAMED_KEYS[key]
     if len(key) == 1 and key.isascii() and key.isalnum():
         return ord(key.upper())
     if key.startswith("f") and key[1:].isdigit() and 1 <= int(key[1:]) <= 24:
@@ -194,6 +226,8 @@ def _virtual_key(key: str) -> int | None:
 
 def parse_hotkey(text: str) -> tuple[int, int]:
     """Parse a global hotkey into ``(modifier_flags, virtual_key)`` for RegisterHotKey.
+
+    A punctuation key's virtual key is the one the calling thread's keyboard layout gives it.
 
     A global hotkey needs ctrl, alt or win: a bare letter would swallow typing in
     every other application.
