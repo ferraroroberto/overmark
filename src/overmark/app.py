@@ -239,6 +239,7 @@ class OvermarkApp:
             "window_centre": partial(self.windows.snap, "centre"),
             "window_grid": self.windows.grid,
             "window_next_screen": self.windows.next_screen,
+            "window_previous_screen": self.windows.previous_screen,
             "window_distribute": self.windows.distribute,
         }
         presenter_actions = {

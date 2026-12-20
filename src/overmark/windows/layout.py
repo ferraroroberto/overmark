@@ -117,13 +117,19 @@ def screen_index(areas: list[Rect], rect: Rect) -> int:
 
 
 def screen_order(areas: list[Rect]) -> list[int]:
-    """Screen indexes left to right, then top to bottom: the order "next screen" follows."""
+    """Screen indexes left to right, then top to bottom; previous screen runs it backwards."""
     return sorted(range(len(areas)), key=lambda i: (areas[i].left, areas[i].top))
 
 
 def next_screen(areas: list[Rect], current: int) -> int:
     order = screen_order(areas)
     return order[(order.index(current) + 1) % len(order)]
+
+
+def previous_screen(areas: list[Rect], current: int) -> int:
+    """The screen before ``current`` in ``screen_order`` (right to left), wrapping round."""
+    order = screen_order(areas)
+    return order[(order.index(current) - 1) % len(order)]
 
 
 def move_between(rect: Rect, source: Rect, target: Rect) -> Rect:

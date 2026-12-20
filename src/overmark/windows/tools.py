@@ -27,6 +27,7 @@ from overmark.windows.layout import (
     next_place,
     next_screen,
     outer_rect,
+    previous_screen,
     same_place,
     screen_index,
     snap_places,
@@ -171,6 +172,14 @@ class WindowTools(QObject):
 
     def next_screen(self) -> None:
         """Move the focused window to the same spot on the next screen, left to right."""
+        self._to_screen(next_screen)
+
+    def previous_screen(self) -> None:
+        """Move the focused window to the same spot on the previous screen, right to left."""
+        self._to_screen(previous_screen)
+
+    def _to_screen(self, step: Callable[[list[Rect], int], int]) -> None:
+        """Move the focused window to the same spot on the screen ``step`` picks."""
         hwnd = self._target("move")
         if not hwnd:
             return
@@ -187,7 +196,7 @@ class WindowTools(QObject):
         if frame is None:
             self.notify.emit(f"Could not read where {describe(api, hwnd)} is.")
             return
-        destination = next_screen(works, screen_index(works, frame))
+        destination = step(works, screen_index(works, frame))
         maximized = api.is_maximized(hwnd)
         if maximized:
             api.restore(hwnd)

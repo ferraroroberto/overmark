@@ -19,6 +19,7 @@
     "window_centre": "ctrl+alt+c",
     "window_grid": "ctrl+alt+g",
     "window_next_screen": "ctrl+alt+n",
+    "window_previous_screen": "ctrl+alt+shift+n",
     "window_distribute": "ctrl+alt+w",
     "presenter_timer": "ctrl+alt+t",
     "presenter_cues": "ctrl+alt+k",

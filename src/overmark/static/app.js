@@ -33,6 +33,7 @@ const WINDOW_HOTKEY_ROWS = [
   ['window_centre', 'square', 'Snap centre', 'Middle third, middle two thirds'],
   ['window_grid', 'layout-grid', 'Snap to grid', 'One cell at a time, in reading order'],
   ['window_next_screen', 'monitor', 'Next screen', 'Same spot, left to right'],
+  ['window_previous_screen', 'monitor', 'Previous screen', 'Same spot, right to left'],
   ['window_distribute', 'square-kanban', 'Distribute', 'Tile every open window on the screen'],
 ];
 

@@ -22,7 +22,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 - Keep-awake, off by default, for presentations and long sessions: a tray item and the toolbar's sun button toggle it, and the tray icon gets a green badge while it is armed. The default method asks Windows to keep the display on, so the pointer never moves; the alternative nudges the pointer 1 px and back after a whole interval of inactivity, and never while a stroke is drawn, a label typed or the laser held.
 - Screen recording through ffmpeg (see [Recording](#recording)): all screens in one video, or one screen, with the toolbar and the recording chip kept out of the video.
 - Region screenshot (see [Screenshot](#screenshot)): `Ctrl+Alt+S` freezes every monitor, you select an area with a pixel loupe, and it is saved as a JPEG and copied to the clipboard, as an image and as the file.
-- Window tools (see [Windows](#windows)): pin the focused window on top with a ring around it, snap it to halves, thirds or a grid cell, move it to the next screen, or tile every open window on the screen, all by hotkey.
+- Window tools (see [Windows](#windows)): pin the focused window on top with a ring around it, snap it to halves, thirds or a grid cell, move it to the next or previous screen, or tile every open window on the screen, all by hotkey.
 - Display profiles (see [Display profiles](#display-profiles)): save the screens' arrangement, resolution, refresh rate, orientation and primary screen, apply one from its hotkey, and keep it or let it go back after 15 seconds.
 - Workspaces (see [Workspaces](#workspaces)): save which apps are open and where, then move each one back into place, or start it if it is closed, from Settings or a hotkey of your choice.
 - Scenes (see [Scenes](#scenes)): ordered steps over display profiles, workspaces, pinning, keep-awake, drawing presets, recording and the share-safe sweep, run from a hotkey, a button on the settings page (a phone included) or another app through `POST /api/scenes/<name>/run`, each step reporting done, skipped or failed with its reason.
@@ -44,7 +44,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 | `Ctrl+Alt+P` | pin the focused window on top, or unpin it |
 | `Ctrl+Alt+Left`, `Right`, `Up`, `Down` | snap the focused window (see [Windows](#windows)) |
 | `Ctrl+Alt+C`, `Ctrl+Alt+G` | snap to the middle; step through the grid |
-| `Ctrl+Alt+N`, `Ctrl+Alt+W` | move to the next screen; distribute the open windows |
+| `Ctrl+Alt+N`, `Ctrl+Alt+Shift+N`, `Ctrl+Alt+W` | move to the next screen; move to the previous screen; distribute the open windows |
 | `Ctrl+Alt+1` to `9` | apply a display profile: each new profile takes the first free one that no keyboard layout types (else `Ctrl+Alt+Shift+1` to `9`) |
 | `Ctrl+Alt+T`, `Ctrl+Alt+K` | show or hide the presenter timer; the cue card |
 | `Ctrl+Alt+H` | run the share-safe sweep |
@@ -136,7 +136,7 @@ Another device signs in with the password before it reads or saves anything (fiv
 | `hotkey.record_toggle`, `hotkey.record_pause` | global recording hotkeys (default `ctrl+alt+f9`, `ctrl+alt+f10`) |
 | `hotkey.screenshot` | global screenshot hotkey (default `ctrl+alt+s`) |
 | `snap` | screenshot settings; see [Screenshot](#screenshot) |
-| `hotkey.window_pin`, `hotkey.window_left`, `hotkey.window_right`, `hotkey.window_up`, `hotkey.window_down`, `hotkey.window_centre`, `hotkey.window_grid`, `hotkey.window_next_screen`, `hotkey.window_distribute` | the window tools' hotkeys (defaults in [Global hotkeys](#global-hotkeys)); empty for none |
+| `hotkey.window_pin`, `hotkey.window_left`, `hotkey.window_right`, `hotkey.window_up`, `hotkey.window_down`, `hotkey.window_centre`, `hotkey.window_grid`, `hotkey.window_next_screen`, `hotkey.window_previous_screen`, `hotkey.window_distribute` | the window tools' hotkeys (defaults in [Global hotkeys](#global-hotkeys)); empty for none |
 | `windows` | window-tool settings; see [Windows](#windows) |
 | `hotkey.preset_1` to `hotkey.preset_7` | a global hotkey per preset that picks it and starts drawing; empty (default) for none |
 | `recording` | recording settings; see [Recording](#recording) |
