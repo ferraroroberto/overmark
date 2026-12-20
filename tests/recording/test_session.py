@@ -14,6 +14,11 @@ from overmark.recording.session import Recorder, RecordingError, explain_failure
 SCREEN = Monitor("screen", 0, 0, 1280, 720, dda_index=0)
 
 
+def work(tmp_path: Path) -> Path:
+    """A work folder beside tmp_path (which tests list), so nothing lands in the system temp."""
+    return tmp_path.with_name(tmp_path.name + "-work")
+
+
 def plan(backend: str, microphone: str | None = None) -> CapturePlan:
     return CapturePlan(
         monitors=(SCREEN,),
@@ -114,6 +119,7 @@ def recorder(tmp_path: Path, ffmpeg: FakeFfmpeg, plans=None, binary: str = "ffmp
         popen=ffmpeg.popen,
         run=ffmpeg.run,
         startup_grace_s=0.05,
+        work_dir=work(tmp_path),
     )
 
 
@@ -240,6 +246,7 @@ def test_a_failed_join_keeps_the_segments(tmp_path: Path) -> None:
         popen=ffmpeg.popen,
         run=failing_run,
         startup_grace_s=0.05,
+        work_dir=work(tmp_path),
     )
     rec.start()
     with pytest.raises(RecordingError, match="part files"):
@@ -305,6 +312,7 @@ def system_recorder(tmp_path: Path, ffmpeg: FakeFfmpeg, *, mic: bool, fails=Fals
         popen=ffmpeg.popen,
         run=ffmpeg.run,
         startup_grace_s=0.05,
+        work_dir=work(tmp_path),
         loopback=lambda path, device: FakeCapture(path, device, fails),
         wall_minus_perf=lambda: 0.0,
     )
@@ -401,6 +409,7 @@ def test_follow_cuts_the_joined_video_to_the_pointer_screen(tmp_path: Path) -> N
         popen=ffmpeg.popen,
         run=ffmpeg.run,
         startup_grace_s=0.05,
+        work_dir=work(tmp_path),
         wall_minus_perf=lambda: 0.0,
         pointer=lambda: (10, 10),
         track=lambda probe, clock: FakeTrack(next(scripts)),

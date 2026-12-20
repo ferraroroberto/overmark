@@ -36,7 +36,7 @@ PARENT = textwrap.dedent(
         encoder="libx264", quality="medium", container="mp4",
     )
     rec = Recorder("ffmpeg", [plan], Path(sys.argv[1]) / "talk.mp4", popen=popen,
-                   startup_grace_s=0.2)
+                   startup_grace_s=0.2, work_dir=Path(sys.argv[1]) / "work")
     rec.start()
     print(rec._proc.pid, flush=True)
     time.sleep(600)
