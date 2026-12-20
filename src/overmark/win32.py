@@ -19,6 +19,7 @@ IS_WINDOWS = sys.platform == "win32"
 
 WM_HOTKEY = 0x0312
 MOD_NOREPEAT = 0x4000
+MAPVK_VSC_TO_VK_EX = 3
 GWL_EXSTYLE = -20
 WS_EX_TRANSPARENT = 0x00000020
 WS_EX_LAYERED = 0x00080000
@@ -114,6 +115,10 @@ if IS_WINDOWS:
     _user32.SetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
     _user32.SetWindowDisplayAffinity.argtypes = [wintypes.HWND, wintypes.DWORD]
     _user32.GetWindowDisplayAffinity.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    _user32.GetKeyboardLayout.argtypes = [wintypes.DWORD]
+    _user32.GetKeyboardLayout.restype = wintypes.HKL
+    _user32.MapVirtualKeyExW.argtypes = [wintypes.UINT, wintypes.UINT, wintypes.HKL]
+    _user32.MapVirtualKeyExW.restype = wintypes.UINT
     _user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
     _user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
     _user32.GetForegroundWindow.restype = wintypes.HWND
@@ -144,6 +149,13 @@ def register_hotkey(hotkey_id: int, modifiers: int, vk: int) -> bool:
     if not ok:
         log.error("❌ RegisterHotKey failed (error %d): key already taken?", _last_error())
     return ok
+
+
+def layout_virtual_key(scan_code: int) -> int:
+    """The virtual key the calling thread's keyboard layout puts on ``scan_code``; 0 when none."""
+    if not IS_WINDOWS:
+        return 0
+    return _user32.MapVirtualKeyExW(scan_code, MAPVK_VSC_TO_VK_EX, _user32.GetKeyboardLayout(0))
 
 
 def unregister_hotkey(hotkey_id: int) -> None:

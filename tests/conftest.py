@@ -15,3 +15,13 @@ def no_startup_fetch(monkeypatch: pytest.MonkeyPatch) -> None:
             "state": "up-to-date", "branch": "main", "behind": 0, "ahead": 0, "subjects": [],
         },
     )
+
+
+@pytest.fixture(autouse=True)
+def us_keyboard_layout(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Parse hotkeys as if no keyboard layout were active, whatever keyboard runs the tests.
+
+    Punctuation keys then resolve to their US virtual keys; a test that wants another layout
+    replaces ``layout_virtual_key`` again.
+    """
+    monkeypatch.setattr("overmark.win32.layout_virtual_key", lambda _scan: 0)
