@@ -150,6 +150,7 @@ class Recorder:
         perf_clock: Callable[[], float] = time.perf_counter,
         pointer: Callable[[], tuple[int, int] | None] = lambda: None,
         track: Callable[..., PointerTrack] = PointerTrack,
+        work_dir: Path | None = None,
     ) -> None:
         if not plans:
             raise ValueError("at least one capture plan is needed")
@@ -174,7 +175,12 @@ class Recorder:
         self._track: PointerTrack | None = None
         self._pointer_log: dict[Path, list[Sample]] = {}  # from each segment's first frame
         self._initial_screen = 0
-        self.work_dir = Path(tempfile.mkdtemp(prefix="overmark-rec-"))
+        if work_dir is None:
+            self.work_dir = Path(tempfile.mkdtemp(prefix="overmark-rec-"))
+        else:
+            # runtime-write-exempt: the caller owns where the logs and the join list live
+            work_dir.mkdir(parents=True, exist_ok=True)
+            self.work_dir = work_dir
 
     @property
     def state(self) -> State:
@@ -478,3 +484,5 @@ class Recorder:
 
     def _cleanup_work_dir(self) -> None:
         shutil.rmtree(self.work_dir, ignore_errors=True)
+        if self.work_dir.exists():
+            log.warning("⚠️ could not remove the recording work folder %s", self.work_dir.name)
