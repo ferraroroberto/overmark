@@ -66,7 +66,7 @@ class FakeApp:
 
     def apply(self, settings: Settings) -> str | None:
         if settings.toggle_hotkey == self.taken:
-            return f"{self.taken.upper()} is already used by another application."
+            return f"Used by another app: {self.taken.upper()}"
         self.applied.append(settings)
         self.current = settings
         return None
@@ -91,7 +91,7 @@ class FakeApp:
 
     def apply_layouts(self, layouts: Layouts) -> str | None:
         if any(profile.hotkey == self.taken for profile in layouts.profiles):
-            return f"{self.taken.upper()} is already used by another application."
+            return f"Used by another app: {self.taken.upper()}"
         self.current_layouts = layouts
         return None
 
@@ -283,7 +283,7 @@ def test_a_hotkey_another_program_holds_changes_nothing(client: TestClient, fake
     raw["hotkey"]["toggle_draw"] = fake.taken
     response = client.put("/api/settings", json=raw)
     assert response.status_code == 409
-    assert "already used" in response.json()["error"]
+    assert "Used by another app" in response.json()["error"]
     assert fake.current.toggle_hotkey == Settings().toggle_hotkey
 
 

@@ -170,3 +170,16 @@ def test_the_build_line_opens_the_restart_sheet(page: Page) -> None:
     sheet = page.locator("dialog.restart-sheet")
     expect(sheet).to_be_visible()
     surface(page, "app.restart-sheet")
+
+
+def test_a_punctuation_key_is_captured_by_position_and_saved(page: Page) -> None:
+    _open_settings(page, "general")
+    row = page.locator('[data-hotkey="toggle_draw"]')
+    row.click()
+    box = page.locator("#hotkeyCapture")
+    box.focus()
+    page.keyboard.press("Control+Backquote")
+    expect(box).to_have_value(re.compile(r"^Ctrl \+ \S$"))
+    page.locator("#hotkeySheetDone").click()
+    expect(page.locator("#toast")).to_contain_text("Saved")
+    expect(row.locator(".settings-row-value")).to_have_text(re.compile(r"^Ctrl \+ \S$"))

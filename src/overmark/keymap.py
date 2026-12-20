@@ -137,24 +137,59 @@ def hotkey_clashes(hotkeys: dict[str, str], draw_keys: dict[str, str]) -> list[s
     return problems
 
 
+# Every key a global hotkey can sit on besides letters, digits and F1 to F24, by the name a combo
+# spells it with, to its virtual key. The punctuation keys are named after the physical key (the
+# browser's ``KeyboardEvent.code`` in lower case), so a combo means the same key on every keyboard
+# layout: ``backquote`` is the key left of 1, which types ``º`` on a Spanish keyboard.
+NAMED_KEYS: dict[str, int] = {
+    "backspace": 0x08,
+    "tab": 0x09,
+    "enter": 0x0D,
+    "pause": 0x13,
+    "capslock": 0x14,
+    "esc": 0x1B,
+    "space": 0x20,
+    "pageup": 0x21,
+    "pagedown": 0x22,
+    "end": 0x23,
+    "home": 0x24,
+    "left": 0x25,
+    "up": 0x26,
+    "right": 0x27,
+    "down": 0x28,
+    "printscreen": 0x2C,
+    "insert": 0x2D,
+    "delete": 0x2E,
+    "contextmenu": 0x5D,
+    "numpadmultiply": 0x6A,
+    "numpadadd": 0x6B,
+    "numpadsubtract": 0x6D,
+    "numpaddecimal": 0x6E,
+    "numpaddivide": 0x6F,
+    "numlock": 0x90,
+    "scrolllock": 0x91,
+    "semicolon": 0xBA,
+    "equal": 0xBB,
+    "comma": 0xBC,
+    "minus": 0xBD,
+    "period": 0xBE,
+    "slash": 0xBF,
+    "backquote": 0xC0,
+    "bracketleft": 0xDB,
+    "backslash": 0xDC,
+    "bracketright": 0xDD,
+    "quote": 0xDE,
+    "intlbackslash": 0xE2,  # the extra key beside the left Shift on a 102-key keyboard
+    **{f"numpad{n}": 0x60 + n for n in range(10)},
+}
+
+
 def _virtual_key(key: str) -> int | None:
     if len(key) == 1 and key.isascii() and key.isalnum():
         return ord(key.upper())
     if key.startswith("f") and key[1:].isdigit() and 1 <= int(key[1:]) <= 24:
         return 0x70 + int(key[1:]) - 1  # VK_F1 .. VK_F24 are contiguous
-    named = {
-        "space": 0x20,
-        "pause": 0x13,
-        "printscreen": 0x2C,
-        "insert": 0x2D,
-        "home": 0x24,
-        "end": 0x23,
-        "left": 0x25,
-        "up": 0x26,
-        "right": 0x27,
-        "down": 0x28,
-    }
-    return named.get(key)
+    return NAMED_KEYS.get(key)
 
 
 def parse_hotkey(text: str) -> tuple[int, int]:

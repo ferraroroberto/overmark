@@ -7,11 +7,56 @@ import { requestSignIn } from '/static/_vendored/sign-in/sign-in.js';
 export const $ = (id) => document.getElementById(id);
 
 const MODIFIERS = ['Control', 'Alt', 'Shift', 'Meta', 'OS'];
+// A key's physical position (event.code) to the name a combo spells it with, so a combo means the
+// same key on every keyboard layout. keymap.py's NAMED_KEYS holds the same names.
 const NAMED_KEYS = {
   Space: 'space', Pause: 'pause', Insert: 'insert', Home: 'home', End: 'end',
   ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down',
-  PrintScreen: 'printscreen',
+  PrintScreen: 'printscreen', Escape: 'esc', NumpadEnter: 'enter',
 };
+for (const code of [
+  'Backspace', 'Tab', 'Enter', 'CapsLock', 'PageUp', 'PageDown', 'Delete', 'ContextMenu',
+  'NumLock', 'ScrollLock', 'Semicolon', 'Equal', 'Comma', 'Minus', 'Period', 'Slash',
+  'Backquote', 'BracketLeft', 'Backslash', 'BracketRight', 'Quote', 'IntlBackslash',
+  'NumpadMultiply', 'NumpadAdd', 'NumpadSubtract', 'NumpadDecimal', 'NumpadDivide',
+  'Numpad0', 'Numpad1', 'Numpad2', 'Numpad3', 'Numpad4', 'Numpad5', 'Numpad6', 'Numpad7',
+  'Numpad8', 'Numpad9',
+]) NAMED_KEYS[code] = code.toLowerCase();
+
+// What a key without a printable character is called on the page, and the character each
+// punctuation key shows until the layout answers.
+const KEY_LABELS = {
+  pageup: 'Page Up', pagedown: 'Page Down', capslock: 'Caps Lock', numlock: 'Num Lock',
+  scrolllock: 'Scroll Lock', contextmenu: 'Menu', intlbackslash: '<',
+  semicolon: ';', equal: '=', comma: ',', minus: '-', period: '.', slash: '/', backquote: '`',
+  bracketleft: '[', backslash: '\\', bracketright: ']', quote: "'",
+  numpadmultiply: 'Numpad *', numpadadd: 'Numpad +', numpadsubtract: 'Numpad -',
+  numpaddecimal: 'Numpad .', numpaddivide: 'Numpad /',
+};
+const LAYOUT_KEYS = {
+  semicolon: 'Semicolon', equal: 'Equal', comma: 'Comma', minus: 'Minus', period: 'Period',
+  slash: 'Slash', backquote: 'Backquote', bracketleft: 'BracketLeft', backslash: 'Backslash',
+  bracketright: 'BracketRight', quote: 'Quote', intlbackslash: 'IntlBackslash',
+};
+
+// The keyboard layout's own characters (Chromium only); until it answers, or without it, the
+// punctuation keys show their US character.
+let layoutMap = null;
+if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
+  navigator.keyboard.getLayoutMap().then((map) => {
+    layoutMap = map;
+    document.querySelectorAll('[data-combo]').forEach((el) => showCombo(el, el.dataset.combo, el.dataset.none));
+  }).catch(() => {});
+}
+
+function keyText(key) {
+  const printed = layoutMap && LAYOUT_KEYS[key] && layoutMap.get(LAYOUT_KEYS[key]);
+  if (!key) return '';
+  if (printed) return printed.toUpperCase();
+  if (KEY_LABELS[key]) return KEY_LABELS[key];
+  if (/^numpad\d$/.test(key)) return 'Numpad ' + key.slice(6);
+  return key.length === 1 ? key.toUpperCase() : key[0].toUpperCase() + key.slice(1);
+}
 
 // Another device signs in once; the server answers with a session cookie, which this page's calls
 // and the vendored footer's send on their own, so the sheet has no token to keep.
@@ -44,7 +89,10 @@ export async function api(method, url, body) {
 }
 
 export function comboText(combo) {
-  return combo ? combo.split('+').map((part) => part.length === 1 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1)).join(' + ') : '';
+  if (!combo) return '';
+  const parts = combo.split('+');
+  const key = parts.pop();
+  return [...parts.map((part) => part[0].toUpperCase() + part.slice(1)), keyText(key)].join(' + ');
 }
 
 // The combos that type a character on this keyboard (AltGr), combo to the reason; the app sends
