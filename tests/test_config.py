@@ -107,3 +107,14 @@ def test_remote_access_is_on_unless_the_config_turns_it_off(tmp_path: Path) -> N
     target = tmp_path / "config.json"
     config.save(Settings(remote_access=False), target)
     assert config.load(target, ROOT / "config.sample.json").remote_access is False
+
+
+def test_a_physical_key_hotkey_round_trips(tmp_path: Path) -> None:
+    target = tmp_path / "config.json"
+    s = Settings()
+    s.toggle_hotkey = "ctrl+backquote"
+    s.screenshot_hotkey = "alt+numpad5"
+    config.save(s, target)
+    loaded = config.load(target, tmp_path / "no-sample.json")
+    assert loaded.toggle_hotkey == "ctrl+backquote"
+    assert loaded.screenshot_hotkey == "alt+numpad5"

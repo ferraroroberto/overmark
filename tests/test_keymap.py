@@ -55,7 +55,57 @@ def test_parse_hotkey() -> None:
     assert parse_hotkey("alt+7") == (MOD_ALT, ord("7"))
 
 
-@pytest.mark.parametrize("raw", ["d", "shift+d", "ctrl+alt+?"])
+@pytest.mark.parametrize(
+    ("key", "vk"),
+    [
+        ("backquote", 0xC0),  # º on a Spanish keyboard
+        ("minus", 0xBD),
+        ("equal", 0xBB),
+        ("bracketleft", 0xDB),
+        ("bracketright", 0xDD),
+        ("backslash", 0xDC),
+        ("intlbackslash", 0xE2),
+        ("semicolon", 0xBA),
+        ("quote", 0xDE),
+        ("comma", 0xBC),
+        ("period", 0xBE),
+        ("slash", 0xBF),
+        ("numpad0", 0x60),
+        ("numpad9", 0x69),
+        ("numpadmultiply", 0x6A),
+        ("numpadadd", 0x6B),
+        ("numpadsubtract", 0x6D),
+        ("numpaddecimal", 0x6E),
+        ("numpaddivide", 0x6F),
+        ("pageup", 0x21),
+        ("pagedown", 0x22),
+        ("delete", 0x2E),
+        ("backspace", 0x08),
+        ("tab", 0x09),
+        ("enter", 0x0D),
+        ("esc", 0x1B),
+        ("capslock", 0x14),
+        ("numlock", 0x90),
+        ("scrolllock", 0x91),
+        ("contextmenu", 0x5D),
+    ],
+)
+def test_parse_hotkey_maps_the_physical_keys(key: str, vk: int) -> None:
+    assert parse_hotkey(f"ctrl+{key}") == (MOD_CONTROL, vk)
+
+
+def test_a_layout_character_is_not_a_hotkey_key() -> None:
+    # The page names the key by position, never by what a layout prints on it.
+    with pytest.raises(ValueError):
+        parse_hotkey("ctrl+º")
+
+
+def test_a_hotkey_on_a_physical_key_clashes_like_any_other() -> None:
+    problems = hotkey_clashes({"Draw": "ctrl+backquote", "Record": "Ctrl+BackQuote"}, DEFAULT_KEYS)
+    assert problems == ["Draw and Record both use CTRL+BACKQUOTE"]
+
+
+@pytest.mark.parametrize("raw", ["d", "shift+d", "backquote", "shift+minus", "ctrl+alt+?"])
 def test_parse_hotkey_rejects_unsafe_or_unknown(raw: str) -> None:
     with pytest.raises(ValueError):
         parse_hotkey(raw)

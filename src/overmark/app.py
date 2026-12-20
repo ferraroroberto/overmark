@@ -32,7 +32,7 @@ from overmark.controller import Controller
 from overmark.displays.profiles import LAYOUTS_NAME, MAX_PROFILES, Layouts
 from overmark.displays.tools import DisplayProfiles
 from overmark.keepawake import POLL_MS, KeepAwakeEngine
-from overmark.keymap import parse_hotkey
+from overmark.keymap import combo_label, parse_hotkey
 from overmark.outcome import FAILED
 from overmark.overlay import OverlayWindow, screen_under_cursor
 from overmark.presenter.panes import PresenterPanes
@@ -444,9 +444,7 @@ class OvermarkApp:
             for undo_id in changed:
                 if undo_id in before:
                     self.register_hotkey(undo_id, before[undo_id], table)
-            return altgr_message(combo, table) or (
-                f"{combo.upper()} is already used by another application."
-            )
+            return altgr_message(combo, table) or f"Used by another app: {combo_label(combo)}"
         return None
 
     def apply_settings(self, new: Settings) -> str | None:

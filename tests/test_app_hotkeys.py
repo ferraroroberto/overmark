@@ -132,7 +132,7 @@ def test_a_refused_combo_changes_nothing(make_app, windows: Windows) -> None:
 
     problem = app.apply_settings(edited(app, preset_hotkeys=presets(preset_1="ctrl+alt+9")))
 
-    assert problem == "CTRL+ALT+9 is already used by another application."
+    assert problem == "Used by another app: Ctrl+Alt+9"
     assert windows.registered == before
     assert app.controller.settings.preset_hotkeys == presets(preset_1="ctrl+alt+1")
 
@@ -199,7 +199,7 @@ def test_display_profile_hotkeys_follow_the_saved_profiles(make_app, windows, tm
 
     windows.take("ctrl+alt+2")
     layouts.profiles[0].hotkey = "ctrl+alt+2"
-    assert app.apply_layouts(layouts) == "CTRL+ALT+2 is already used by another application."
+    assert app.apply_layouts(layouts) == "Used by another app: Ctrl+Alt+2"
     assert windows.registered[PROFILE_HOTKEY_IDS[0]] == ord("1")
     assert app.displays.layouts.profiles[0].hotkey == "ctrl+alt+1"
 
