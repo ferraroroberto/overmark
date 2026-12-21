@@ -22,5 +22,5 @@ function Invoke-Stage([string]$Name, [scriptblock]$Body) {
 Invoke-Stage 'byte-compile' { & $py -m compileall -q src tests }
 Invoke-Stage 'ruff' { & $py -m ruff check . }
 # Exit 3 from a ratchet means not confirmed; the runner reports it and fails, never passes.
-Invoke-Stage 'ratchets and pytest' { & $py scripts/run_ratchets.py --tests $py -m pytest -q }
+Invoke-Stage 'ratchets and pytest' { & $py -m fleet_ratchets.run_ratchets --tests $py -m pytest -q }
 Write-Host 'GATE-RESULT: PASS'
