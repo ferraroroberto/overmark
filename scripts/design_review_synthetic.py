@@ -30,6 +30,7 @@ from overmark.displays.profiles import Layouts, Profile, Screen  # noqa: E402
 from overmark.outcome import DONE, SKIPPED  # noqa: E402
 from overmark.scenes.model import Scene, Step, find  # noqa: E402
 from overmark.scenes.runner import SceneRunner, report  # noqa: E402
+from overmark.settings_bundle import bundle_to_dict  # noqa: E402
 from overmark.sweep.model import RuleOutcome, rule_label  # noqa: E402
 from overmark.web.server import WebServer, create_app  # noqa: E402
 from overmark.workspaces.model import Spot, Workspace  # noqa: E402
@@ -58,6 +59,7 @@ class SyntheticBackend:
 
     def __init__(self) -> None:
         self.current = Settings()
+        self.backup: dict[str, Any] | None = None
         self.current_layouts = Layouts(
             [Profile("Desk", "ctrl+alt+1", [SCREEN])],
             [Workspace("Writing", spots=list(SPOTS))],
@@ -98,6 +100,18 @@ class SyntheticBackend:
     def apply_layouts(self, layouts: Layouts) -> str | None:
         self.current_layouts = layouts
         return None
+
+    def apply_bundle(self, settings: Settings, layouts: Layouts, *, undo: bool) -> str | None:
+        self.backup = (
+            None
+            if undo
+            else bundle_to_dict(self.current, self.current_layouts, "2026-01-01T09:00:00+00:00")
+        )
+        self.current, self.current_layouts = settings, layouts
+        return None
+
+    def backup_bundle(self) -> dict[str, Any] | None:
+        return copy.deepcopy(self.backup)
 
     def capture_screens(self) -> list[Screen]:
         return [SCREEN]

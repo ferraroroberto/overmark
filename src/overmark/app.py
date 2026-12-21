@@ -22,7 +22,7 @@ from src import password
 from src.remote_bind import hint, resolve_bind
 
 from overmark import config as config_mod
-from overmark import icons, theme, win32
+from overmark import icons, settings_bundle, theme, win32
 from overmark._vendored.single_instance import SingleInstance
 from overmark.altgr.collision import AltGrTable, altgr_message
 from overmark.altgr.native import altgr_table
@@ -457,14 +457,18 @@ class OvermarkApp:
         )
         if problem:
             return problem
-        screens_changed = new.cover_all_screens != old.cover_all_screens
+        self._take_settings(new)
+        return None
+
+    def _take_settings(self, new: Settings) -> None:
+        """Make ``new`` the live settings: keys, windows, overlays, presenter panes and menu."""
+        screens_changed = new.cover_all_screens != self.controller.settings.cover_all_screens
         self.controller.apply_settings(new)
         self.windows.apply_options()
         if screens_changed:
             self.rebuild_overlays()
         self.presenter.refresh()
         self._update_menu()
-        return None
 
     def apply_layouts(self, new: Layouts) -> str | None:
         """Register the display profiles' and workspaces' hotkeys and save them; a message (and
@@ -481,6 +485,49 @@ class OvermarkApp:
             log.error("❌ could not save layouts.json: %s", exc)
             self._switch_hotkeys(after, before)
             return f"Could not save layouts.json: {exc}"
+        return None
+
+    # ----- settings file -------------------------------------------------------------
+
+    def _backup_path(self) -> Path:
+        return data_dir() / settings_bundle.BACKUP_NAME
+
+    def backup_bundle(self) -> dict[str, object] | None:
+        """The undo copy of the last import, or none."""
+        return settings_bundle.read_backup(self._backup_path())
+
+    def apply_bundle(self, new: Settings, layouts: Layouts, undo: bool) -> str | None:
+        """Replace the settings and the layouts from a settings file, live. Both files are
+        written or neither; an import keeps what it replaces as the one undo copy. A message
+        (and no change) on failure."""
+        old = self.controller.settings
+        before = self.wanted_hotkeys(old, self.displays.layouts)
+        after = self.wanted_hotkeys(new, layouts)
+        problem = self._switch_hotkeys(before, after)
+        if problem:
+            return problem
+        backup = self._backup_path()
+        try:
+            if not undo:
+                stamp = datetime.now().astimezone().isoformat(timespec="seconds")
+                settings_bundle.write_backup(
+                    backup, settings_bundle.bundle_to_dict(old, self.displays.layouts, stamp)
+                )
+            settings_bundle.write_files(
+                self.controller.config_path, self.displays.path, new, layouts
+            )
+        except (OSError, settings_bundle.BundleError) as exc:
+            log.error("❌ settings file not applied: %s", exc)
+            self._switch_hotkeys(after, before)
+            return f"Nothing was changed. {exc}"
+        if undo:
+            settings_bundle.clear_backup(backup)
+        self.displays.replace(layouts)
+        # The toolbar spots are part of the file; the page's own saves keep the live ones.
+        old.toolbar_positions = dict(new.toolbar_positions)
+        self._take_settings(new)
+        self.toolbar.place()
+        log.info("ℹ️ settings %s from a settings file", "restored" if undo else "imported")
         return None
 
     # ----- scenes --------------------------------------------------------------------
@@ -756,6 +803,8 @@ def start_settings_server(app: OvermarkApp) -> WebServer:
         app.run_scene,
         app.run_sweep,
         app.undo_sweep,
+        app.apply_bundle,
+        app.backup_bundle,
     )
     web_app = create_app(
         backend,

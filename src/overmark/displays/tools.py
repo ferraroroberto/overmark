@@ -47,7 +47,7 @@ class DisplayProfiles(QObject):
         make_prompt: Callable[[str], ConfirmPrompt] = ConfirmPrompt,
     ) -> None:
         super().__init__()
-        self._path = path
+        self.path = path
         self._api = api
         self._make_prompt = make_prompt
         self.layouts = store.load(path)
@@ -60,7 +60,7 @@ class DisplayProfiles(QObject):
 
     def replace(self, layouts: Layouts) -> None:
         """Keep and save ``layouts`` (already checked)."""
-        store.save(layouts, self._path)
+        store.save(layouts, self.path)
         self.layouts = copy.deepcopy(layouts)
 
     def capture(self) -> list[Screen]:

@@ -45,6 +45,8 @@ class QtBackend:
         run_scene: Callable[[str], str | None],
         run_sweep: Callable[[], list[RuleOutcome]],
         undo_sweep: Callable[[], str],
+        apply_bundle: Callable[[Settings, Layouts, bool], str | None],
+        backup_bundle: Callable[[], dict[str, Any] | None],
     ) -> None:
         self._bridge = bridge
         self._read = read
@@ -56,6 +58,8 @@ class QtBackend:
         self._run_scene = run_scene
         self._run_sweep = run_sweep
         self._undo_sweep = undo_sweep
+        self._apply_bundle = apply_bundle
+        self._backup_bundle = backup_bundle
 
     def settings(self) -> Settings:
         return self._bridge.call(lambda: copy.deepcopy(self._read()))
@@ -91,6 +95,12 @@ class QtBackend:
 
     def apply_layouts(self, layouts: Layouts) -> str | None:
         return self._bridge.call(lambda: self._apply_layouts(layouts))
+
+    def apply_bundle(self, settings: Settings, layouts: Layouts, *, undo: bool) -> str | None:
+        return self._bridge.call(lambda: self._apply_bundle(settings, layouts, undo))
+
+    def backup_bundle(self) -> dict[str, Any] | None:
+        return self._bridge.call(self._backup_bundle)
 
     def capture_screens(self) -> list[Screen]:
         return self._bridge.call(self._displays.capture)
