@@ -40,6 +40,7 @@ def stamp_module(source: str, build: str) -> str:
     return _JS_IMPORT_RE.sub(rf"\g<1>?v={build}\g<2>", source)
 
 
+# static-mount-exempt: this repo's own static mount; moving it to static_mount.py is its own change
 class RevalidatingStaticFiles(StaticFiles):
     """A static mount whose every answer is ``no-cache``; modules are sent with stamped imports."""
 

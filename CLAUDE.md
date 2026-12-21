@@ -21,7 +21,7 @@ Overmark: a public Windows screen-annotation app for live facilitation. Python +
 powershell -File scripts/verify-before-ship.ps1
 ```
 
-Byte-compile, ruff, then `scripts/run_ratchets.py`, which runs every enabled ratchet, the tests and the runtime write probe, using this repo's `.venv`. `/issue-finish` runs the command through the evidence helper (`gate_evidence.py run --label gate`) so the pass is bound to the tree it ran on.
+Byte-compile, ruff, then `fleet_ratchets.run_ratchets`, which runs every enabled ratchet, the tests and the runtime write probe, using this repo's `.venv`. `/issue-finish` runs the command through the evidence helper (`gate_evidence.py run --label gate`) so the pass is bound to the tree it ran on.
 
 Ratchets in force (vendored byte-for-byte, listed in `.fleet.toml` `[vendored]`; re-run `adopt_ratchets.py` from a newer scaffold checkout rather than editing one). The rule, its exit codes and how to fix a hit are in `docs/<name>-ratchet.md`.
 
@@ -51,4 +51,4 @@ See `docs/layout.md`.
 
 ## Naming
 
-Before naming anything, read the fleet glossary (`docs/fleet-glossary.md`) and this repo's `GLOSSARY.md`. The glossary ratchet (`scripts/glossary_ratchet.py`) in the gate fails a new use of a word either lists under _Avoid_.
+Before naming anything, read the fleet glossary (`docs/fleet-glossary.md`) and this repo's `GLOSSARY.md`. The glossary ratchet (`fleet_ratchets.glossary_ratchet`) in the gate fails a new use of a word either lists under _Avoid_.
