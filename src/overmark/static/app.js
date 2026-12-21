@@ -17,6 +17,7 @@ import { $, api, captureHotkey, comboText, glyph, setBlocked, sheetToast, showCo
 import { bindLayouts, loadLayouts } from '/static/layouts.js';
 import { bindPresenter, renderPresenter } from '/static/presenter.js';
 import { bindScenes, loadScenes } from '/static/scenes.js';
+import { bindSettingsFile } from '/static/settingsfile.js';
 
 const APP = 'overmark'; // the localStorage prefix the boot script reads
 const THEME_KEY = APP + '.theme';
@@ -559,6 +560,7 @@ async function start() {
   bindSheets();
   bindLayouts();
   bindScenes();
+  bindSettingsFile();
   bindPresenter({ settings: () => settings, choices: () => choices, save });
   try {
     const data = await api('GET', '/api/settings');

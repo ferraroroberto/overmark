@@ -610,6 +610,32 @@
         </div>
       </section>
 
+      <h2 class="settings-group-label" id="groupSettingsFile">Settings file</h2>
+      <section class="card settings-group" aria-labelledby="groupSettingsFile">
+        <a class="settings-row" id="settingsFileExportRow" href="/api/settings-file/export" download="overmark-settings.json" data-track="settings.file-export">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-download"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Export settings</span>
+            <span class="settings-row-hint">Every setting and layout, in one file</span>
+          </span>
+        </a>
+        <button type="button" class="settings-row" id="settingsFileImportRow" aria-haspopup="dialog" data-track="settings.file-import">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-save"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Import settings</span>
+            <span class="settings-row-hint">Replaces every setting and layout, after you confirm</span>
+          </span>
+        </button>
+        <input type="file" id="settingsFileInput" accept=".json,application/json" hidden>
+        <button type="button" class="settings-row" id="settingsFileUndoRow" data-track="settings.file-undo" hidden>
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-rotate-ccw"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Undo the last import</span>
+            <span class="settings-row-hint" id="settingsFileUndoHint"></span>
+          </span>
+        </button>
+      </section>
+
       <h2 class="settings-group-label" id="groupAbout">About</h2>
       <section class="card settings-group" aria-labelledby="groupAbout">
         <div class="settings-row">

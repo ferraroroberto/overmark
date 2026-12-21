@@ -45,6 +45,7 @@ from overmark.displays.profiles import Layouts, Screen
 from overmark.glyphs import SPRITE
 from overmark.sweep.model import RuleOutcome
 from overmark.web.access import Sessions
+from overmark.web.bundle_routes import bundle_router
 from overmark.web.fingerprint import StaticFingerprint, matches
 from overmark.web.layouts_routes import layouts_router
 from overmark.web.scenes_routes import scenes_router
@@ -110,6 +111,14 @@ class Backend(Protocol):
 
     def apply_layouts(self, layouts: Layouts) -> str | None:
         """Register the profiles' hotkeys and save; a message (and no change) when refused."""
+
+    def apply_bundle(self, settings: Settings, layouts: Layouts, *, undo: bool) -> str | None:
+        """Replace the settings and the layouts together (both files or neither) and apply them
+        live; an import first keeps the current ones as the one undo copy, an undo clears it. A
+        message (and no change) when refused."""
+
+    def backup_bundle(self) -> dict[str, Any] | None:
+        """The undo copy of the last import, as a settings file holds it, or none."""
 
     def capture_screens(self) -> list[Screen]:
         """The connected screens; ``LayoutsError`` when they cannot be read or changed."""
@@ -256,6 +265,7 @@ def create_app(
     app.middleware("http")(_security_headers())
     app.include_router(sign_in_router(bind, sessions, is_this_pc))
     app.include_router(layouts_router(backend))
+    app.include_router(bundle_router(backend))
     app.include_router(scenes_router(backend))
     app.include_router(sweep_router(backend))
 

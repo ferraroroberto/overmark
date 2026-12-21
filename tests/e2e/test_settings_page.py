@@ -4,6 +4,7 @@ Each ``surface`` call also adds that surface to the design review's inventory; i
 the normal gate.
 """
 
+import json
 import re
 
 from playwright.sync_api import Page, expect
@@ -105,6 +106,36 @@ def test_the_sweep_shows_each_rule_and_a_new_rule_and_the_cues_are_saved(page: P
     page.locator("#cueText").fill("Welcome\nAgenda")
     page.locator("#cueSheetDone").click()
     expect(page.locator("#cuesValue")).to_have_text("Welcome …")
+
+
+def test_a_settings_file_is_checked_imported_and_undone(page: Page) -> None:
+    _open_settings(page, "general")
+    expect(page.locator("#settingsFileUndoRow")).to_be_hidden()
+    exported = page.request.get("/api/settings-file/export").json()
+    exported["config"]["fade"]["delay_seconds"] = 12.5
+
+    def choose(content: object, name: str = "overmark-settings.json") -> None:
+        page.locator("#settingsFileInput").set_input_files(
+            {"name": name, "mimeType": "application/json", "buffer": json.dumps(content).encode()}
+        )
+
+    choose({"hello": "world"})
+    expect(page.locator("#toast")).to_contain_text("not an Overmark settings file")
+    expect(page.locator("#settingsFileSheet")).to_be_hidden()
+
+    choose(exported)
+    sheet = page.locator("#settingsFileSheet")
+    expect(sheet).to_be_visible()
+    expect(sheet).to_contain_text("Settings that change: Fade")
+    surface(page, "settings.file-import")
+    page.locator("#settingsFileApply").click()
+    expect(page.locator("#toast")).to_contain_text("Settings imported")
+    expect(page.locator("#settingsFileUndoRow")).to_be_visible()
+
+    page.locator("#settingsFileUndoRow").click()
+    expect(page.locator("#toast")).to_contain_text("are back")
+    expect(page.locator("#settingsFileUndoRow")).to_be_hidden()
+    assert page.request.get("/api/settings").json()["settings"]["fade"]["delay_seconds"] != 12.5
 
 
 def test_the_password_sheet_stores_a_password(page: Page) -> None:
