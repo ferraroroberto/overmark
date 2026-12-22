@@ -14,6 +14,8 @@ DEFAULT_PREFIX = "snap"
 # The page's quality menu offers these; config.json accepts any whole number from 1 to 100.
 QUALITY_CHOICES = (70, 80, 90, 95, 100)
 MAX_PREFIX_LENGTH = 40
+# The saved file's formats, also its extension; the clipboard is PNG and DIB either way.
+FILE_FORMATS = ("jpg", "png")
 _INVALID_FILENAME_CHARS = frozenset('<>:"/\\|?*')
 
 
@@ -21,7 +23,8 @@ _INVALID_FILENAME_CHARS = frozenset('<>:"/\\|?*')
 class SnapOptions:
     enabled: bool = True
     folder: str = ""  # empty means the user's Pictures folder plus "Overmark"
-    jpeg_quality: int = 90
+    file_format: str = "jpg"
+    jpeg_quality: int = 90  # read for jpg only
     copy_to_clipboard: bool = True
     # With copy_to_clipboard, the saved file goes on the clipboard too, so it pastes into a folder.
     copy_as_file: bool = True
@@ -48,6 +51,12 @@ def validate_prefix(value: Any) -> str:
 def parse_quality(value: Any) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 100:
         raise ValueError(f"JPEG quality must be a whole number from 1 to 100, got {value!r}")
+    return value
+
+
+def parse_format(value: Any) -> str:
+    if value not in FILE_FORMATS:
+        raise ValueError(f"File format must be one of {', '.join(FILE_FORMATS)}, got {value!r}")
     return value
 
 
@@ -87,6 +96,7 @@ def options_from_dict(raw: Any) -> SnapOptions:
     return SnapOptions(
         enabled=flag("enabled"),
         folder=folder.strip(),
+        file_format=checked(parse_format, "file_format", base.file_format),
         jpeg_quality=checked(parse_quality, "jpeg_quality", base.jpeg_quality),
         copy_to_clipboard=flag("copy_to_clipboard"),
         copy_as_file=flag("copy_as_file"),
@@ -100,6 +110,7 @@ def options_to_dict(options: SnapOptions) -> dict[str, Any]:
     return {
         "enabled": options.enabled,
         "folder": options.folder,
+        "file_format": options.file_format,
         "jpeg_quality": options.jpeg_quality,
         "copy_to_clipboard": options.copy_to_clipboard,
         "copy_as_file": options.copy_as_file,

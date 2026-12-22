@@ -63,13 +63,15 @@ class Rect(NamedTuple):
         return rect if rect.width > 0 and rect.height > 0 else None
 
 
-def unique_path(folder: Path, moment: datetime, prefix: str = DEFAULT_PREFIX) -> Path:
-    """``<prefix>_YYYY-MM-DD_HH-MM-SS-mmm.jpg``; a taken name gets ``_2``, ``_3``: no overwrite."""
+def unique_path(
+    folder: Path, moment: datetime, prefix: str = DEFAULT_PREFIX, extension: str = "jpg"
+) -> Path:
+    """``<prefix>_YYYY-MM-DD_HH-MM-SS-mmm.<extension>``; a taken name gets ``_2``, ``_3``."""
     stem = f"{prefix}_{moment:%Y-%m-%d_%H-%M-%S}-{moment.microsecond // 1000:03d}"
-    candidate = folder / f"{stem}.jpg"
+    candidate = folder / f"{stem}.{extension}"
     counter = 2
     while candidate.exists():
-        candidate = folder / f"{stem}_{counter}.jpg"
+        candidate = folder / f"{stem}_{counter}.{extension}"
         counter += 1
     return candidate
 
@@ -132,6 +134,17 @@ def place_loupe(
     x = max(bounds.left, min(x, bounds.right - width))
     y = max(bounds.top, min(y, bounds.bottom - height))
     return x, y
+
+
+def place_hint(rect: Rect, size: tuple[int, int], monitor: Rect, gap: int = 8) -> Point:
+    """The annotation hint's top-left: under ``rect``, else over it, else along the monitor's
+    bottom edge; always inside ``monitor``."""
+    width, height = size
+    x = max(monitor.left, min(rect.left, monitor.right - width))
+    for y in (rect.bottom + gap, rect.top - gap - height):
+        if monitor.top <= y and y + height <= monitor.bottom:
+            return x, y
+    return x, monitor.bottom - height - gap
 
 
 def loupe_label(cursor: Point, selection: tuple[int, int] | None) -> str:

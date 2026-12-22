@@ -211,6 +211,11 @@ class Controller(QObject):
     def pointer_up(self) -> None:
         self._finish_active()
 
+    def finish_input(self) -> None:
+        """Keep what is half done: the label being typed and the stroke under the pointer."""
+        self._commit_text()
+        self._finish_active()
+
     def erase(self, x: float, y: float) -> None:
         area: Rect | None = None
         for stroke in self.board.erase_at(x, y, ERASER_RADIUS_PX):

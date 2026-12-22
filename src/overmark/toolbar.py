@@ -463,6 +463,8 @@ class CheatSheet(CaptureHidden):
         ]
         if settings.snap.enabled:
             rows.append((settings.screenshot_hotkey.upper(), "Screenshot (anywhere)"))
+            if settings.annotate_hotkey:
+                rows.append((settings.annotate_hotkey.upper(), "Annotate screenshot (anywhere)"))
         rows += [
             (combo.upper(), f"Draw with preset {n} (anywhere)")
             for n, combo in enumerate(settings.preset_hotkeys, 1)

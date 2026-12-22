@@ -64,7 +64,12 @@ from overmark.recording.options import (
     parse_screen,
 )
 from overmark.scenes.model import MAX_SCENES, MAX_STEPS
-from overmark.snap.options import QUALITY_CHOICES, parse_quality, validate_prefix
+from overmark.snap.options import (
+    QUALITY_CHOICES,
+    parse_format,
+    parse_quality,
+    validate_prefix,
+)
 from overmark.sweep.model import MAX_RULES, SweepError, rules_from
 from overmark.windows.options import (
     GRID_COLUMN_CHOICES,
@@ -83,6 +88,7 @@ HOTKEYS = (
 )
 # The same, for the hotkeys that may be left empty.
 OPTIONAL_HOTKEYS = (
+    ("Annotate screenshot", "screenshot_annotate"),
     *((f"Preset {n}", key) for n, key in enumerate(PRESET_HOTKEY_KEYS, 1)),
     *((label, key) for key, _default, label in WINDOW_HOTKEYS),
     *((label, key) for key, _default, label in PRESENTER_HOTKEYS),
@@ -105,6 +111,7 @@ CHOICES: dict[str, Any] = {
     ],
     "toolbar_folds": [["left", "Left"], ["centre", "Centre"], ["right", "Right"]],
     "frame_rates": list(FRAME_RATES),
+    "snap_formats": [["jpg", "JPEG"], ["png", "PNG"]],
     "jpeg_qualities": list(QUALITY_CHOICES),
     "grid_columns": list(GRID_COLUMN_CHOICES),
     "grid_rows": list(GRID_ROW_CHOICES),
@@ -286,6 +293,7 @@ def checked_update(
             raise SettingsError("Recording: pick a microphone, or switch the microphone off")
 
     snap = _block(raw, "snap")
+    _check("Screenshot", parse_format, snap.get("file_format"))
     _check("Screenshot", parse_quality, snap.get("jpeg_quality"))
     _check("Screenshot", validate_prefix, snap.get("file_prefix"))
 

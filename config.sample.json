@@ -4,6 +4,7 @@
     "record_toggle": "ctrl+alt+f9",
     "record_pause": "ctrl+alt+f10",
     "screenshot": "ctrl+alt+s",
+    "screenshot_annotate": "ctrl+alt+shift+s",
     "preset_1": "",
     "preset_2": "",
     "preset_3": "",
@@ -182,6 +183,7 @@
   "snap": {
     "enabled": true,
     "folder": "",
+    "file_format": "jpg",
     "jpeg_quality": 90,
     "copy_to_clipboard": true,
     "copy_as_file": true,

@@ -25,6 +25,7 @@ IS_WINDOWS = sys.platform == "win32"
 GWL_EXSTYLE = -20
 WS_EX_TOPMOST = 0x00000008
 WS_EX_TOOLWINDOW = 0x00000080
+WS_EX_TRANSPARENT = 0x00000020
 WS_EX_APPWINDOW = 0x00040000
 GW_OWNER = 4
 HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
@@ -159,6 +160,7 @@ if IS_WINDOWS:
     _user32.UnhookWinEvent.argtypes = [wintypes.HANDLE]
     _user32.GetDpiForWindow.argtypes = [wintypes.HWND]
     _user32.GetDpiForWindow.restype = wintypes.UINT
+    _user32.GetWindowDisplayAffinity.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
     _dwmapi.DwmGetWindowAttribute.argtypes = [
         wintypes.HWND,
         wintypes.DWORD,
@@ -461,6 +463,38 @@ def application_windows(include_minimized: bool = False) -> list[int]:
 
     def visit(hwnd, _data) -> bool:
         if is_arrangeable(hwnd) and (include_minimized or not _user32.IsIconic(hwnd)):
+            found.append(int(hwnd))
+        return True
+
+    _user32.EnumWindows(_ENUMWINDOWSPROC(visit), 0)
+    return found
+
+
+def capture_hidden(hwnd: int) -> bool:
+    """Whether the window asks Windows to keep it out of screen captures; False if unreadable."""
+    if not IS_WINDOWS:
+        return False
+    value = wintypes.DWORD()
+    ok = _user32.GetWindowDisplayAffinity(hwnd, ctypes.byref(value))
+    return bool(ok and value.value)
+
+
+def visible_windows() -> list[int]:
+    """Every window of another process a person can see, front to back, for picking a capture
+    region: dialogs, menus and the taskbar count, the desktop and click-through overlays do not."""
+    if not IS_WINDOWS:
+        return []
+    found: list[int] = []
+
+    def visit(hwnd, _data) -> bool:
+        if (
+            _user32.IsWindowVisible(hwnd)
+            and not _user32.IsIconic(hwnd)
+            and thread_and_process(hwnd)[1] != os.getpid()
+            and class_name(hwnd) not in DESKTOP_HOSTS
+            and not _user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_TRANSPARENT
+            and not _cloaked(hwnd)
+        ):
             found.append(int(hwnd))
         return True
 

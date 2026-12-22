@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from overmark import win32  # noqa: E402
 from overmark.altgr.collision import AltGrTable  # noqa: E402
 from overmark.app import (  # noqa: E402
+    ANNOTATE_HOTKEY_ID,
     DRAW_HOTKEY_ID,
     PRESENTER_HOTKEY_IDS,
     PRESET_HOTKEY_IDS,
@@ -265,3 +266,13 @@ def test_a_save_may_not_register_a_hotkey_the_keyboard_types(make_app, windows: 
     problem = app.apply_settings(edited(app, preset_hotkeys=presets(preset_1="ctrl+alt+2")))
     assert problem == "Ctrl+Alt+2 types @ on this keyboard; pick another"
     assert windows.registered[PRESET_HOTKEY_IDS[0]] == ord("1")
+
+
+def test_the_annotate_hotkey_is_its_own_and_can_be_cleared(make_app, windows: Windows) -> None:
+    app = make_app()
+    assert windows.registered[ANNOTATE_HOTKEY_ID] == windows.registered[SNAP_HOTKEY_ID]
+
+    assert app.apply_settings(edited(app, annotate_hotkey="")) is None
+    assert ANNOTATE_HOTKEY_ID not in windows.registered
+    assert SNAP_HOTKEY_ID in windows.registered
+    assert "Annotate screenshot" not in [entry.name for entry in app.palette_entries()]

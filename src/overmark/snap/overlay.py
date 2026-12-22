@@ -1,7 +1,9 @@
 """The screenshot overlay: a frozen copy of every monitor, the selection, the loupe and the save.
 
 ``SnapTool.begin`` grabs the virtual screen once and shows one frameless top-most window per
-monitor painting its part of that frame. Positions are physical desktop pixels read from the
+monitor painting its part of that frame. ``W`` picks the window under the pointer instead of
+two corners, and a capture started for annotation keeps the frame up to be drawn on
+(``annotate.py``) before it is saved. Positions are physical desktop pixels read from the
 real cursor, so a selection can cross monitors of different scaling. The loupe is drawn from
 the frame already grabbed, so showing it never grabs the screen again.
 """
@@ -14,7 +16,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QBuffer, QIODevice, QObject, QRect, Qt, Signal
+from PySide6.QtCore import QBuffer, QIODevice, QObject, QPoint, QRect, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -30,7 +32,10 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QWidget
 
 from overmark import win32
-from overmark.snap import capture, clipboard
+from overmark.config import Settings
+from overmark.overlay import key_combo
+from overmark.snap import capture, clipboard, targets
+from overmark.snap.annotate import Annotation
 from overmark.snap.geometry import (
     LOUPE_CELLS,
     LOUPE_CURSOR_GAP,
@@ -49,6 +54,7 @@ from overmark.snap.geometry import (
 )
 from overmark.snap.options import SnapOptions, resolve_folder
 from overmark.snap.selection import Outcome, Selection
+from overmark.snap.targets import Target
 
 log = logging.getLogger(__name__)
 
@@ -76,12 +82,12 @@ def encode(image: QImage, fmt: str, quality: int = -1) -> bytes:
     return bytes(buffer.data())
 
 
-def save_new(folder: Path, data: bytes, prefix: str) -> Path:
+def save_new(folder: Path, data: bytes, prefix: str, extension: str = "jpg") -> Path:
     """Write ``data`` under a new name in ``folder``; an existing file is never opened."""
     # runtime-write-exempt: the user's screenshot folder, Pictures\Overmark unless set
     folder.mkdir(parents=True, exist_ok=True)
     while True:
-        path = unique_path(folder, datetime.now(), prefix)
+        path = unique_path(folder, datetime.now(), prefix, extension)
         try:
             # runtime-write-exempt: a new screenshot in the user's screenshot folder
             with path.open("xb") as handle:
@@ -139,6 +145,12 @@ class SnapWindow(QWidget):
         painter.scale(1 / dpr, 1 / dpr)  # from here on, this monitor's physical pixels
         painter.drawImage(0, 0, self.picture)
         tool = self.tool
+        if tool.annotation is not None:
+            tool.annotation.paint(painter, self.monitor, dpr, tool.hint_window() is self)
+            painter.end()
+            return
+        if tool.targets is not None:
+            self._paint_target(painter, dpr)
         if tool.anchor is not None and tool.pointer is not None:
             box = Rect(*tool.anchor, *tool.pointer)
             box = Rect(
@@ -155,6 +167,23 @@ class SnapWindow(QWidget):
         if tool.loupe_on and tool.pointer is not None and tool.monitor_at(tool.pointer) is self:
             self._paint_loupe(painter, dpr)
         painter.end()
+
+    def _paint_target(self, painter: QPainter, dpr: float) -> None:
+        """Window mode: ring the window under the pointer and name it."""
+        target = self.tool.target()
+        if target is None:
+            return
+        local = target.rect.translated(-self.monitor.left, -self.monitor.top)
+        painter.setPen(QPen(LOUPE_MARK, 3))
+        painter.drawRect(_qrect(local))
+        font = QFont("Segoe UI")
+        font.setPixelSize(round(14 * dpr))
+        painter.setFont(font)
+        box = painter.fontMetrics().boundingRect(target.name).adjusted(0, 0, 16, 8)
+        box.moveTopLeft(QPoint(max(local.left, 0) + 4, max(local.top, 0) + 4))
+        painter.fillRect(box, LOUPE_PANEL)
+        painter.setPen(QColor("white"))
+        painter.drawText(box, Qt.AlignmentFlag.AlignCenter, target.name)
 
     def _paint_loupe(self, painter: QPainter, dpr: float) -> None:
         tool = self.tool
@@ -194,7 +223,7 @@ class SnapWindow(QWidget):
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 (Qt override)
         if event.button() == Qt.MouseButton.LeftButton:
             self.tool.press()
-        elif event.button() == Qt.MouseButton.RightButton:
+        elif event.button() == Qt.MouseButton.RightButton and self.tool.annotation is None:
             self.tool.cancel("right-click")
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 (Qt override)
@@ -206,7 +235,11 @@ class SnapWindow(QWidget):
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 (Qt override)
         key = Qt.Key(event.key())
-        if key == Qt.Key.Key_Escape:
+        if self.tool.annotation is not None:
+            self.tool.annotation_key(key_combo(event), event.text(), event.isAutoRepeat())
+        elif key == Qt.Key.Key_W:
+            self.tool.toggle_window_mode()
+        elif key == Qt.Key.Key_Escape:
             self.tool.cancel("Esc")
         elif key == Qt.Key.Key_F6:
             self.tool.toggle_loupe()
@@ -228,11 +261,16 @@ class SnapTool(QObject):
         options: Callable[[], SnapOptions],
         set_show_loupe: Callable[[bool], None],
         pictures: Callable[[], Path],
+        drawing: Callable[[], tuple[Settings, int]] = lambda: (Settings(), 0),
     ) -> None:
         super().__init__()
         self._options = options
         self._set_show_loupe = set_show_loupe
         self._pictures = pictures
+        self._drawing = drawing  # the settings and the preset annotation starts with
+        self._annotate = False
+        self.annotation: Annotation | None = None
+        self.targets: list[Target] | None = None  # listed while picking a window
         self.windows: list[SnapWindow] = []
         self.frame = QImage()
         self._bits = bytearray()  # the frame's pixels; QImage only borrows them
@@ -263,10 +301,12 @@ class SnapTool(QObject):
 
     # ----- start --------------------------------------------------------------------
 
-    def begin(self, t0: float = 0.0) -> None:
-        """Freeze the screen and show the overlay; ``t0`` is the hotkey press, for the log."""
+    def begin(self, t0: float = 0.0, *, annotate: bool = False) -> None:
+        """Freeze the screen and show the overlay; ``t0`` is the hotkey press, for the log, and
+        ``annotate`` keeps the selection up to be drawn on before it is saved."""
         if self.in_use:
             return
+        self._annotate = annotate
         self._t0 = t0 or time.perf_counter()
         self._previous_foreground = win32.foreground_window()
         try:
@@ -350,15 +390,43 @@ class SnapTool(QObject):
         for window in self.windows:
             window.update()
 
+    def target(self) -> Target | None:
+        if self.targets is None or self.pointer is None:
+            return None
+        return targets.window_under(self.pointer, self.targets)
+
+    def hint_window(self) -> SnapWindow | None:
+        """The one monitor that shows the annotation hint: where the region's bottom left is."""
+        if self.annotation is None:
+            return None
+        rect = self.annotation.rect
+        return self.monitor_at((rect.left, rect.bottom - 1)) or self.windows[0]
+
+    def toggle_window_mode(self) -> None:
+        """Between two corners and picking the window under the pointer. The windows are listed
+        only now, so a region capture never pays for it."""
+        if self.selection is None:
+            return
+        self.targets = None if self.targets is not None else targets.list_targets(self.area)
+        self.selection = Selection(self.selection.hold_to_capture)
+        self._refresh()
+
     def pointer_moved(self) -> None:
         point = win32.cursor_position()
         if point is not None and point != self.pointer:
             self.pointer = point
-            self._refresh()
+            if self.annotation is not None:
+                self.annotation.move(point)
+            else:
+                self._refresh()
 
     def press(self) -> None:
         self.pointer_moved()
-        if self.selection is not None and self.pointer is not None:
+        if self.annotation is not None:
+            if self.pointer is not None:
+                self.annotation.press(self.pointer)
+            return
+        if self.targets is None and self.selection is not None and self.pointer is not None:
             self.selection.press(self.pointer)
             self._refresh()
 
@@ -383,15 +451,62 @@ class SnapTool(QObject):
 
     def release(self) -> None:
         self.pointer_moved()
+        if self.annotation is not None:
+            self.annotation.release()
+            return
         if self.selection is None or self.pointer is None:
+            return
+        if self.targets is not None:
+            self._pick_window()
             return
         outcome, rect = self.selection.release(self.pointer, self.area)
         if outcome is Outcome.TOO_SMALL:
             self.cancel("selection too small")
         elif outcome is Outcome.SAVE and rect is not None:
-            crop = self.frame.copy(_qrect(self.image_rect(rect)))
+            self._take(rect)
+
+    def _pick_window(self) -> None:
+        target = self.target()
+        if target is None:
+            return
+        refusal = None
+        if target.hidden:
+            refusal = "it hides itself from screen capture"
+        elif is_black(bytes(self.frame.copy(_qrect(self.image_rect(target.rect))).constBits())):
+            refusal = "Windows returned a black picture of it"
+        if refusal is None:
+            self._take(target.rect)
+            return
+        log.warning("⚠️ snap: window not captured: %s", refusal)
+        self.notify.emit(f"{target.name} not captured: {refusal}.")
+
+    def _take(self, rect: Rect) -> None:
+        """A region has been chosen: save it now, or keep it up to be annotated."""
+        if self._annotate:
+            settings, preset = self._drawing()
+            self.annotation = Annotation(settings, preset, rect, self._refresh)
+            self.targets = None
+            log.info("ℹ️ snap: annotating a %dx%d region", rect.width, rect.height)
+            self._refresh()
+            return
+        crop = self.frame.copy(_qrect(self.image_rect(rect)))
+        self._close_windows()
+        self._save(crop, time.perf_counter())
+        self._finish()
+
+    def annotation_key(self, combo: str, text: str, repeat: bool) -> None:
+        annotation = self.annotation
+        if annotation is None:
+            return
+        verdict = annotation.key(combo, text, repeat)
+        if verdict == "cancel":
+            self.cancel("Esc while annotating")
+        elif verdict == "save":
+            t_save = time.perf_counter()
+            crop = self.frame.copy(_qrect(self.image_rect(annotation.rect)))
+            annotation.render(crop)
             self._close_windows()
-            self._save(crop, time.perf_counter())
+            self._save(crop, t_save)
             self._finish()
 
     # ----- save ---------------------------------------------------------------------
@@ -400,8 +515,11 @@ class SnapTool(QObject):
         options = self._options()
         try:
             folder = resolve_folder(options.folder, self._pictures())
-            data = encode(crop, "JPG", options.jpeg_quality)
-            path: Path | None = save_new(folder, data, options.file_prefix)
+            if options.file_format == "png":
+                data = encode(crop, "PNG")
+            else:
+                data = encode(crop, "JPG", options.jpeg_quality)
+            path: Path | None = save_new(folder, data, options.file_prefix, options.file_format)
         except OSError as exc:
             log.error("❌ snap: saving the capture failed: %s", exc)
             self.notify.emit(f"Screenshot not saved: {exc}.")
@@ -437,6 +555,10 @@ class SnapTool(QObject):
         self._close_windows()
         self.selection = None
         self.pointer = None
+        self.targets = None
+        if self.annotation is not None:
+            self.annotation.close()
+            self.annotation = None
         self.frame = QImage()
         self._bits = bytearray()
         win32.set_foreground(self._previous_foreground)

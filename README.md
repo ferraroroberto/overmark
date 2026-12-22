@@ -21,7 +21,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 - Compression-safe defaults: widths in capture pixels (pen 6, highlighter 28, text 32, laser dot 18 with a 6 px halo), a dark outline on every stroke (a light one on dark ink), and a brightness-first palette with no pure red or blue.
 - Keep-awake, off by default, for presentations and long sessions: a tray item and the toolbar's sun button toggle it, and the tray icon gets a green badge while it is armed. The default method asks Windows to keep the display on, so the pointer never moves; the alternative nudges the pointer 1 px and back after a whole interval of inactivity, and never while a stroke is drawn, a label typed or the laser held.
 - Screen recording through ffmpeg (see [Recording](#recording)): all screens in one video, or one screen, with the toolbar and the recording chip kept out of the video.
-- Region screenshot (see [Screenshot](#screenshot)): `Ctrl+Alt+S` freezes every monitor, you select an area with a pixel loupe, and it is saved as a JPEG and copied to the clipboard, as an image and as the file.
+- Region screenshot (see [Screenshot](#screenshot)): `Ctrl+Alt+S` freezes every monitor, you select an area with a pixel loupe (or a window), and it is saved as a JPEG or PNG and copied to the clipboard, as an image and as the file. `Ctrl+Alt+Shift+S` does the same and lets you draw on the capture before it is saved.
 - Window tools (see [Windows](#windows)): pin the focused window on top with a ring around it, snap it to halves, thirds or a grid cell, move it to the next or previous screen, or tile every open window on the screen, all by hotkey.
 - Display profiles (see [Display profiles](#display-profiles)): save the screens' arrangement, resolution, refresh rate, orientation and primary screen, apply one from its hotkey, and keep it or let it go back after 15 seconds.
 - Workspaces (see [Workspaces](#workspaces)): save which apps are open and where, then move each one back into place, or start it if it is closed, from Settings or a hotkey of your choice.
@@ -41,6 +41,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 | `Ctrl+Alt+F9` | start and stop recording |
 | `Ctrl+Alt+F10` | pause and resume recording |
 | `Ctrl+Alt+S` | region screenshot |
+| `Ctrl+Alt+Shift+S` | region screenshot, annotated before it is saved |
 | unset, one per preset | pick preset 1 to 7 and start drawing |
 | `Ctrl+Alt+P` | pin the focused window on top, or unpin it |
 | `Ctrl+Alt+Left`, `Right`, `Up`, `Down` | snap the focused window (see [Windows](#windows)) |
@@ -98,7 +99,7 @@ Settings in the tray menu or on the toolbar stops drawing and opens the settings
 
 - **Draw**: Drawing (cover all screens, the side the toolbar unfolds to, folding the toolbar hides ink, fading), Presets, Preset hotkeys (one optional hotkey per preset, with Clear).
 - **Record**: Recording, Recording file, Recording audio, Presenter panes (the timer and cue card hotkeys, the timer length, the cues) and Share-safe sweep (run, undo, before recording, its hotkey, the rules and the last sweep's outcome).
-- **Screens**: Screenshot (on or off, its hotkey, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, JPEG quality), Windows (on or off, the pin border, the grid size), Window hotkeys (each optional, with Clear), Display profiles (save, rename, rebind, apply, delete), Workspaces (save, rename, bind a hotkey, edit each window's title and start arguments, apply, delete), Scenes (run, add, edit steps, bind a hotkey, delete) and Layouts file (export and import).
+- **Screens**: Screenshot (on or off, its two hotkeys, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, file format, JPEG quality), Windows (on or off, the pin border, the grid size), Window hotkeys (each optional, with Clear), Display profiles (save, rename, rebind, apply, delete), Workspaces (save, rename, bind a hotkey, edit each window's title and start arguments, apply, delete), Scenes (run, add, edit steps, bind a hotkey, delete) and Layouts file (export and import).
 - **General**: Hotkeys (the [key preset](#key-presets), the draw, recording and action palette hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Keep-awake, Display (text size), Security (the app password and the Access row), Settings file (export, import and undo, see [Settings file](#settings-file)) and About.
 
 Each tab has a deep link, `#draw`, `#record`, `#screens` or `#general` (for example `http://127.0.0.1:8467/#record`), so the tray or another app can open one directly; without one the page opens the tab last used. A sun or moon button in each tab's header switches the page between light and dark.
@@ -141,6 +142,7 @@ Another device signs in with the password before it reads or saves anything (fiv
 | `keys` | the in-draw key for each action |
 | `hotkey.record_toggle`, `hotkey.record_pause` | global recording hotkeys (default `ctrl+alt+f9`, `ctrl+alt+f10`) |
 | `hotkey.screenshot` | global screenshot hotkey (default `ctrl+alt+s`) |
+| `hotkey.screenshot_annotate` | screenshot, then annotate (default `ctrl+alt+shift+s`); empty for none |
 | `hotkey.palette` | the [action palette](#action-palette)'s hotkey (default `ctrl+alt+f`); empty for none |
 | `snap` | screenshot settings; see [Screenshot](#screenshot) |
 | `hotkey.window_pin`, `hotkey.window_left`, `hotkey.window_right`, `hotkey.window_up`, `hotkey.window_down`, `hotkey.window_centre`, `hotkey.window_grid`, `hotkey.window_next_screen`, `hotkey.window_previous_screen`, `hotkey.window_distribute` | the window tools' hotkeys (defaults in [Global hotkeys](#global-hotkeys)); empty for none |
@@ -179,16 +181,11 @@ H.264 uses the first hardware encoder that passes a one-frame test (NVIDIA, Inte
 
 ## Screenshot
 
-`Ctrl+Alt+S` (rebindable in Settings, or **Screenshot** in the tray menu) freezes every monitor. Click one corner, move, click again; with `snap.hold_to_capture`, press, drag and release. The selection is saved as `<file_prefix>_YYYY-MM-DD_HH-MM-SS-mmm.jpg` (a taken name gets `_2`, `_3`, never overwritten) and copied to the clipboard, so Ctrl+V pastes the image inline in a mail client or a chat box and a copy of the file in a File Explorer folder. The loupe beside the cursor magnifies the pixels under it and shows the position and the selection's size; `F6` shows or hides it, the arrow keys move the pointer one pixel and `Shift`+arrow ten, and `Esc` or a right-click cancels. The toolbar and the recording chip are never in a screenshot; the ink is. A grab that Windows returns all black is not shown and a notification says so. How it works: [docs/snap.md](docs/snap.md).
+`Ctrl+Alt+S` (rebindable in Settings, or **Screenshot** in the tray menu) freezes every monitor. Click one corner, move, click again; with `snap.hold_to_capture`, press, drag and release; or press `W` and click the window under the pointer. The selection is saved as `<file_prefix>_YYYY-MM-DD_HH-MM-SS-mmm.jpg`, or `.png` with `snap.file_format` (never overwritten), and copied to the clipboard as an image and as the file. `Esc` or a right-click cancels. The toolbar and the recording chip are never in a screenshot; the ink is.
 
-| `snap` key | Meaning |
-|---|---|
-| `enabled` | the hotkey and the tray item (default `true`) |
-| `folder` | where screenshots go; empty means `Pictures\Overmark`; `~` and `%VARS%` expand |
-| `jpeg_quality` | 1 to 100 (default 90; Settings offers 70, 80, 90, 95, 100) |
-| `copy_to_clipboard`, `copy_as_file` | copy the image; also copy the saved file (both default `true`) |
-| `file_prefix` | start of every file name (default `snap`; at most 40 characters, none that Windows refuses in a file name) |
-| `show_loupe`, `hold_to_capture` | the loupe (default on, `F6` saves the choice); press-drag-release instead of two clicks (default off) |
+`Ctrl+Alt+Shift+S` (`hotkey.screenshot_annotate`; cleared, there is no annotation) selects the same way, then keeps the region up to be drawn on with the keys of [draw mode](#keys-while-drawing): `Enter` saves and copies the marked picture, `Esc` saves nothing. The plain hotkey never asks. The loupe, windows, annotating and the clipboard formats: [docs/snap.md](docs/snap.md).
+
+The `snap` keys (on or off, folder, prefix, `file_format`, JPEG quality, clipboard, loupe, hold to capture) are in [docs/snap.md](docs/snap.md#settings).
 
 ## Windows
 
