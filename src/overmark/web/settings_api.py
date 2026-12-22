@@ -3,7 +3,8 @@
 A save carries the whole ``config.json`` shape; one that also names a ``key_preset`` has that
 preset's keys written into it first. It gets the same checks the settings
 window ran before the page replaced it: every hotkey must parse (a preset's or a window
-tool's, a presenter pane's or the sweep's may be empty), no two hotkeys may share a combo,
+tool's, a presenter pane's, the sweep's or the action palette's may be empty), no two hotkeys may
+share a combo,
 take an in-draw key or a display profile's hotkey, and the toolbar's unfold side, the keep-awake,
 recording, screenshot, window-tool and presenter values and the sweep's rules must be valid. A
 display profile or workspace change (``checked_layouts``) gets the same hotkey checks. A hotkey
@@ -85,6 +86,7 @@ OPTIONAL_HOTKEYS = (
     *((f"Preset {n}", key) for n, key in enumerate(PRESET_HOTKEY_KEYS, 1)),
     *((label, key) for key, _default, label in WINDOW_HOTKEYS),
     *((label, key) for key, _default, label in PRESENTER_HOTKEYS),
+    ("Action palette", "palette"),
 )
 _OPTIONAL_KEYS = frozenset(key for _label, key in OPTIONAL_HOTKEYS)
 

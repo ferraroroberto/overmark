@@ -23,7 +23,8 @@
     "window_distribute": "ctrl+alt+w",
     "presenter_timer": "ctrl+alt+t",
     "presenter_cues": "ctrl+alt+k",
-    "share_sweep": "ctrl+alt+h"
+    "share_sweep": "ctrl+alt+h",
+    "palette": "ctrl+alt+f"
   },
   "screens": {
     "cover_all": true

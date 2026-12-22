@@ -1,6 +1,6 @@
 """The fleet design tokens (design.md light, design.dark.md dark) for the app's own chrome.
 
-Every colour, size and radius the toolbar, cheat-sheet, recording chip, tray menu
+Every colour, size and radius the toolbar, cheat-sheet, action palette, recording chip, tray menu
 and tray icon use comes from here; docs/design-tokens.md maps
 each one back to its design-system token. Ink colours are not here: they are the
 compression-safe preset palette, a function of the drawing, not chrome.
@@ -107,6 +107,23 @@ def is_dark() -> bool:
 
 def tokens() -> dict[str, str]:
     return DARK if is_dark() else LIGHT
+
+
+def palette_stylesheet() -> str:
+    """The action palette's search box and list, added to ``stylesheet``."""
+    t = tokens()
+    return f"""
+    QLineEdit {{
+        background: {t["control_fill"]}; border: 1px solid {t["control_border"]};
+        border-radius: {RADIUS_SM}px; min-height: {HIT_TARGET}px; padding: 0 {SPACE_MD}px;
+        font-size: {TEXT_BODY}px; selection-background-color: {t["accent_fill"]};
+        selection-color: {t["accent_fg"]};
+    }}
+    QLineEdit:focus {{ border-color: {t["accent"]}; }}
+    QTreeWidget {{ background: transparent; border: none; outline: none; }}
+    QTreeWidget::item {{ height: {CONTROL_HEIGHT}px; padding: 0 {SPACE_SM}px; }}
+    QTreeWidget::item:selected {{ background: {t["accent_soft"]}; color: {t["accent_text"]}; }}
+    """
 
 
 def stylesheet(t: dict[str, str]) -> str:
