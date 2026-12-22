@@ -7,3 +7,6 @@ fastapi>=0.115
 uvicorn>=0.30
 # The self-signed HTTPS certificate remote access makes (src/remote_bind.py).
 cryptography>=42
+
+# The shared src/ helpers (project-scaffolding docs/helpers-package.md); src/__init__.py puts them on `src`.
+fleet-helpers @ https://github.com/ferraroroberto/project-scaffolding/releases/download/helpers-v1.0.0/fleet_helpers-1.0.0-py3-none-any.whl
