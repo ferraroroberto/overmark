@@ -201,6 +201,7 @@ function render() {
   fillSelect($('containerSelect'), choices.containers, rec.container);
   fillSelect($('qualitySelect'), choices.qualities, rec.quality);
   const qualities = [...new Set([...choices.jpeg_qualities, settings.snap.jpeg_quality])].sort((a, b) => a - b);
+  fillSelect($('snapFormatSelect'), choices.snap_formats, settings.snap.file_format);
   fillSelect($('jpegSelect'), qualities.map((q) => [q, String(q)]), settings.snap.jpeg_quality);
   fillSelect($('awakeModeSelect'), choices.awake_modes, settings.keep_awake.mode);
   fillSelect($('gridColumnsSelect'), choices.grid_columns.map((n) => [n, String(n)]), settings.windows.grid_columns);
@@ -217,6 +218,7 @@ function render() {
   $('systemAudioHint').textContent = noOutput ? 'No output device found' : 'What the computer plays';
   $('fadeDelayRow').hidden = !settings.fade.enabled;
   $('snapAsFileRow').hidden = !settings.snap.copy_to_clipboard;
+  $('jpegQualityRow').hidden = settings.snap.file_format !== 'jpg';
   const nudge = settings.keep_awake.mode === 'nudge';
   $('awakeIntervalRow').hidden = !nudge;
   $('awakeDistanceRow').hidden = !nudge;

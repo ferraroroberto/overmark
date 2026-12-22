@@ -67,6 +67,7 @@ RECORD_HOTKEY_ID = 0x4F4E
 PAUSE_HOTKEY_ID = 0x4F4F
 PRESET_HOTKEY_IDS = tuple(range(0x4F50, 0x4F50 + PRESET_COUNT))
 SNAP_HOTKEY_ID = 0x4F50 + PRESET_COUNT
+ANNOTATE_HOTKEY_ID = SNAP_HOTKEY_ID + 1
 # Key under ``hotkey`` to id, for each window tool.
 WINDOW_HOTKEY_IDS = {key: 0x4F60 + n for n, (key, _default, _label) in enumerate(WINDOW_HOTKEYS)}
 # One id per display profile, in profile order.
@@ -83,6 +84,7 @@ HOTKEY_LABELS = {
     RECORD_HOTKEY_ID: "Start/stop recording",
     PAUSE_HOTKEY_ID: "Pause recording",
     SNAP_HOTKEY_ID: "Screenshot",
+    ANNOTATE_HOTKEY_ID: "Annotate screenshot",
     **{hotkey_id: f"Preset {n}" for n, hotkey_id in enumerate(PRESET_HOTKEY_IDS, 1)},
     **{WINDOW_HOTKEY_IDS[key]: label for key, _default, label in WINDOW_HOTKEYS},
     **{hotkey_id: f"Display profile {n}" for n, hotkey_id in enumerate(PROFILE_HOTKEY_IDS, 1)},
@@ -171,7 +173,10 @@ class OvermarkApp:
         self.recording.state_changed.connect(self._update_menu)
 
         self.snap = SnapTool(
-            lambda: self.controller.settings.snap, self._save_show_loupe, pictures_folder
+            lambda: self.controller.settings.snap,
+            self._save_show_loupe,
+            pictures_folder,
+            lambda: (self.controller.settings, self.controller.cycler.index),
         )
         self.snap.notify.connect(lambda text: self.tray.showMessage("Overmark", text))
 
@@ -264,6 +269,7 @@ class OvermarkApp:
             RECORD_HOTKEY_ID: self.recording.toggle,
             PAUSE_HOTKEY_ID: self.recording.toggle_pause,
             SNAP_HOTKEY_ID: lambda: self.snap.begin(time.perf_counter()),
+            ANNOTATE_HOTKEY_ID: lambda: self.snap.begin(time.perf_counter(), annotate=True),
             **{
                 hotkey_id: partial(self.controller.draw_with_preset, index)
                 for index, hotkey_id in enumerate(PRESET_HOTKEY_IDS)
@@ -302,6 +308,8 @@ class OvermarkApp:
                     names[hotkey_id] = f"{kind}: {saved[index].name}"
                 else:
                     del names[hotkey_id]
+        if not settings.annotate_hotkey:
+            del names[ANNOTATE_HOTKEY_ID]  # no hotkey, no feature
         return build_entries(
             names, self.wanted_hotkeys(settings, layouts), self._hotkeys, self._unavailable()
         )
@@ -311,10 +319,11 @@ class OvermarkApp:
         switched off."""
         settings = self.controller.settings
         reasons: dict[int, str] = {}
+        snaps = (SNAP_HOTKEY_ID, ANNOTATE_HOTKEY_ID)
         if not settings.snap.enabled:
-            reasons[SNAP_HOTKEY_ID] = "Screenshot is switched off in Settings."
+            reasons.update(dict.fromkeys(snaps, "Screenshot is switched off in Settings."))
         elif self.snap.in_use:
-            reasons[SNAP_HOTKEY_ID] = "A screenshot is already being taken."
+            reasons.update(dict.fromkeys(snaps, "A screenshot is already being taken."))
         if not settings.windows.enabled:
             off = "Window tools are switched off in Settings."
             reasons.update(dict.fromkeys(WINDOW_HOTKEY_IDS.values(), off))
@@ -402,6 +411,10 @@ class OvermarkApp:
         define; an unset preset, window tool, presenter pane, profile, workspace or scene, or the
         screenshot or window tools while switched off, has none."""
         presets = zip(PRESET_HOTKEY_IDS, settings.preset_hotkeys, strict=True)
+        snaps = {
+            SNAP_HOTKEY_ID: settings.screenshot_hotkey,
+            ANNOTATE_HOTKEY_ID: settings.annotate_hotkey,
+        }
         profiles = zip(PROFILE_HOTKEY_IDS, layouts.profiles if layouts else [], strict=False)
         workspaces = zip(WORKSPACE_HOTKEY_IDS, layouts.workspaces if layouts else [], strict=False)
         scenes = zip(SCENE_HOTKEY_IDS, layouts.scenes if layouts else [], strict=False)
@@ -411,7 +424,7 @@ class OvermarkApp:
             RECORD_HOTKEY_ID: settings.record_hotkey,
             PAUSE_HOTKEY_ID: settings.pause_hotkey,
             **{hotkey_id: combo for hotkey_id, combo in presets if combo},
-            **({SNAP_HOTKEY_ID: settings.screenshot_hotkey} if settings.snap.enabled else {}),
+            **{i: combo for i, combo in snaps.items() if combo and settings.snap.enabled},
             **{WINDOW_HOTKEY_IDS[key]: combo for key, combo in windows.items() if combo},
             **{
                 PRESENTER_HOTKEY_IDS[key]: combo

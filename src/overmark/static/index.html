@@ -351,6 +351,15 @@
           <span class="settings-row-value"></span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
+        <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="screenshot_annotate" data-optional="true" data-title="Annotate hotkey" data-track="settings.hotkey-annotate">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pencil"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Annotate hotkey</span>
+            <span class="settings-row-hint">Draw on the capture before it is saved</span>
+          </span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
         <label class="settings-row">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mouse-pointer-2"></use></svg>
           <span class="settings-row-text">
@@ -381,7 +390,7 @@
           <button type="button" class="toggle" role="switch" aria-checked="false" data-path="snap.copy_as_file" data-track="settings.snap-as-file"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
       </section>
-      <p class="settings-footnote">Click one corner, move, click again. Arrow keys move the pointer one pixel, Shift and an arrow ten. Esc or a right-click cancels.</p>
+      <p class="settings-footnote">Click one corner, move, click again. W picks the window under the pointer. Arrow keys move the pointer one pixel, Shift and an arrow ten. Esc or a right-click cancels. After the annotate hotkey, draw with the in-draw keys, then Enter saves.</p>
 
       <h2 class="settings-group-label" id="groupSnapFile">Screenshot file</h2>
       <section class="card settings-group" aria-labelledby="groupSnapFile">
@@ -398,13 +407,19 @@
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
         <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-file-text"></use></svg>
+          <span class="settings-row-label">File format</span>
+          <select class="settings-row-select" id="snapFormatSelect" data-path="snap.file_format" data-track="settings.snap-format"></select>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </label>
+        <label class="settings-row" id="jpegQualityRow">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-image"></use></svg>
           <span class="settings-row-label">JPEG quality</span>
           <select class="settings-row-select" id="jpegSelect" data-path="snap.jpeg_quality" data-kind="int" data-track="settings.snap-quality"></select>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
         </label>
       </section>
-      <p class="settings-footnote">Files are named prefix_date_time.jpg; an existing file is never overwritten.</p>
+      <p class="settings-footnote">Files are named prefix_date_time.jpg or .png; an existing file is never overwritten.</p>
 
       <h2 class="settings-group-label" id="groupWindows">Windows</h2>
       <section class="card settings-group" aria-labelledby="groupWindows">

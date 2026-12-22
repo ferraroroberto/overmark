@@ -49,6 +49,9 @@ DEFAULT_HOTKEY = "ctrl+alt+d"
 DEFAULT_RECORD_HOTKEY = "ctrl+alt+f9"
 DEFAULT_PAUSE_HOTKEY = "ctrl+alt+f10"
 DEFAULT_SCREENSHOT_HOTKEY = "ctrl+alt+s"
+# The screenshot that stops to be marked up, under ``hotkey.screenshot_annotate``. It may be
+# cleared, which leaves annotation unavailable.
+DEFAULT_ANNOTATE_HOTKEY = "ctrl+alt+shift+s"
 # The window tools' hotkeys: key under ``hotkey``, default combo, label. Each may be cleared.
 WINDOW_HOTKEYS = (
     ("window_pin", "ctrl+alt+p", "Pin on top"),
@@ -131,6 +134,8 @@ class Settings:
     record_hotkey: str = DEFAULT_RECORD_HOTKEY
     pause_hotkey: str = DEFAULT_PAUSE_HOTKEY
     screenshot_hotkey: str = DEFAULT_SCREENSHOT_HOTKEY
+    # Screenshot, then mark it up; empty means none.
+    annotate_hotkey: str = DEFAULT_ANNOTATE_HOTKEY
     # One global hotkey per preset, in preset order; empty means none.
     preset_hotkeys: list[str] = field(default_factory=lambda: [""] * PRESET_COUNT)
     # Key under ``hotkey`` to combo for each window tool; empty means none.
@@ -337,6 +342,9 @@ def settings_from_dict(raw: dict[str, Any]) -> Settings:
         record_hotkey=_hotkey(hotkeys, "record_toggle", DEFAULT_RECORD_HOTKEY),
         pause_hotkey=_hotkey(hotkeys, "record_pause", DEFAULT_PAUSE_HOTKEY),
         screenshot_hotkey=_hotkey(hotkeys, "screenshot", DEFAULT_SCREENSHOT_HOTKEY),
+        annotate_hotkey=_hotkey(
+            hotkeys, "screenshot_annotate", DEFAULT_ANNOTATE_HOTKEY, optional=True
+        ),
         preset_hotkeys=[_hotkey(hotkeys, key, "") for key in PRESET_HOTKEY_KEYS],
         window_hotkeys={
             key: _hotkey(hotkeys, key, default, optional=True)
@@ -383,6 +391,7 @@ def settings_to_dict(settings: Settings) -> dict[str, Any]:
             "record_toggle": settings.record_hotkey,
             "record_pause": settings.pause_hotkey,
             "screenshot": settings.screenshot_hotkey,
+            "screenshot_annotate": settings.annotate_hotkey,
             **dict(zip(PRESET_HOTKEY_KEYS, settings.preset_hotkeys, strict=True)),
             **settings.window_hotkeys,
             **settings.presenter_hotkeys,
