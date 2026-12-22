@@ -68,6 +68,8 @@ PRESENTER_HOTKEYS = (
     ("presenter_cues", "ctrl+alt+k", "Cue card"),
     ("share_sweep", "ctrl+alt+h", "Share-safe sweep"),
 )
+# The action palette's hotkey, under ``hotkey.palette``. It may be cleared.
+DEFAULT_PALETTE_HOTKEY = "ctrl+alt+f"
 MAX_TRANSPARENCY_PERCENT = 95  # fully transparent ink would be invisible, not a useful preset
 
 
@@ -139,6 +141,8 @@ class Settings:
     presenter_hotkeys: dict[str, str] = field(
         default_factory=lambda: {key: combo for key, combo, _label in PRESENTER_HOTKEYS}
     )
+    # The action palette's hotkey; empty means none.
+    palette_hotkey: str = DEFAULT_PALETTE_HOTKEY
     cover_all_screens: bool = True
     fade: Fade = field(default_factory=Fade)
     presets: list[Preset] = field(default_factory=default_presets)
@@ -342,6 +346,7 @@ def settings_from_dict(raw: dict[str, Any]) -> Settings:
             key: _hotkey(hotkeys, key, default, optional=True)
             for key, default, _label in PRESENTER_HOTKEYS
         },
+        palette_hotkey=_hotkey(hotkeys, "palette", DEFAULT_PALETTE_HOTKEY, optional=True),
         cover_all_screens=_flag(screens_raw.get("cover_all"), base.cover_all_screens),
         fade=Fade(
             enabled=_flag(fade_raw.get("enabled"), base.fade.enabled),
@@ -381,6 +386,7 @@ def settings_to_dict(settings: Settings) -> dict[str, Any]:
             **dict(zip(PRESET_HOTKEY_KEYS, settings.preset_hotkeys, strict=True)),
             **settings.window_hotkeys,
             **settings.presenter_hotkeys,
+            "palette": settings.palette_hotkey,
         },
         "screens": {"cover_all": settings.cover_all_screens},
         "fade": {

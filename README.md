@@ -26,6 +26,7 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 - Display profiles (see [Display profiles](#display-profiles)): save the screens' arrangement, resolution, refresh rate, orientation and primary screen, apply one from its hotkey, and keep it or let it go back after 15 seconds.
 - Workspaces (see [Workspaces](#workspaces)): save which apps are open and where, then move each one back into place, or start it if it is closed, from Settings or a hotkey of your choice.
 - Scenes (see [Scenes](#scenes)): ordered steps over display profiles, workspaces, pinning, keep-awake, drawing presets, recording and the share-safe sweep, run from a hotkey, a button on the settings page (a phone included) or another app through `POST /api/scenes/<name>/run`, each step reporting done, skipped or failed with its reason.
+- Action palette (see [Action palette](#action-palette)): one hotkey opens a search box over every action and its current key, hidden from capture.
 - Presenter panes (see [Presenter panes](#presenter-panes)): a countdown timer and a cue card on your own screen that screenshots, recordings and screen shares leave out.
 - Share-safe sweep (see [Share-safe sweep](#share-safe-sweep)): one hotkey minimises mail and chat and hides the desktop icons before you share, reporting each rule's outcome, with Undo; it can run before every recording and as a scene step.
 - Settings is a web page: Settings in the tray menu or on the toolbar opens `http://127.0.0.1:8467/` in the browser (see [Settings](#settings)); once an app password is set it is also open from a phone (see [Remote access](#remote-access)).
@@ -48,12 +49,17 @@ Screens, screenshots, annotation and recording. Today it is screen annotation fo
 | `Ctrl+Alt+1` to `9` | apply a display profile: each new profile takes the first free one that no keyboard layout types (else `Ctrl+Alt+Shift+1` to `9`) |
 | `Ctrl+Alt+T`, `Ctrl+Alt+K` | show or hide the presenter timer; the cue card |
 | `Ctrl+Alt+H` | run the share-safe sweep |
+| `Ctrl+Alt+F` | open the [action palette](#action-palette) |
 
 These work in any application, and each is set in Settings. A hotkey is Ctrl, Alt or Win (with Shift if you like) and any key Windows can register: a letter, a digit, F1 to F24, an arrow, a navigation, editing or numpad key, or a punctuation key such as the one left of `1` (`Âº` on a Spanish keyboard). A hotkey that clashes with another one or with an in-draw key is refused. One that Windows will not register (another program holds it) is refused when you save it with "Used by another app", and named in a notification when Overmark starts.
 
 A punctuation key is saved by its position, not by the character a layout prints on it, so `config.json` holds `ctrl+backquote` for that key on every keyboard and it keeps working if the layout changes. The other names are `minus`, `equal`, `bracketleft`, `bracketright`, `backslash`, `intlbackslash`, `semicolon`, `quote`, `comma`, `period` and `slash`; the numpad keys are `numpad0` to `numpad9`, `numpadadd`, `numpadsubtract`, `numpadmultiply`, `numpaddivide` and `numpaddecimal`; and `pageup`, `pagedown`, `delete`, `backspace`, `tab`, `enter`, `esc`, `capslock`, `numlock`, `scrolllock` and `contextmenu` complete the list. Settings shows the key with the layout's own character where the browser can read it.
 
 Windows reads AltGr as Ctrl+Alt, so a Ctrl+Alt hotkey would take a character such as `@` (AltGr+2 on a Spanish keyboard) from every application. Overmark reads what AltGr types on each installed keyboard layout: Settings refuses a new Ctrl+Alt hotkey that is one of those characters, naming it ("Ctrl+Alt+2 types @ on this keyboard; pick another"). A hotkey already saved that is one is not registered, is shown as **Needs a new key** (the reason on hover) and is named in the startup notification; Overmark never rebinds it, so you pick the new key. The layouts are read when Overmark starts and on each Settings read, so a layout added later is checked after the next restart.
+
+## Action palette
+
+`Ctrl+Alt+F` (rebindable or cleared in Settings > General > Hotkeys) opens a search box over the screen under the pointer, listing every global action with its current key or **not bound**, and the saved display profiles, workspaces and scenes by their names. Type a few letters, move with `Up` and `Down`, and press `Enter` (or click) to run: the focus goes back to the window you were using first, and the action runs the same code as its hotkey, so it needs no hotkey of its own. `Esc`, the hotkey again or a click elsewhere closes it. An action that cannot run now (switched off, or pause with nothing recording) says why and the palette stays open. The box is left out of screenshots, recordings and screen shares, and is not shown at all if Windows does not confirm that.
 
 ## Keys while drawing
 
@@ -93,7 +99,7 @@ Settings in the tray menu or on the toolbar stops drawing and opens the settings
 - **Draw**: Drawing (cover all screens, the side the toolbar unfolds to, folding the toolbar hides ink, fading), Presets, Preset hotkeys (one optional hotkey per preset, with Clear).
 - **Record**: Recording, Recording file, Recording audio, Presenter panes (the timer and cue card hotkeys, the timer length, the cues) and Share-safe sweep (run, undo, before recording, its hotkey, the rules and the last sweep's outcome).
 - **Screens**: Screenshot (on or off, its hotkey, hold to capture, the loupe, the clipboard) and Screenshot file (folder, file prefix, JPEG quality), Windows (on or off, the pin border, the grid size), Window hotkeys (each optional, with Clear), Display profiles (save, rename, rebind, apply, delete), Workspaces (save, rename, bind a hotkey, edit each window's title and start arguments, apply, delete), Scenes (run, add, edit steps, bind a hotkey, delete) and Layouts file (export and import).
-- **General**: Hotkeys (the [key preset](#key-presets), the draw and recording hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Keep-awake, Display (text size), Security (the app password and the Access row), Settings file (export, import and undo, see [Settings file](#settings-file)) and About.
+- **General**: Hotkeys (the [key preset](#key-presets), the draw, recording and action palette hotkeys, each set by pressing the combination, and the in-draw keys, shown read-only), Keep-awake, Display (text size), Security (the app password and the Access row), Settings file (export, import and undo, see [Settings file](#settings-file)) and About.
 
 Each tab has a deep link, `#draw`, `#record`, `#screens` or `#general` (for example `http://127.0.0.1:8467/#record`), so the tray or another app can open one directly; without one the page opens the tab last used. A sun or moon button in each tab's header switches the page between light and dark.
 
@@ -135,6 +141,7 @@ Another device signs in with the password before it reads or saves anything (fiv
 | `keys` | the in-draw key for each action |
 | `hotkey.record_toggle`, `hotkey.record_pause` | global recording hotkeys (default `ctrl+alt+f9`, `ctrl+alt+f10`) |
 | `hotkey.screenshot` | global screenshot hotkey (default `ctrl+alt+s`) |
+| `hotkey.palette` | the [action palette](#action-palette)'s hotkey (default `ctrl+alt+f`); empty for none |
 | `snap` | screenshot settings; see [Screenshot](#screenshot) |
 | `hotkey.window_pin`, `hotkey.window_left`, `hotkey.window_right`, `hotkey.window_up`, `hotkey.window_down`, `hotkey.window_centre`, `hotkey.window_grid`, `hotkey.window_next_screen`, `hotkey.window_previous_screen`, `hotkey.window_distribute` | the window tools' hotkeys (defaults in [Global hotkeys](#global-hotkeys)); empty for none |
 | `windows` | window-tool settings; see [Windows](#windows) |

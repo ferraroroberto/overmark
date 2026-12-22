@@ -35,6 +35,8 @@ from overmark.keepawake import POLL_MS, KeepAwakeEngine
 from overmark.keymap import combo_label, parse_hotkey
 from overmark.outcome import FAILED
 from overmark.overlay import OverlayWindow, screen_under_cursor
+from overmark.palette.model import Entry, build_entries
+from overmark.palette.window import ActionPalette
 from overmark.presenter.panes import PresenterPanes
 from overmark.recording.controls import RecordingControls
 from overmark.recording.segments import State
@@ -75,6 +77,7 @@ WORKSPACE_HOTKEY_IDS = tuple(range(0x4F90, 0x4F90 + MAX_WORKSPACES))
 SCENE_HOTKEY_IDS = tuple(range(0x4FA0, 0x4FA0 + MAX_SCENES))
 # Key under ``hotkey`` to id, for the presenter panes and the sweep.
 PRESENTER_HOTKEY_IDS = {key: 0x4FB0 + n for n, (key, _d, _label) in enumerate(PRESENTER_HOTKEYS)}
+PALETTE_HOTKEY_ID = 0x4FC0
 HOTKEY_LABELS = {
     DRAW_HOTKEY_ID: "Draw",
     RECORD_HOTKEY_ID: "Start/stop recording",
@@ -86,6 +89,7 @@ HOTKEY_LABELS = {
     **{hotkey_id: f"Workspace {n}" for n, hotkey_id in enumerate(WORKSPACE_HOTKEY_IDS, 1)},
     **{hotkey_id: f"Scene {n}" for n, hotkey_id in enumerate(SCENE_HOTKEY_IDS, 1)},
     **{PRESENTER_HOTKEY_IDS[key]: label for key, _default, label in PRESENTER_HOTKEYS},
+    PALETTE_HOTKEY_ID: "Action palette",
 }
 TRAY_SIZES = (16, 20, 24, 32, 40, 48, 64)  # Windows picks per DPI; small sizes stay crisp
 # Long enough for the tray menu to close, so it is not in the frozen frame.
@@ -196,7 +200,14 @@ class OvermarkApp:
         )
         self.scenes = SceneRunner(actions.perform, qt_schedule, local_now, self._scene_finished)
 
-        self.hotkey_filter = HotkeyFilter(self._hotkey_actions())
+        self.palette = ActionPalette(
+            self.palette_entries,
+            lambda hotkey_id: self.actions[hotkey_id](),
+            lambda text: self.tray.showMessage("Overmark", text),
+        )
+        # One table for the hotkeys and the palette, so both run the same code.
+        self.actions = self._hotkey_actions()
+        self.hotkey_filter = HotkeyFilter(self.actions)
         qapp.installNativeEventFilter(self.hotkey_filter)
 
         self.keep_awake = KeepAwakeEngine(
@@ -248,6 +259,7 @@ class OvermarkApp:
             "share_sweep": self.run_sweep,
         }
         return {
+            PALETTE_HOTKEY_ID: self.palette.toggle,
             DRAW_HOTKEY_ID: self.controller.toggle_draw,
             RECORD_HOTKEY_ID: self.recording.toggle,
             PAUSE_HOTKEY_ID: self.recording.toggle_pause,
@@ -271,6 +283,47 @@ class OvermarkApp:
                 for index, hotkey_id in enumerate(SCENE_HOTKEY_IDS)
             },
         }
+
+    def palette_entries(self) -> list[Entry]:
+        """What the palette lists now: every hotkey action, saved items by their names."""
+        settings, layouts = self.controller.settings, self.displays.layouts
+        names = {i: label for i, label in HOTKEY_LABELS.items() if i != PALETTE_HOTKEY_ID}
+        for n, (hotkey_id, preset) in enumerate(
+            zip(PRESET_HOTKEY_IDS, settings.presets, strict=True), 1
+        ):
+            names[hotkey_id] = f"Preset {n}: {preset.name}"
+        for ids, kind, saved in (
+            (PROFILE_HOTKEY_IDS, "Display profile", layouts.profiles),
+            (WORKSPACE_HOTKEY_IDS, "Workspace", layouts.workspaces),
+            (SCENE_HOTKEY_IDS, "Scene", layouts.scenes),
+        ):
+            for index, hotkey_id in enumerate(ids):
+                if index < len(saved):
+                    names[hotkey_id] = f"{kind}: {saved[index].name}"
+                else:
+                    del names[hotkey_id]
+        return build_entries(
+            names, self.wanted_hotkeys(settings, layouts), self._hotkeys, self._unavailable()
+        )
+
+    def _unavailable(self) -> dict[int, str]:
+        """Why an action cannot run now, for those that would otherwise do nothing or are
+        switched off."""
+        settings = self.controller.settings
+        reasons: dict[int, str] = {}
+        if not settings.snap.enabled:
+            reasons[SNAP_HOTKEY_ID] = "Screenshot is switched off in Settings."
+        elif self.snap.in_use:
+            reasons[SNAP_HOTKEY_ID] = "A screenshot is already being taken."
+        if not settings.windows.enabled:
+            off = "Window tools are switched off in Settings."
+            reasons.update(dict.fromkeys(WINDOW_HOTKEY_IDS.values(), off))
+        if self.recording.busy:
+            busy = "Recording is still starting or stopping."
+            reasons.update({RECORD_HOTKEY_ID: busy, PAUSE_HOTKEY_ID: busy})
+        elif self.recording.state is State.IDLE:
+            reasons[PAUSE_HOTKEY_ID] = "Nothing is recording."
+        return reasons
 
     def start(self) -> bool:
         self.apply_keep_awake()
@@ -308,6 +361,7 @@ class OvermarkApp:
         self.toolbar.place()
         self.toolbar.raise_above_overlays()
         self.presenter.raise_above_overlays()
+        self.palette.raise_above_overlays()
         log.info(
             "ℹ️ overlays on %s",
             ", ".join(f"{s.geometry().width()}x{s.geometry().height()}" for s in self.screens()),
@@ -367,6 +421,7 @@ class OvermarkApp:
             **{hotkey_id: profile.hotkey for hotkey_id, profile in profiles if profile.hotkey},
             **{hotkey_id: space.hotkey for hotkey_id, space in workspaces if space.hotkey},
             **{hotkey_id: scene.hotkey for hotkey_id, scene in scenes if scene.hotkey},
+            **({PALETTE_HOTKEY_ID: settings.palette_hotkey} if settings.palette_hotkey else {}),
         }
 
     def register_startup_hotkeys(self) -> None:
@@ -595,6 +650,7 @@ class OvermarkApp:
         self.cheat_sheet.rebuild()
         self.windows.repaint_borders()
         self.presenter.repaint()
+        self.palette.apply_theme()
         self._theme_menu()
 
     # ----- tray ----------------------------------------------------------------------
@@ -715,6 +771,7 @@ class OvermarkApp:
         self.windows.unpin_all()  # nothing stays on top once Overmark is gone
         self.sweep.release()  # nor are the desktop icons left hidden
         self.presenter.hide_all()
+        self.palette.hide()
         for hotkey_id in list(self._hotkeys):
             self.unregister_hotkey(hotkey_id)
         self.tray.hide()

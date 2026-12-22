@@ -109,6 +109,23 @@ def tokens() -> dict[str, str]:
     return DARK if is_dark() else LIGHT
 
 
+def palette_stylesheet() -> str:
+    """The action palette's search box and list, added to ``stylesheet``."""
+    t = tokens()
+    return f"""
+    QLineEdit {{
+        background: {t["control_fill"]}; border: 1px solid {t["control_border"]};
+        border-radius: {RADIUS_SM}px; min-height: {HIT_TARGET}px; padding: 0 {SPACE_MD}px;
+        font-size: {TEXT_BODY}px; selection-background-color: {t["accent_fill"]};
+        selection-color: {t["accent_fg"]};
+    }}
+    QLineEdit:focus {{ border-color: {t["accent"]}; }}
+    QTreeWidget {{ background: transparent; border: none; outline: none; }}
+    QTreeWidget::item {{ height: {CONTROL_HEIGHT}px; padding: 0 {SPACE_SM}px; }}
+    QTreeWidget::item:selected {{ background: {t["accent_soft"]}; color: {t["accent_text"]}; }}
+    """
+
+
 def stylesheet(t: dict[str, str]) -> str:
     """Qt stylesheet for the toolbar, cheat-sheet, recording chip and tray menu."""
     return f"""

@@ -85,6 +85,7 @@ OPTIONAL_HOTKEYS = (
     *((f"Preset {n}", key) for n, key in enumerate(PRESET_HOTKEY_KEYS, 1)),
     *((label, key) for key, _default, label in WINDOW_HOTKEYS),
     *((label, key) for key, _default, label in PRESENTER_HOTKEYS),
+    ("Action palette", "palette"),
 )
 _OPTIONAL_KEYS = frozenset(key for _label, key in OPTIONAL_HOTKEYS)
 
