@@ -1,4 +1,4 @@
-"""Entry point: tray icon, global hotkey, one overlay per monitor, toolbar, presenter panes, action palette."""
+"""Entry point: tray icon, global hotkey, one overlay per monitor, toolbar, panes, palette."""
 
 from __future__ import annotations
 
