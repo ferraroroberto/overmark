@@ -1,6 +1,6 @@
 """The fleet design tokens (design.md light, design.dark.md dark) for the app's own chrome.
 
-Every colour, size and radius the toolbar, cheat-sheet, recording chip, tray menu
+Every colour, size and radius the toolbar, cheat-sheet, action palette, recording chip, tray menu
 and tray icon use comes from here; docs/design-tokens.md maps
 each one back to its design-system token. Ink colours are not here: they are the
 compression-safe preset palette, a function of the drawing, not chrome.
