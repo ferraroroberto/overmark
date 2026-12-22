@@ -5,11 +5,17 @@ src = ["src", "tests"]
 # Vendored copies are byte-for-byte from project-scaffolding (see .fleet.toml [vendored]); never edited here.
 extend-exclude = ["scripts/*_ratchet.py", "scripts/conventions_*.py", "scripts/instruction_*.py",
  "scripts/structure_*.py",
- "tests/host/_synthetic_host.py", "tests/e2e/_surface.py", "src/build_info.py",
-  "src/installer*.py", "src/ps_script.py", "src/restart_check.py", "src/self_restart.py", "src/request_timing.py",
- "src/remote_bind.py", "src/no_window.py", "src/password.py",
-  "src/login_lockout.py", "src/security_routes.py", "src/safe_outbound.py", "src/webhook_replay.py",
+ "tests/host/_synthetic_host.py", "tests/e2e/_surface.py",
+  "src/installer*.py",
 ]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+# Shared helpers arrive on `src` from the fleet-helpers package, so ruff cannot see their files; this keeps them where they were.
+known-third-party = ["src"]
+
+[tool.ruff.lint.per-file-ignores]
+# The fleet-helpers shim, pasted from project-scaffolding, comes before the imports that need it.
+"src/__init__.py" = ["E501"]
