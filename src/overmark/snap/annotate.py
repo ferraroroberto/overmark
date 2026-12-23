@@ -14,9 +14,9 @@ from dataclasses import replace
 from PySide6.QtCore import QPointF, QRect, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QRegion
 
-from overmark import render
+from overmark.canvas import render
+from overmark.canvas.controller import TOOL_ACTIONS, Controller
 from overmark.config import Settings
-from overmark.controller import TOOL_ACTIONS, Controller
 from overmark.keymap import combo_label
 from overmark.snap.geometry import Point, Rect, place_hint
 

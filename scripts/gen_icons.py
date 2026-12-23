@@ -31,7 +31,7 @@ def main() -> int:
     sys.path.insert(0, str(SCAFFOLD / "scripts"))
     from brand_gen import render_set
 
-    from overmark import glyphs, theme
+    from overmark.theme import glyphs, theme
 
     with tempfile.TemporaryDirectory() as scratch:
         master = Path(scratch) / f"{theme.BRAND_GLYPH}.svg"

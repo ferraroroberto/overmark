@@ -24,8 +24,9 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QWidget
 
-from overmark import render, win32
-from overmark.controller import Controller
+from overmark import win32
+from overmark.canvas import render
+from overmark.canvas.controller import Controller
 
 log = logging.getLogger(__name__)
 

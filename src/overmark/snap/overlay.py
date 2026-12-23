@@ -32,8 +32,8 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QWidget
 
 from overmark import win32
+from overmark.canvas.overlay import key_combo
 from overmark.config import Settings
-from overmark.overlay import key_combo
 from overmark.snap import capture, clipboard, targets
 from overmark.snap.annotate import Annotation
 from overmark.snap.geometry import (

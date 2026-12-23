@@ -22,19 +22,19 @@ from src import password
 from src.remote_bind import hint, resolve_bind
 
 from overmark import config as config_mod
-from overmark import icons, settings_bundle, theme, win32
+from overmark import settings_bundle, win32
 from overmark._vendored.single_instance import SingleInstance
 from overmark.altgr.collision import AltGrTable, altgr_message
 from overmark.altgr.native import altgr_table
 from overmark.buildprobe import VERSION_PORT, read_git_sha, started_at
+from overmark.canvas.controller import Controller
+from overmark.canvas.overlay import OverlayWindow, screen_under_cursor
 from overmark.config import PRESENTER_HOTKEYS, PRESET_COUNT, WINDOW_HOTKEYS, Settings
-from overmark.controller import Controller
 from overmark.displays.profiles import LAYOUTS_NAME, MAX_PROFILES, Layouts
 from overmark.displays.tools import DisplayProfiles
 from overmark.keepawake import POLL_MS, KeepAwakeEngine
 from overmark.keymap import combo_label, parse_hotkey
 from overmark.outcome import FAILED
-from overmark.overlay import OverlayWindow, screen_under_cursor
 from overmark.palette.model import Entry, build_entries
 from overmark.palette.window import ActionPalette
 from overmark.presenter.panes import PresenterPanes
@@ -46,6 +46,7 @@ from overmark.scenes.runner import SceneRun, SceneRunner
 from overmark.snap.overlay import SnapTool
 from overmark.sweep.model import RuleOutcome, headline
 from overmark.sweep.tools import ShareSweep
+from overmark.theme import icons, theme
 from overmark.toolbar import CheatSheet, Toolbar
 from overmark.web.bridge import QtBridge
 from overmark.web.qt_backend import QtBackend

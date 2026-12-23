@@ -25,10 +25,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from overmark import icons, placement, theme, win32
-from overmark.controller import Controller
+from overmark import placement, win32
+from overmark.canvas.controller import Controller
+from overmark.canvas.strokes import Tool
 from overmark.keymap import ACTION_LABELS, combo_label
-from overmark.strokes import Tool
+from overmark.theme import icons, theme
 
 log = logging.getLogger(__name__)
 

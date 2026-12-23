@@ -12,9 +12,9 @@ from PySide6.QtGui import QMouseEvent  # noqa: E402
 from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget  # noqa: E402
 
 from overmark import config, placement  # noqa: E402
+from overmark.canvas.controller import Controller  # noqa: E402
+from overmark.canvas.strokes import Tool  # noqa: E402
 from overmark.config import Settings  # noqa: E402
-from overmark.controller import Controller  # noqa: E402
-from overmark.strokes import Tool  # noqa: E402
 from overmark.toolbar import Toolbar, _layout_key  # noqa: E402
 
 LEFT = Qt.MouseButton.LeftButton

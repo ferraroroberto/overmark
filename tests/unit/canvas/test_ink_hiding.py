@@ -9,9 +9,9 @@ import time  # noqa: E402
 import pytest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
-from overmark import fade  # noqa: E402
+from overmark.canvas import fade  # noqa: E402
+from overmark.canvas.controller import Controller  # noqa: E402
 from overmark.config import Settings  # noqa: E402
-from overmark.controller import Controller  # noqa: E402
 from overmark.keymap import ACTION_LABELS, DEFAULT_KEYS  # noqa: E402
 from overmark.toolbar import CheatSheet, Toolbar  # noqa: E402
 from overmark.web.settings_api import CHOICES  # noqa: E402

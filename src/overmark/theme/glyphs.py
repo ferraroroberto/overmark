@@ -11,7 +11,7 @@ import re
 from functools import cache
 from pathlib import Path
 
-SPRITE = Path(__file__).parent / "_vendored" / "icons" / "icons-sprite.html"
+SPRITE = Path(__file__).parents[1] / "_vendored" / "icons" / "icons-sprite.html"
 STROKE_WIDTH = 2.0  # Lucide's outline weight on its 24x24 grid
 
 _SYMBOL = re.compile(r'<symbol id="i-([a-z0-9-]+)"[^>]*>(.*?)</symbol>', re.S)

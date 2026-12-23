@@ -2,15 +2,15 @@
 
 import pytest
 
-from overmark.config import Settings
-from overmark.presets import (
+from overmark.canvas.presets import (
     DARK_OUTLINE,
     HIGHLIGHTER_DEFAULT_ALPHA,
     LIGHT_OUTLINE,
     PresetCycler,
     style_for,
 )
-from overmark.strokes import Tool
+from overmark.canvas.strokes import Tool
+from overmark.config import Settings
 
 
 def test_select_keeps_current_when_out_of_range() -> None:

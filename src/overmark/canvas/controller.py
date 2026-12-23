@@ -9,11 +9,11 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QRectF, QTimer, Signal
 
 from overmark import config as config_mod
+from overmark.canvas.presets import PresetCycler, style_for
+from overmark.canvas.render import laser_rect, measure_text, to_qrect
+from overmark.canvas.strokes import Board, LaserTrail, Point, Rect, Stroke, Style, Tool, union
 from overmark.config import Preset, Settings
 from overmark.keymap import KeyMap
-from overmark.presets import PresetCycler, style_for
-from overmark.render import laser_rect, measure_text, to_qrect
-from overmark.strokes import Board, LaserTrail, Point, Rect, Stroke, Style, Tool, union
 
 log = logging.getLogger(__name__)
 
