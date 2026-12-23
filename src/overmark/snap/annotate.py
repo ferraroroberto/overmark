@@ -16,8 +16,8 @@ from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QRegion
 
 from overmark.canvas import render
 from overmark.canvas.controller import TOOL_ACTIONS, Controller
-from overmark.config import Settings
-from overmark.keymap import combo_label
+from overmark.settings.config import Settings
+from overmark.settings.keymap import combo_label
 from overmark.snap.geometry import Point, Rect, place_hint
 
 SHADE = QColor(0, 0, 0, 110)  # over everything outside the region

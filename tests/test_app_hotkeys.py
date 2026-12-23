@@ -8,7 +8,6 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from overmark import win32  # noqa: E402
 from overmark.altgr.collision import AltGrTable  # noqa: E402
 from overmark.app import (  # noqa: E402
     ANNOTATE_HOTKEY_ID,
@@ -22,10 +21,11 @@ from overmark.app import (  # noqa: E402
     WORKSPACE_HOTKEY_IDS,
     OvermarkApp,
 )
-from overmark.config import Settings  # noqa: E402
 from overmark.displays.profiles import Layouts, Profile, Screen  # noqa: E402
-from overmark.keymap import parse_hotkey  # noqa: E402
 from overmark.scenes.model import Scene, Step  # noqa: E402
+from overmark.settings.config import Settings  # noqa: E402
+from overmark.settings.keymap import parse_hotkey  # noqa: E402
+from overmark.system import win32  # noqa: E402
 from overmark.workspaces.model import Spot, Workspace  # noqa: E402
 
 

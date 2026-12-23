@@ -10,7 +10,7 @@ from overmark.canvas.presets import (
     style_for,
 )
 from overmark.canvas.strokes import Tool
-from overmark.config import Settings
+from overmark.settings.config import Settings
 
 
 def test_select_keeps_current_when_out_of_range() -> None:

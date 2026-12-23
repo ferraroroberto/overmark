@@ -13,7 +13,7 @@ from fnmatch import fnmatchcase
 from pathlib import PureWindowsPath
 from typing import Any
 
-from overmark.keymap import normalize_combo, parse_hotkey
+from overmark.settings.keymap import normalize_combo, parse_hotkey
 from overmark.windows.layout import Rect
 
 # One hotkey id is reserved per workspace.

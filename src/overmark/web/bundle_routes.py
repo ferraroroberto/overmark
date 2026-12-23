@@ -17,9 +17,9 @@ from typing import TYPE_CHECKING, Any
 from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse
 
-from overmark.config import Settings, settings_from_dict
 from overmark.displays.profiles import Layouts, LayoutsError, layouts_from_dict
-from overmark.settings_bundle import (
+from overmark.settings.config import Settings, settings_from_dict
+from overmark.settings.settings_bundle import (
     BundleError,
     bundle_to_dict,
     differences,

@@ -13,8 +13,8 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from overmark.config import Settings, settings_to_dict
 from overmark.displays.profiles import Layouts, layouts_to_dict
+from overmark.settings.config import Settings, settings_to_dict
 
 log = logging.getLogger(__name__)
 

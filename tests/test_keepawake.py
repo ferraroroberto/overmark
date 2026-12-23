@@ -2,9 +2,9 @@
 
 import pytest
 
-from overmark import keepawake
-from overmark.config import Settings, settings_from_dict, settings_to_dict
-from overmark.keepawake import (
+from overmark.settings.config import Settings, settings_from_dict, settings_to_dict
+from overmark.system import keepawake
+from overmark.system.keepawake import (
     KeepAwake,
     KeepAwakeEngine,
     idle_ms,

@@ -3,9 +3,9 @@
 import json
 from pathlib import Path
 
-from overmark import config
-from overmark.config import PRESET_COUNT, Settings, settings_from_dict, settings_to_dict
-from overmark.keymap import DEFAULT_KEYS, hotkey_clashes
+from overmark.settings import config
+from overmark.settings.config import PRESET_COUNT, Settings, settings_from_dict, settings_to_dict
+from overmark.settings.keymap import DEFAULT_KEYS, hotkey_clashes
 
 ROOT = Path(__file__).resolve().parent.parent
 

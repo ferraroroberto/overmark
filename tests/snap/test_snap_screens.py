@@ -11,11 +11,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from overmark import win32  # noqa: E402
 from overmark.recording.monitors import Monitor  # noqa: E402
 from overmark.snap import capture, overlay  # noqa: E402
 from overmark.snap.geometry import Rect  # noqa: E402
 from overmark.snap.options import SnapOptions  # noqa: E402
+from overmark.system import win32  # noqa: E402
 
 # Two monitors of the same model, the second left of and above the primary, mixed size.
 OUTPUTS = [

@@ -8,11 +8,11 @@ import pytest  # noqa: E402
 from PySide6.QtGui import QColor, QImage  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from overmark import win32  # noqa: E402
 from overmark.recording.monitors import Monitor  # noqa: E402
 from overmark.snap import capture, overlay, targets  # noqa: E402
 from overmark.snap.geometry import Rect  # noqa: E402
 from overmark.snap.options import SnapOptions  # noqa: E402
+from overmark.system import win32  # noqa: E402
 from overmark.windows.layout import Rect as FrameRect  # noqa: E402
 
 AREA = Rect(0, 0, 400, 300)

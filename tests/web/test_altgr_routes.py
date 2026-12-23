@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from tests.web.fake_app import FakeApp
 from tests.web.test_server import BASE, LOOPBACK, ORIGIN
 
-from overmark.config import Settings, settings_to_dict
+from overmark.settings.config import Settings, settings_to_dict
 from overmark.web.server import create_app
 
 AT_SIGN = {"es": {(ord("2"), False): "@", (ord("D"), False): "ð"}}

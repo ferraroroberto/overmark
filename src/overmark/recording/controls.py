@@ -11,8 +11,6 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QStandardPaths, QTimer, Signal
 
-from overmark import win32
-from overmark.config import Settings
 from overmark.recording.command import capture_plans
 from overmark.recording.devices import (
     FFMPEG_DOWNLOAD_URL,
@@ -28,6 +26,8 @@ from overmark.recording.naming import render_name, unique_path
 from overmark.recording.options import SCREEN_ALL, SCREEN_FOLLOW
 from overmark.recording.segments import State
 from overmark.recording.session import NO_WINDOW, Outcome, Recorder
+from overmark.settings.config import Settings
+from overmark.system import win32
 
 log = logging.getLogger(__name__)
 

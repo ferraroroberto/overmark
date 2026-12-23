@@ -2,7 +2,6 @@
 
 import pytest
 
-from overmark.config import Settings, settings_from_dict, settings_to_dict
 from overmark.recording.monitors import Monitor, bounding_box, describe, numbered, select
 from overmark.recording.options import (
     RecordingOptions,
@@ -12,6 +11,7 @@ from overmark.recording.options import (
     parse_bitrate,
     parse_screen,
 )
+from overmark.settings.config import Settings, settings_from_dict, settings_to_dict
 
 A = Monitor("a", 0, 0, 1920, 1080, 0)
 B = Monitor("b", 1920, 0, 1920, 1080, 1)

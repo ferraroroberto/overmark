@@ -12,8 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from overmark.config import PRESET_COUNT
-from overmark.keymap import normalize_combo, parse_hotkey
+from overmark.settings.config import PRESET_COUNT
+from overmark.settings.keymap import normalize_combo, parse_hotkey
 from overmark.workspaces.model import ANY_TITLE
 
 # One hotkey id is reserved per scene.
@@ -45,7 +45,7 @@ STEP_ARGS: dict[str, dict[str, tuple[type, Any]]] = {
     SHARE_SWEEP: {},
 }
 
-# What a step's outcome says before it ends; how it ends is ``overmark.outcome``'s.
+# What a step's outcome says before it ends; how it ends is ``overmark.scenes.outcome``'s.
 PENDING = "pending"
 RUNNING = "running"
 

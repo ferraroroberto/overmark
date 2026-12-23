@@ -24,14 +24,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
 from overmark.altgr.collision import AltGrTable  # noqa: E402
-from overmark.buildprobe import VERSION_PATH  # noqa: E402
-from overmark.config import Settings  # noqa: E402
 from overmark.displays.profiles import Layouts, Profile, Screen  # noqa: E402
-from overmark.outcome import DONE, SKIPPED  # noqa: E402
 from overmark.scenes.model import Scene, Step, find  # noqa: E402
+from overmark.scenes.outcome import DONE, SKIPPED  # noqa: E402
 from overmark.scenes.runner import SceneRunner, report  # noqa: E402
-from overmark.settings_bundle import bundle_to_dict  # noqa: E402
+from overmark.settings.config import Settings  # noqa: E402
+from overmark.settings.settings_bundle import bundle_to_dict  # noqa: E402
 from overmark.sweep.model import RuleOutcome, rule_label  # noqa: E402
+from overmark.system.buildprobe import VERSION_PATH  # noqa: E402
 from overmark.web.server import WebServer, create_app  # noqa: E402
 from overmark.workspaces.model import Spot, Workspace  # noqa: E402
 

@@ -9,7 +9,6 @@ from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from overmark import win32  # noqa: E402
 from overmark.app import (  # noqa: E402
     DRAW_HOTKEY_ID,
     PALETTE_HOTKEY_ID,
@@ -17,11 +16,12 @@ from overmark.app import (  # noqa: E402
     SCENE_HOTKEY_IDS,
     OvermarkApp,
 )
-from overmark.config import Settings, settings_from_dict, settings_to_dict  # noqa: E402
 from overmark.displays.profiles import Layouts  # noqa: E402
 from overmark.palette.model import Entry, search  # noqa: E402
 from overmark.palette.window import NOT_HIDDEN  # noqa: E402
 from overmark.scenes.model import Scene, Step  # noqa: E402
+from overmark.settings.config import Settings, settings_from_dict, settings_to_dict  # noqa: E402
+from overmark.system import win32  # noqa: E402
 
 BEHIND = 4242  # the window in front when the palette opens
 

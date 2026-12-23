@@ -11,11 +11,12 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QMouseEvent  # noqa: E402
 from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget  # noqa: E402
 
-from overmark import config, placement  # noqa: E402
+from overmark.canvas import placement  # noqa: E402
 from overmark.canvas.controller import Controller  # noqa: E402
 from overmark.canvas.strokes import Tool  # noqa: E402
-from overmark.config import Settings  # noqa: E402
-from overmark.toolbar import Toolbar, _layout_key  # noqa: E402
+from overmark.canvas.toolbar import Toolbar, _layout_key  # noqa: E402
+from overmark.settings import config  # noqa: E402
+from overmark.settings.config import Settings  # noqa: E402
 
 LEFT = Qt.MouseButton.LeftButton
 
@@ -97,7 +98,7 @@ def test_unfolding_opens_to_the_chosen_side_and_keeps_the_handle(
 ) -> None:
     # The offscreen screen is narrower than the pill, which would clamp every side alike.
     wide = [placement.Area(0, 0, 4000, 1000)]
-    monkeypatch.setattr("overmark.toolbar._available_areas", lambda: wide)
+    monkeypatch.setattr("overmark.canvas.toolbar._available_areas", lambda: wide)
     controller = Controller(Settings(toolbar_fold=fold), tmp_path / "config.json")
     bar = Toolbar(controller)
     controller.set_toolbar_position(_layout_key(), (2000, 200))

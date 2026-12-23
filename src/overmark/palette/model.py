@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from overmark.keymap import combo_label
+from overmark.settings.keymap import combo_label
 
 NOT_BOUND = "not bound"
 

@@ -1,6 +1,6 @@
 """The toolbar's saved spot: layout key, default fallback, staying on screen."""
 
-from overmark.placement import (
+from overmark.canvas.placement import (
     FOLDS,
     Area,
     anchor_x,

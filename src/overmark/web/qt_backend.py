@@ -10,17 +10,17 @@ from typing import Any
 from PySide6.QtCore import QDir
 from PySide6.QtWidgets import QFileDialog
 
-from overmark import win32
 from overmark.altgr.collision import AltGrTable
 from overmark.altgr.native import altgr_table
-from overmark.config import Settings
 from overmark.displays.profiles import Layouts, Screen
 from overmark.displays.tools import DisplayProfiles
 from overmark.recording.controls import list_microphones
 from overmark.recording.loopback import list_loopback_devices
 from overmark.recording.monitors import describe
 from overmark.scenes.runner import SceneRunner, report
+from overmark.settings.config import Settings
 from overmark.sweep.model import RuleOutcome
+from overmark.system import win32
 from overmark.web.bridge import QtBridge
 from overmark.workspaces.model import Spot
 from overmark.workspaces.tools import Workspaces

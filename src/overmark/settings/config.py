@@ -14,31 +14,31 @@ from typing import Any
 
 from src.remote_bind import remote_access_enabled
 
-from overmark.keepawake import (
-    KeepAwake,
-    parse_distance,
-    parse_interval,
-    parse_mode,
-)
-from overmark.keymap import DEFAULT_KEYS, normalize_combo, parse_hotkey
-from overmark.placement import DEFAULT_FOLD, parse_fold
+from overmark.canvas.placement import DEFAULT_FOLD, parse_fold
 from overmark.presenter.options import PresenterOptions
 from overmark.presenter.options import options_from_dict as presenter_from_dict
 from overmark.presenter.options import options_to_dict as presenter_to_dict
 from overmark.recording.options import RecordingOptions, options_from_dict, options_to_dict
+from overmark.settings.keymap import DEFAULT_KEYS, normalize_combo, parse_hotkey
 from overmark.snap.options import SnapOptions
 from overmark.snap.options import options_from_dict as snap_from_dict
 from overmark.snap.options import options_to_dict as snap_to_dict
 from overmark.sweep.model import SweepOptions
 from overmark.sweep.model import options_from_dict as sweep_from_dict
 from overmark.sweep.model import options_to_dict as sweep_to_dict
+from overmark.system.keepawake import (
+    KeepAwake,
+    parse_distance,
+    parse_interval,
+    parse_mode,
+)
 from overmark.windows.options import WindowOptions
 from overmark.windows.options import options_from_dict as windows_from_dict
 from overmark.windows.options import options_to_dict as windows_to_dict
 
 log = logging.getLogger(__name__)
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_PATH = REPO_ROOT / "config.json"
 SAMPLE_PATH = REPO_ROOT / "config.sample.json"
 

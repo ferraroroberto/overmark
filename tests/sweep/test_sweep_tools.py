@@ -9,7 +9,7 @@ from types import SimpleNamespace  # noqa: E402
 import pytest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from overmark.outcome import DONE, FAILED, SKIPPED  # noqa: E402
+from overmark.scenes.outcome import DONE, FAILED, SKIPPED  # noqa: E402
 from overmark.sweep.model import HIDE_DESKTOP_ICONS, MINIMIZE, Rule, SweepOptions  # noqa: E402
 from overmark.sweep.tools import ShareSweep  # noqa: E402
 from overmark.windows.options import WindowOptions  # noqa: E402

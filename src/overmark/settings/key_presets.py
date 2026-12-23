@@ -9,8 +9,8 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass
 
-from overmark.config import DEFAULT_HOTKEY, DEFAULT_SCREENSHOT_HOTKEY, Settings
-from overmark.keymap import ACTION_LABELS, DEFAULT_KEYS, combo_label, normalize_combo
+from overmark.settings.config import DEFAULT_HOTKEY, DEFAULT_SCREENSHOT_HOTKEY, Settings
+from overmark.settings.keymap import ACTION_LABELS, DEFAULT_KEYS, combo_label, normalize_combo
 
 
 @dataclass(frozen=True)
