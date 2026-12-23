@@ -2,7 +2,7 @@
 
 import pytest
 
-from overmark.fade import FADE_OUT_SECONDS, is_expired, opacity
+from overmark.canvas.fade import FADE_OUT_SECONDS, is_expired, opacity
 
 
 def test_opaque_until_the_delay_ends() -> None:

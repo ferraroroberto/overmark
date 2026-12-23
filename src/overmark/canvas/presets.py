@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from overmark.canvas.strokes import Style, Tool
 from overmark.config import Preset, Sizes
-from overmark.strokes import Style, Tool
 
 HIGHLIGHTER_DEFAULT_ALPHA = 0.45  # translucent enough to read the text under it
 DARK_OUTLINE = "#0B0B0B"

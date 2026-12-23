@@ -22,9 +22,9 @@ from PySide6.QtGui import (
     QPen,
 )
 
-from overmark import fade
+from overmark.canvas import fade
+from overmark.canvas.strokes import LaserTrail, Point, Rect, Stroke, Tool, arrow_head_length
 from overmark.config import Fade, Sizes
-from overmark.strokes import LaserTrail, Point, Rect, Stroke, Tool, arrow_head_length
 
 PRESSURE_FLOOR = 0.35  # the lightest pen touch still draws a readable line
 ARROW_HEAD_DEGREES = 28

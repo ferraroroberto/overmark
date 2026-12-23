@@ -10,7 +10,7 @@ import math
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from overmark import fade
+from overmark.canvas import fade
 
 
 class Tool(StrEnum):

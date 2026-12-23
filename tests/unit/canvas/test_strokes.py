@@ -1,6 +1,6 @@
 """Stroke model: board operations, undo, eraser, fading prune, laser trail."""
 
-from overmark.strokes import Board, LaserTrail, Point, Stroke, Style, Tool
+from overmark.canvas.strokes import Board, LaserTrail, Point, Stroke, Style, Tool
 
 STYLE = Style("#FFE600", 6, outline_px=2)
 

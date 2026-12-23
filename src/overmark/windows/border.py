@@ -9,7 +9,8 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QPainter
 
-from overmark import theme, win32
+from overmark import win32
+from overmark.theme import theme
 from overmark.toolbar import CaptureHidden
 from overmark.windows import native
 from overmark.windows.layout import Rect

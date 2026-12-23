@@ -25,9 +25,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from overmark import theme, win32
-from overmark.overlay import screen_under_cursor
+from overmark import win32
+from overmark.canvas.overlay import screen_under_cursor
 from overmark.palette.model import Entry, search
+from overmark.theme import theme
 
 log = logging.getLogger(__name__)
 

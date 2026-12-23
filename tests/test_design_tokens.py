@@ -15,14 +15,14 @@ from PySide6.QtGui import QColor  # noqa: E402
 from PySide6.QtSvg import QSvgRenderer  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from overmark import glyphs, theme  # noqa: E402
+from overmark.theme import glyphs, theme  # noqa: E402
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "overmark"
 CHROME = [
     SRC / "app.py",
     SRC / "toolbar.py",
-    SRC / "icons.py",
-    SRC / "glyphs.py",
+    SRC / "theme" / "icons.py",
+    SRC / "theme" / "glyphs.py",
     SRC / "recording" / "indicator.py",
 ]
 HEX = re.compile(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b")

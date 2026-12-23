@@ -17,9 +17,10 @@ from collections.abc import Callable
 from PySide6.QtCore import QObject, QPoint, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QScreen
 
-from overmark import theme, win32
-from overmark.overlay import screen_under_cursor
+from overmark import win32
+from overmark.canvas.overlay import screen_under_cursor
 from overmark.presenter.options import ENDING, OVER, PresenterOptions, countdown
+from overmark.theme import theme
 from overmark.toolbar import TOP_MARGIN, CaptureHidden
 
 log = logging.getLogger(__name__)

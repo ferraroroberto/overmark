@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from overmark.canvas.controller import Controller
 from overmark.config import Settings
-from overmark.controller import Controller
 from overmark.displays.profiles import Layouts
 from overmark.displays.tools import DisplayProfiles
 from overmark.outcome import DONE, FAILED, SKIPPED

@@ -5,8 +5,8 @@ from __future__ import annotations
 from PySide6.QtCore import QPoint, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QPainter, QPen, QScreen
 
-from overmark import icons, theme
 from overmark.recording.monitors import Monitor
+from overmark.theme import icons, theme
 from overmark.toolbar import TOP_MARGIN, CaptureHidden
 
 PADDING_X = theme.SPACE_MD

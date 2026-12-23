@@ -42,8 +42,8 @@ from overmark.altgr.collision import AltGrTable
 from overmark.buildprobe import HOST, VERSION_PATH, VERSION_PORT, version_payload
 from overmark.config import Settings, settings_to_dict
 from overmark.displays.profiles import Layouts, Screen
-from overmark.glyphs import SPRITE
 from overmark.sweep.model import RuleOutcome
+from overmark.theme.glyphs import SPRITE
 from overmark.web.access import Sessions
 from overmark.web.bundle_routes import bundle_router
 from overmark.web.fingerprint import StaticFingerprint, matches
