@@ -148,6 +148,7 @@ class RecordingControls(QObject):
             self._indicator_monitor = chosen[0]
         folder = Path(opts.folder) if opts.folder else default_folder()
         try:
+            # runtime-write-exempt: the recordings folder the user picks, by default under Videos
             folder.mkdir(parents=True, exist_ok=True)
             label = self._screen_label
             token: str | int = label if label in (SCREEN_ALL, SCREEN_FOLLOW) else int(label)
