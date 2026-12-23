@@ -14,10 +14,10 @@ import { bindTextSize } from '/static/_vendored/text-size/text-size.js';
 import { bindSecuritySettings } from '/static/_vendored/security-settings/security-settings.js';
 import { initNavTabs } from '/static/_vendored/nav/nav-tabs.js';
 import { $, api, captureHotkey, comboText, glyph, setBlocked, sheetToast, showCombo, wireClose } from '/static/common.js';
-import { bindLayouts, loadLayouts } from '/static/layouts.js';
-import { bindPresenter, renderPresenter } from '/static/presenter.js';
-import { bindScenes, loadScenes } from '/static/scenes.js';
-import { bindSettingsFile } from '/static/settingsfile.js';
+import { bindLayouts, loadLayouts } from '/static/screens/layouts.js';
+import { bindPresenter, renderPresenter } from '/static/record/presenter.js';
+import { bindScenes, loadScenes } from '/static/screens/scenes.js';
+import { bindSettingsFile } from '/static/general/settingsfile.js';
 
 const APP = 'overmark'; // the localStorage prefix the boot script reads
 const THEME_KEY = APP + '.theme';

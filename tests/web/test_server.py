@@ -88,7 +88,7 @@ def test_the_page_comes_back_compressed(client: TestClient) -> None:
 
 def test_a_small_answer_and_an_icon_stay_uncompressed(client: TestClient) -> None:
     small = client.get(VERSION_PATH, headers={"Accept-Encoding": "gzip"})
-    icon = client.get("/static/icon-512.png", headers={"Accept-Encoding": "gzip"})
+    icon = client.get("/static/icons/icon-512.png", headers={"Accept-Encoding": "gzip"})
     assert "content-encoding" not in small.headers
     assert icon.status_code == 200
     assert "content-encoding" not in icon.headers
@@ -128,7 +128,7 @@ def test_every_script_and_stylesheet_revalidates_at_a_stamped_url(client: TestCl
     assert len(paths) == len(found)  # one URL per file, or a module loads twice
     for url in found:
         assert urlsplit(url).query.startswith("v="), url
-    for url in [*found, "/static/icon-180.png"]:
+    for url in [*found, "/static/icons/icon-180.png"]:
         first = client.get(url)
         assert first.headers.get("cache-control") == "no-cache", url
         again = client.get(url, headers={"If-None-Match": first.headers["etag"]})
