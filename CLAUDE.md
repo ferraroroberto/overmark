@@ -25,20 +25,20 @@ Byte-compile, ruff, then `fleet_ratchets.run_ratchets`, which runs every enabled
 
 Ratchets in force (vendored byte-for-byte, listed in `.fleet.toml` `[vendored]`; re-run `adopt_ratchets.py` from a newer scaffold checkout rather than editing one). The rule, its exit codes and how to fix a hit are in `docs/<name>-ratchet.md`.
 
-- `[static_ratchet]`: `docs/static-ratchet.md`.
-- `[comment_ratchet]`: `docs/comment-ratchet.md`.
-- `[docs_ratchet]`: `docs/docs-ratchet.md`.
-- `[structure_ratchet]`: `docs/structure-ratchet.md`.
-- `[instruction_ratchet]`: `docs/instruction-ratchet.md`.
-- `[doc_refs_ratchet]`: `docs/doc-refs-ratchet.md`.
-- `[dead_code_ratchet]`: `docs/dead-code-ratchet.md`.
-- `[conventions_ratchet]`: `docs/conventions-ratchet.md`.
-- `[runtime_write_ratchet]`: `docs/runtime-write-ratchet.md`.
-- `[request_budget_ratchet]`: `docs/request-budget-ratchet.md`.
-- `[install_standard_ratchet]`: `docs/install-standard-ratchet.md`.
-- `[personal_data_ratchet]`: `docs/personal-data-ratchet.md`. The term list is machine-local and never committed or printed.
-- `[glossary_ratchet]`: `docs/glossary-ratchet.md`.
-- `[security_ratchet]`: `docs/security-ratchet.md`. semgrep and pip-audit are isolated tools on `PATH`.
+- `[static_ratchet]`: `docs/ratchets/code/static-ratchet.md`.
+- `[comment_ratchet]`: `docs/ratchets/code/comment-ratchet.md`.
+- `[docs_ratchet]`: `docs/ratchets/writing/docs-ratchet.md`.
+- `[structure_ratchet]`: `docs/ratchets/code/structure-ratchet.md`.
+- `[instruction_ratchet]`: `docs/ratchets/writing/instruction-ratchet.md`.
+- `[doc_refs_ratchet]`: `docs/ratchets/writing/doc-refs-ratchet.md`.
+- `[dead_code_ratchet]`: `docs/ratchets/code/dead-code-ratchet.md`.
+- `[conventions_ratchet]`: `docs/ratchets/code/conventions-ratchet.md`.
+- `[runtime_write_ratchet]`: `docs/ratchets/safety/runtime-write-ratchet.md`.
+- `[request_budget_ratchet]`: `docs/ratchets/web/request-budget-ratchet.md`.
+- `[install_standard_ratchet]`: `docs/ratchets/machine/install-standard-ratchet.md`.
+- `[personal_data_ratchet]`: `docs/ratchets/safety/personal-data-ratchet.md`. The term list is machine-local and never committed or printed.
+- `[glossary_ratchet]`: `docs/ratchets/writing/glossary-ratchet.md`.
+- `[security_ratchet]`: `docs/ratchets/safety/security-ratchet.md`. semgrep and pip-audit are isolated tools on `PATH`.
 Not adopted, and why: usage track and ux surface are not adopted yet for the settings page (`src/overmark/static/`), the app's only web UI; the conventions rule `git-wrapper` has no wrapper to name (the one git call outside the vendored modules is in `src/overmark/buildprobe.py`); the test value ratchet needs the scaffold's weekly burst job and gate ledger, which this repo does not run. There is no CI workflow: report CI as **unknown**, never green.
 
 The e2e suite (`tests/e2e/`) opens each surface of the settings page in Chromium and is part of the gate's pytest run; a fresh `.venv` needs `python -m playwright install chromium` once per PC. It and the design review's fleet inventory sweep both boot a throwaway settings server, never the live tray: `scripts/design_review_synthetic.py`, declared under `[design.review.synthetic]` in `.fleet.toml`. A new surface gets a test that opens it and calls `surface(page, name)`. Keep the suite to a few tests.

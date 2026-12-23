@@ -3,7 +3,8 @@
 The settings server is the only network surface. It fetches no URL a caller names, accepts no
 webhook and serves no WebSocket, so none of the three checks in `_security_contract.py` has a path
 to drive; each control is exempted below with its reason, and the test at the bottom fails the day
-a route appears that would make an exemption untrue. Contract: docs/security-ratchet.md
+a route appears that would make an exemption untrue. Contract:
+docs/ratchets/safety/security-ratchet.md
 ("Safe remote control").
 """
 
