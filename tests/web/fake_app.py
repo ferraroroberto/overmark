@@ -3,12 +3,12 @@
 import copy
 
 from overmark.altgr.collision import AltGrTable
-from overmark.config import Settings
 from overmark.displays.profiles import Layouts, LayoutsError, Screen
-from overmark.outcome import DONE
 from overmark.scenes.model import Step, find
+from overmark.scenes.outcome import DONE
 from overmark.scenes.runner import SceneRunner, report
-from overmark.settings_bundle import bundle_to_dict
+from overmark.settings.config import Settings
+from overmark.settings.settings_bundle import bundle_to_dict
 from overmark.sweep.model import RuleOutcome
 from overmark.workspaces.model import Spot, WorkspaceError
 

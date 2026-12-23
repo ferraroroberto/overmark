@@ -8,7 +8,7 @@ from pathlib import Path
 from scripts import install_check
 from src import installer, installer_migrate
 
-from overmark.buildprobe import VERSION_PATH, VERSION_PORT
+from overmark.system.buildprobe import VERSION_PATH, VERSION_PORT
 
 ROOT = Path(__file__).resolve().parent.parent
 

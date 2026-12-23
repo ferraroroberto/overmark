@@ -2,7 +2,7 @@
 
 import pytest
 
-from overmark.keymap import (
+from overmark.settings.keymap import (
     DEFAULT_KEYS,
     MOD_ALT,
     MOD_CONTROL,
@@ -99,7 +99,7 @@ _SPANISH = {0x29: 0xDC, 0x0C: 0xDB, 0x0D: 0xDD, 0x27: 0xC0, 0x2B: 0xBF}
 
 
 def _layout(monkeypatch: pytest.MonkeyPatch, keys: dict[int, int]) -> None:
-    monkeypatch.setattr("overmark.win32.layout_virtual_key", lambda scan: keys.get(scan, 0))
+    monkeypatch.setattr("overmark.system.win32.layout_virtual_key", lambda scan: keys.get(scan, 0))
 
 
 def test_punctuation_resolves_through_the_active_layout(monkeypatch: pytest.MonkeyPatch) -> None:

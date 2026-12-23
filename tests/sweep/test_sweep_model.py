@@ -2,7 +2,7 @@
 
 import pytest
 
-from overmark.outcome import DONE, FAILED, SKIPPED
+from overmark.scenes.outcome import DONE, FAILED, SKIPPED
 from overmark.sweep.model import (
     HIDE_DESKTOP_ICONS,
     MAX_RULES,

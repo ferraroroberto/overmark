@@ -19,15 +19,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from overmark.altgr.collision import AltGrTable, altgr_message, blocked_combos
-from overmark.config import (
-    MAX_TRANSPARENCY_PERCENT,
-    PRESENTER_HOTKEYS,
-    PRESET_HOTKEY_KEYS,
-    WINDOW_HOTKEYS,
-    Settings,
-    settings_from_dict,
-    settings_to_dict,
-)
+from overmark.canvas.placement import parse_fold
 from overmark.displays.profiles import (
     MAX_PROFILES,
     Layouts,
@@ -36,19 +28,6 @@ from overmark.displays.profiles import (
     layout_hotkeys,
     layouts_from_dict,
 )
-from overmark.keepawake import (
-    MAX_DISTANCE_PX,
-    MAX_INTERVAL_S,
-    MIN_INTERVAL_S,
-    MODE_EXECUTION_STATE,
-    MODE_NUDGE,
-    parse_distance,
-    parse_interval,
-    parse_mode,
-)
-from overmark.key_presets import KEY_PRESETS, PRESET_GLOBALS, apply_preset, preset_state
-from overmark.keymap import ACTION_LABELS, hotkey_clashes, normalize_combo, parse_hotkey
-from overmark.placement import parse_fold
 from overmark.presenter.options import (
     MAX_CUE_CHARS,
     MAX_TIMER_MINUTES,
@@ -64,6 +43,17 @@ from overmark.recording.options import (
     parse_screen,
 )
 from overmark.scenes.model import MAX_SCENES, MAX_STEPS
+from overmark.settings.config import (
+    MAX_TRANSPARENCY_PERCENT,
+    PRESENTER_HOTKEYS,
+    PRESET_HOTKEY_KEYS,
+    WINDOW_HOTKEYS,
+    Settings,
+    settings_from_dict,
+    settings_to_dict,
+)
+from overmark.settings.key_presets import KEY_PRESETS, PRESET_GLOBALS, apply_preset, preset_state
+from overmark.settings.keymap import ACTION_LABELS, hotkey_clashes, normalize_combo, parse_hotkey
 from overmark.snap.options import (
     QUALITY_CHOICES,
     parse_format,
@@ -71,6 +61,16 @@ from overmark.snap.options import (
     validate_prefix,
 )
 from overmark.sweep.model import MAX_RULES, SweepError, rules_from
+from overmark.system.keepawake import (
+    MAX_DISTANCE_PX,
+    MAX_INTERVAL_S,
+    MIN_INTERVAL_S,
+    MODE_EXECUTION_STATE,
+    MODE_NUDGE,
+    parse_distance,
+    parse_interval,
+    parse_mode,
+)
 from overmark.windows.options import (
     GRID_COLUMN_CHOICES,
     GRID_ROW_CHOICES,

@@ -4,10 +4,10 @@ from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent
 
 from overmark.canvas.overlay import key_combo
-from overmark.config import Settings, settings_to_dict
 from overmark.displays.profiles import Layouts, Profile
-from overmark.key_presets import KEY_PRESETS
-from overmark.keymap import DEFAULT_KEYS, hotkey_clashes, normalize_combo, parse_hotkey
+from overmark.settings.config import Settings, settings_to_dict
+from overmark.settings.key_presets import KEY_PRESETS
+from overmark.settings.keymap import DEFAULT_KEYS, hotkey_clashes, normalize_combo, parse_hotkey
 from overmark.web.settings_api import checked_update, key_preset_state
 
 SLIDESHOW_KEYS = {"left", "right", "up", "down", "space", "pageup", "pagedown", "b", "w"}

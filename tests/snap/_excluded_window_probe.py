@@ -14,9 +14,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QWidget
 
-from overmark import win32
 from overmark.snap import capture
 from overmark.snap.geometry import Rect
+from overmark.system import win32
 
 MAGENTA = (255, 0, 255)
 

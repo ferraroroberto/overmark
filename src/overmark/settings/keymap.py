@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from overmark import win32
+from overmark.system import win32
 
 log = logging.getLogger(__name__)
 

@@ -7,7 +7,7 @@ import tomllib
 import urllib.request
 from pathlib import Path
 
-from overmark.buildprobe import VERSION_PATH, VERSION_PORT
+from overmark.system.buildprobe import VERSION_PATH, VERSION_PORT
 
 ROOT = Path(__file__).resolve().parents[2]
 LAUNCHER = ROOT / "scripts" / "design_review_synthetic.py"

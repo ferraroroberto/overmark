@@ -12,7 +12,7 @@ import logging
 from collections.abc import Callable
 from types import ModuleType
 
-from overmark.outcome import DONE, FAILED, SKIPPED
+from overmark.scenes.outcome import DONE, FAILED, SKIPPED
 from overmark.sweep.model import (
     HIDE_DESKTOP_ICONS,
     Rule,

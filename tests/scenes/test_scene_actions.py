@@ -10,12 +10,12 @@ import pytest  # noqa: E402
 from PySide6.QtCore import QObject, Signal  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from overmark.config import Settings  # noqa: E402
 from overmark.displays.profiles import Layouts, Profile  # noqa: E402
 from overmark.recording.segments import State  # noqa: E402
 from overmark.scenes import actions as actions_mod  # noqa: E402
 from overmark.scenes.actions import SceneActions  # noqa: E402
 from overmark.scenes.model import Step  # noqa: E402
+from overmark.settings.config import Settings  # noqa: E402
 from overmark.sweep.model import RuleOutcome  # noqa: E402
 from overmark.workspaces.model import Workspace  # noqa: E402
 

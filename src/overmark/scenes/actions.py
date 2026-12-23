@@ -11,10 +11,8 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from overmark.canvas.controller import Controller
-from overmark.config import Settings
 from overmark.displays.profiles import Layouts
 from overmark.displays.tools import DisplayProfiles
-from overmark.outcome import DONE, FAILED, SKIPPED
 from overmark.recording.controls import RecordingControls
 from overmark.recording.devices import find_ffmpeg
 from overmark.recording.segments import State
@@ -29,7 +27,9 @@ from overmark.scenes.model import (
     WORKSPACE,
     Step,
 )
+from overmark.scenes.outcome import DONE, FAILED, SKIPPED
 from overmark.scenes.runner import Done
+from overmark.settings.config import Settings
 from overmark.sweep.model import overall
 from overmark.sweep.tools import ShareSweep
 from overmark.windows.tools import WindowTools

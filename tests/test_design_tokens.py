@@ -20,7 +20,7 @@ from overmark.theme import glyphs, theme  # noqa: E402
 SRC = Path(__file__).resolve().parents[1] / "src" / "overmark"
 CHROME = [
     SRC / "app.py",
-    SRC / "toolbar.py",
+    SRC / "canvas" / "toolbar.py",
     SRC / "theme" / "icons.py",
     SRC / "theme" / "glyphs.py",
     SRC / "recording" / "indicator.py",

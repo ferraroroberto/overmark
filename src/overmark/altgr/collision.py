@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from overmark.keymap import (
+from overmark.settings.keymap import (
     MOD_ALT,
     MOD_CONTROL,
     MOD_SHIFT,

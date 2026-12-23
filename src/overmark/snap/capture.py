@@ -12,7 +12,7 @@ import logging
 from ctypes import wintypes
 
 from overmark.snap.geometry import Rect
-from overmark.win32 import IS_WINDOWS
+from overmark.system.win32 import IS_WINDOWS
 
 log = logging.getLogger(__name__)
 

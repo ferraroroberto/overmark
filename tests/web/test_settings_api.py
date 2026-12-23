@@ -2,9 +2,9 @@
 
 import pytest
 
-from overmark.config import Settings, settings_to_dict
 from overmark.displays.profiles import Layouts, Profile, Screen, layouts_to_dict
 from overmark.scenes.model import Scene
+from overmark.settings.config import Settings, settings_to_dict
 from overmark.web.settings_api import (
     SettingsError,
     blocked_hotkeys,

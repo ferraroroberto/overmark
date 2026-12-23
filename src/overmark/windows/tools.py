@@ -16,7 +16,7 @@ from types import ModuleType
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from overmark import win32
+from overmark.system import win32
 from overmark.windows import native
 from overmark.windows.border import PinBorder
 from overmark.windows.layout import (

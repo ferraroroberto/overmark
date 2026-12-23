@@ -18,8 +18,8 @@ from pathlib import Path
 from typing import Any
 
 from overmark.altgr.collision import AltGrTable, altgr_character
-from overmark.keymap import hotkey_clashes, normalize_combo, parse_hotkey
 from overmark.scenes.model import Scene, SceneError, scene_to_dict, scenes_from
+from overmark.settings.keymap import hotkey_clashes, normalize_combo, parse_hotkey
 from overmark.workspaces.model import (
     Workspace,
     WorkspaceError,

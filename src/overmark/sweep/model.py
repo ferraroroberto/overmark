@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import PureWindowsPath
 from typing import Any
 
-from overmark.outcome import DONE, FAILED, FINAL, SKIPPED
+from overmark.scenes.outcome import DONE, FAILED, FINAL, SKIPPED
 from overmark.workspaces.model import ANY_TITLE
 
 log = logging.getLogger(__name__)

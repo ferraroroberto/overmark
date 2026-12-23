@@ -14,9 +14,9 @@ from src import password
 from src.remote_bind import STATE_NO_PASSWORD, STATE_SELF_SIGNED, Bind, hint, resolve_bind
 from tests.web.fake_app import NOTES, FakeApp
 
-from overmark.buildprobe import VERSION_PATH
-from overmark.config import Settings, settings_to_dict
 from overmark.scenes.model import Scene, Step
+from overmark.settings.config import Settings, settings_to_dict
+from overmark.system.buildprobe import VERSION_PATH
 from overmark.web import server
 from overmark.web.server import WebServer, create_app
 

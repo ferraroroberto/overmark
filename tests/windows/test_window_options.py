@@ -1,7 +1,7 @@
 """The ``windows`` block of config.json and the window hotkeys."""
 
-from overmark.config import Settings, settings_from_dict, settings_to_dict
-from overmark.keymap import parse_hotkey
+from overmark.settings.config import Settings, settings_from_dict, settings_to_dict
+from overmark.settings.keymap import parse_hotkey
 from overmark.windows.options import WindowOptions, options_from_dict, options_to_dict
 
 

@@ -55,4 +55,4 @@ def us_keyboard_layout(monkeypatch: pytest.MonkeyPatch) -> None:
     Punctuation keys then resolve to their US virtual keys; a test that wants another layout
     replaces ``layout_virtual_key`` again.
     """
-    monkeypatch.setattr("overmark.win32.layout_virtual_key", lambda _scan: 0)
+    monkeypatch.setattr("overmark.system.win32.layout_virtual_key", lambda _scan: 0)

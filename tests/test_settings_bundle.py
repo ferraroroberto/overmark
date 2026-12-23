@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from overmark.config import Settings, settings_from_dict, settings_to_dict
 from overmark.displays.profiles import Layouts, Profile, Screen
-from overmark.settings_bundle import (
+from overmark.settings.config import Settings, settings_from_dict, settings_to_dict
+from overmark.settings.settings_bundle import (
     BundleError,
     bundle_to_dict,
     clear_backup,

@@ -39,10 +39,10 @@ from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from overmark.altgr.collision import AltGrTable
-from overmark.buildprobe import HOST, VERSION_PATH, VERSION_PORT, version_payload
-from overmark.config import Settings, settings_to_dict
 from overmark.displays.profiles import Layouts, Screen
+from overmark.settings.config import Settings, settings_to_dict
 from overmark.sweep.model import RuleOutcome
+from overmark.system.buildprobe import HOST, VERSION_PATH, VERSION_PORT, version_payload
 from overmark.theme.glyphs import SPRITE
 from overmark.web.access import Sessions
 from overmark.web.bundle_routes import bundle_router

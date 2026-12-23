@@ -16,7 +16,7 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
-from overmark.win32 import IS_WINDOWS
+from overmark.system.win32 import IS_WINDOWS
 
 log = logging.getLogger(__name__)
 
