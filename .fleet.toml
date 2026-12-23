@@ -7,7 +7,7 @@ depends_on  = ["project-scaffolding"]
 [vendored]
 security_ratchet_doc = { src = "docs/ratchets/safety/security-ratchet.md", sha = "8720322", dest = "docs/ratchets/safety/security-ratchet.md" }
 synthetic_host = { src = "tests/host/_synthetic_host.py", sha = "160b54e2e0bcf76541d0a5f9bb4d6265dd493c31", dest = "tests/host/_synthetic_host.py" }
-icons = { src = "app/webapp/static/_vendored/icons", sha = "cf49371d08fc416c10052e3f694fd624d94e9bbc", dest = "src/overmark/_vendored/icons" }
+icons = { src = "app/webapp/static/_vendored/icons", sha = "cf49371d08fc416c10052e3f694fd624d94e9bbc", dest = "src/overmark/static/_vendored/icons" }
 single_instance = { src = "app/tray/single_instance.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/overmark/_vendored/single_instance.py" }
 installer = { src = "src/installer.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/installer.py" }
 installer_migrate = { src = "src/installer_migrate.py", sha = "37d9deb1fc986c12a5a0b2ed0454b486aa6f5230", dest = "src/installer_migrate.py" }
@@ -31,6 +31,7 @@ segmented = { src = "app/webapp/static/_vendored/segmented", sha = "a43dfb7c90ac
 text-size = { src = "app/webapp/static/_vendored/text-size", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "src/overmark/static/_vendored/text-size" }
 auto-update = { src = "app/webapp/static/_vendored/auto-update", sha = "a592025570c170c016e8af40a2d109c23523c53c", dest = "src/overmark/static/_vendored/auto-update" }
 build-watch = { src = "app/webapp/static/_vendored/build-watch", sha = "8d158466f990d070308b1d1a66fc80b295ea4a86", dest = "src/overmark/static/_vendored/build-watch" }
+row-menu = { src = "app/webapp/static/_vendored/row-menu", sha = "300544612c872217dfd9a24b0e597c6e5ae5c8ee", dest = "src/overmark/static/_vendored/row-menu" }
 fleet_glossary = { src = "docs/fleet-glossary.md", sha = "c1db5cbeafae0131e5fd1b8cc5288eaaf8f7af4a", dest = "docs/fleet-glossary.md" }
 tray_lifecycle = { src = "scripts/tray_lifecycle.ps1", sha = "af465ff6e291e033f2f1343fe58c8828e9b17cda", dest = "scripts/tray_lifecycle.ps1" }
 security-settings = { src = "app/webapp/static/_vendored/security-settings", sha = "954dd62088a59fb13ba2ac758daea68bd8b05fe6", dest = "src/overmark/static/_vendored/security-settings" }

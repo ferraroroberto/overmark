@@ -2,6 +2,7 @@
 // per scene that opens its sheet, and the sheet's step editor. Runs go to /api/scenes; edits go
 // to /api/layouts with the rest of layouts.json, through layouts.js.
 
+import { createRowMenu } from '/static/_vendored/row-menu/row-menu.js';
 import { showToast } from '/static/_vendored/toast/toast.js';
 import { $, api, captureHotkey, comboText, glyph, sheetToast, showCombo, wireClose } from '/static/common.js';
 import { currentLayouts, onLayouts, sendLayouts } from '/static/screens/layouts.js';
@@ -38,6 +39,7 @@ let report = { scenes: [], running: null }; // GET /api/scenes: each scene's ste
 let draftSteps = []; // the open sheet's steps, edited here until Done sends them
 let sceneCombo = '';
 let pollTimer = 0;
+const stepMenu = createRowMenu(); // each step's Move up, Move down and Remove
 
 function firstName(items) {
   return items.length ? items[0].name : '';
@@ -223,17 +225,6 @@ function stepFields(step) {
   }
 }
 
-function iconButton(name, label, track, onClick) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'icon-button';
-  button.setAttribute('aria-label', label);
-  button.dataset.track = track;
-  button.append(glyph('icon', name));
-  button.addEventListener('click', onClick);
-  return button;
-}
-
 function move(index, by) {
   const [step] = draftSteps.splice(index, 1);
   draftSteps.splice(index + by, 0, step);
@@ -254,21 +245,29 @@ function stepBlock(step, index) {
     draftSteps[index] = { kind: kind.value, ...FRESH[kind.value]() };
     renderSteps();
   });
-  const up = iconButton('arrow-up', 'Move step ' + (index + 1) + ' up', 'settings.scene-step-up', () => move(index, -1));
-  up.disabled = index === 0;
-  const down = iconButton('arrow-down', 'Move step ' + (index + 1) + ' down', 'settings.scene-step-down', () => move(index, 1));
-  down.disabled = index === draftSteps.length - 1;
-  const remove = iconButton('trash-2', 'Remove step ' + (index + 1), 'settings.scene-step-remove', () => {
-    draftSteps.splice(index, 1);
-    renderSteps();
-  });
-  head.append(kind, up, down, remove);
+  const actions = document.createElement('button');
+  actions.type = 'button';
+  actions.className = 'icon-button';
+  actions.setAttribute('aria-label', 'Step ' + (index + 1) + ' actions');
+  actions.dataset.track = 'settings.scene-step-menu';
+  actions.append(glyph('icon', 'ellipsis-vertical'));
+  const menu = stepMenu.attach(index, actions, [
+    { label: 'Move up', ariaLabel: 'Move step ' + (index + 1) + ' up', glyph: 'arrow-up', disabled: index === 0,
+      dataset: { track: 'settings.scene-step-up' }, onTap: () => move(index, -1) },
+    { label: 'Move down', ariaLabel: 'Move step ' + (index + 1) + ' down', glyph: 'arrow-down', disabled: index === draftSteps.length - 1,
+      dataset: { track: 'settings.scene-step-down' }, onTap: () => move(index, 1) },
+    { label: 'Remove step', ariaLabel: 'Remove step ' + (index + 1), glyph: 'trash-2', danger: true,
+      dataset: { track: 'settings.scene-step-remove' }, onTap: () => { draftSteps.splice(index, 1); renderSteps(); } },
+  ]);
+  menu.dataset.surface = 'settings.scene-step-menu';
+  head.append(kind, actions);
   block.append(head, ...stepFields(step));
   return block;
 }
 
 function renderSteps() {
   $('sceneSteps').replaceChildren(...draftSteps.map(stepBlock));
+  stepMenu.endRender();
   $('sceneAddStep').hidden = Boolean(choices) && draftSteps.length >= choices.max_scene_steps;
 }
 

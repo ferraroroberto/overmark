@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="/static/_vendored/button/button.css">
 <link rel="stylesheet" href="/static/_vendored/select-native/select-native.css">
 <link rel="stylesheet" href="/static/_vendored/segmented/segmented.css">
+<link rel="stylesheet" href="/static/_vendored/row-menu/row-menu.css">
 <link rel="stylesheet" href="/static/_vendored/text-size/text-size.css">
 <link rel="stylesheet" href="/static/_vendored/modal/modal.css">
 <link rel="stylesheet" href="/static/_vendored/sign-in/sign-in.css">
@@ -70,8 +71,8 @@
   </button>
 </nav>
 
-<main class="app" id="settingsBody" aria-busy="true">
-  <section class="pane" id="paneDraw" role="tabpanel" aria-labelledby="tabDraw" data-track-view="settings.draw">
+<main class="app" id="settingsBody" data-surface="settings.page" aria-busy="true">
+  <section class="pane" id="paneDraw" role="tabpanel" aria-labelledby="tabDraw" data-track-view="settings.draw" data-surface="settings.draw">
     <header class="settings-page-head">
       <h1 class="settings-page-title">Draw</h1>
       <button type="button" class="icon-button settings-page-close" aria-label="Switch to dark theme" data-theme-toggle data-track="settings.theme">
@@ -132,7 +133,7 @@
     </div>
   </section>
 
-  <section class="pane" id="paneRecord" role="tabpanel" aria-labelledby="tabRecord" data-track-view="settings.record" hidden>
+  <section class="pane" id="paneRecord" role="tabpanel" aria-labelledby="tabRecord" data-track-view="settings.record" data-surface="settings.record" hidden>
     <header class="settings-page-head">
       <h1 class="settings-page-title">Record</h1>
       <button type="button" class="icon-button settings-page-close" aria-label="Switch to dark theme" data-theme-toggle data-track="settings.theme">
@@ -319,7 +320,7 @@
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
       </section>
-      <section class="card sweep-result" id="sweepResult" aria-labelledby="sweepResultHead" aria-live="polite" hidden>
+      <section class="card sweep-result" id="sweepResult" data-surface="settings.sweep" aria-labelledby="sweepResultHead" aria-live="polite" hidden>
         <h3 class="workspace-spots-head" id="sweepResultHead">Last sweep</h3>
         <ol class="scene-outcomes" id="sweepOutcomes"></ol>
       </section>
@@ -327,7 +328,7 @@
     </div>
   </section>
 
-  <section class="pane" id="paneScreens" role="tabpanel" aria-labelledby="tabScreens" data-track-view="settings.screens" hidden>
+  <section class="pane" id="paneScreens" role="tabpanel" aria-labelledby="tabScreens" data-track-view="settings.screens" data-surface="settings.screens" hidden>
     <header class="settings-page-head">
       <h1 class="settings-page-title">Screens</h1>
       <button type="button" class="icon-button settings-page-close" aria-label="Switch to dark theme" data-theme-toggle data-track="settings.theme">
@@ -484,7 +485,7 @@
       <p class="settings-footnote">Applying a workspace moves each open app into its place and starts the ones that are closed. Browsers, Office and Teams often open inside a window already running: an app that shows no new window in time is named in a notice, never guessed.</p>
 
       <h2 class="settings-group-label" id="groupScenes">Scenes</h2>
-      <div class="scene-pads" id="scenePads" aria-label="Run a scene" hidden></div>
+      <div class="scene-pads" id="scenePads" data-surface="settings.scenes" aria-label="Run a scene" hidden></div>
       <section class="card settings-group" id="sceneList" aria-labelledby="groupScenes">
         <button type="button" class="settings-row" id="sceneNewRow" aria-haspopup="dialog" data-track="settings.scene-new">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
@@ -515,7 +516,7 @@
     </div>
   </section>
 
-  <section class="pane" id="paneGeneral" role="tabpanel" aria-labelledby="tabGeneral" data-track-view="settings.general" hidden>
+  <section class="pane" id="paneGeneral" role="tabpanel" aria-labelledby="tabGeneral" data-track-view="settings.general" data-surface="settings.general" hidden>
     <header class="settings-page-head">
       <h1 class="settings-page-title">General</h1>
       <button type="button" class="icon-button settings-page-close" aria-label="Switch to dark theme" data-theme-toggle data-track="settings.theme">

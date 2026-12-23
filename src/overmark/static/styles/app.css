@@ -228,6 +228,22 @@ a.settings-row { color: inherit; text-decoration: none; }
    the last run lists each step's outcome under its name. */
 .scene-steps, .scene-outcomes { list-style: none; margin: 0; padding: 0; }
 .scene-step-kind { flex: 1; min-width: 0; }
+
+/* A settings row's select is a form control, so it draws its boundary in control-border (WCAG 1.4.11);
+ * the vendored row draws it borderless. The box stays the 44px hit floor, the visible control 36px
+ * inside a transparent band, as select-native draws it. The two-class selectors outrank
+ * settings-group.css, which loads later. The chevron sits inside the box. */
+.settings-row > .settings-row-select {
+  --row-select-inset: calc((var(--row-sm) - var(--control-h)) / 2);
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: transparent;
+  border-width: var(--row-select-inset) 0;
+  border-radius: var(--radius-md) / calc(var(--radius-md) + var(--row-select-inset));
+  box-shadow: inset 0 0 0 1px var(--control-border);
+  padding: 0 32px 0 var(--space-sm);
+}
+.settings-row > .settings-row-select + .settings-row-chevron { margin: 0 10px 0 -38px; }
 .scene-outcome { display: flex; flex-direction: column; margin-top: var(--space-sm); }
 .scene-outcome-status { color: var(--muted); font-size: var(--font-body-sm); }
 .scene-outcome[data-status="failed"] .scene-outcome-status { color: var(--danger-text); }
