@@ -230,6 +230,7 @@ class Recorder:
         final = self.segments.final
         joined = joining_path(final)
         list_file = self.work_dir / "segments.txt"
+        # runtime-write-exempt: the recording's work folder, a temp dir unless the caller names one
         list_file.write_text(concat_list(kept), encoding="utf-8")
         system_parts = None
         if self.plan.system_audio is not None:
@@ -351,6 +352,7 @@ class Recorder:
             self.plan = replace(self.plan, mic_queue=False)
         log_path = self.work_dir / f"{out.stem.lstrip('.')}.log"
         self._log_path = log_path
+        # runtime-write-exempt: the recording's work folder, a temp dir unless the caller names one
         self._log_file = open(log_path, "wb")  # noqa: SIM115 (closed in _close_log)
         cmd = segment_command(self.ffmpeg, self.plan, out)
         if self.plan.microphone:

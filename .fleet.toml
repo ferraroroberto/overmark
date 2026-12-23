@@ -143,6 +143,8 @@ secret_helpers = ["src/password.py"]
 
 [runtime_write_ratchet]
 enabled = true
+# Both answer with a per-user system folder (app data, Videos, Pictures), never the checkout.
+safe_calls = ["data_dir", "writableLocation"]
 
 [request_budget_ratchet]
 enabled = true

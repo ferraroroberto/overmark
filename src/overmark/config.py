@@ -448,6 +448,7 @@ def load(path: Path = CONFIG_PATH, sample: Path = SAMPLE_PATH) -> Settings:
     A malformed file is left untouched (it is the user's) and defaults are used.
     """
     if not path.exists() and sample.exists():
+        # runtime-write-exempt: the user's hand-edited settings file, named by --config
         shutil.copyfile(sample, path)
         log.info("ℹ️ created %s from the sample", path.name)
     if not path.exists():
@@ -467,6 +468,7 @@ def load(path: Path = CONFIG_PATH, sample: Path = SAMPLE_PATH) -> Settings:
 def save(settings: Settings, path: Path = CONFIG_PATH) -> None:
     """Write atomically through a temp file so a crash never leaves half a config."""
     tmp = path.with_name(path.name + ".tmp")
+    # runtime-write-exempt: the temp file beside the user's settings file, renamed over it
     tmp.write_text(json.dumps(settings_to_dict(settings), indent=2) + "\n", encoding="utf-8")
     tmp.replace(path)
     log.info("✅ saved settings to %s", path.name)
