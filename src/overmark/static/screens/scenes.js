@@ -4,7 +4,7 @@
 
 import { showToast } from '/static/_vendored/toast/toast.js';
 import { $, api, captureHotkey, comboText, glyph, sheetToast, showCombo, wireClose } from '/static/common.js';
-import { currentLayouts, onLayouts, sendLayouts } from '/static/layouts.js';
+import { currentLayouts, onLayouts, sendLayouts } from '/static/screens/layouts.js';
 
 // The step kinds, as layouts.json spells them, and how the sheet names them.
 const KINDS = [

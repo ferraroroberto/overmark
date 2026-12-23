@@ -40,7 +40,7 @@ def main() -> int:
         # The Stream Deck tile goes to the scratch folder: Overmark has no deck button.
         render_set(
             master=master,
-            out_dir=STATIC,
+            out_dir=STATIC / "icons",
             tray_out_dir=None,
             stream_deck_out_dir=Path(scratch),
             project_slug="overmark",
