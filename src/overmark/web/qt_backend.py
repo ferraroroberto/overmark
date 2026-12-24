@@ -10,6 +10,7 @@ from typing import Any
 from PySide6.QtCore import QDir
 from PySide6.QtWidgets import QFileDialog
 
+from overmark.actions.groups import Group
 from overmark.altgr.collision import AltGrTable
 from overmark.altgr.native import altgr_table
 from overmark.displays.profiles import Layouts, Screen
@@ -45,6 +46,8 @@ class QtBackend:
         run_scene: Callable[[str], str | None],
         run_sweep: Callable[[], list[RuleOutcome]],
         undo_sweep: Callable[[], str],
+        action_groups: Callable[[], list[Group]],
+        run_action: Callable[[str], str | None],
         apply_bundle: Callable[[Settings, Layouts, bool], str | None],
         backup_bundle: Callable[[], dict[str, Any] | None],
     ) -> None:
@@ -58,8 +61,16 @@ class QtBackend:
         self._run_scene = run_scene
         self._run_sweep = run_sweep
         self._undo_sweep = undo_sweep
+        self._action_groups = action_groups
+        self._run_action = run_action
         self._apply_bundle = apply_bundle
         self._backup_bundle = backup_bundle
+
+    def action_groups(self) -> list[Group]:
+        return self._bridge.call(self._action_groups)
+
+    def run_action(self, key: str) -> str | None:
+        return self._bridge.call(lambda: self._run_action(key))
 
     def settings(self) -> Settings:
         return self._bridge.call(lambda: copy.deepcopy(self._read()))

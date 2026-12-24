@@ -14,6 +14,7 @@ from typing import Any
 
 from src.remote_bind import remote_access_enabled
 
+from overmark.actions.options import MenuChoice, default_menus, menus_from_dict, menus_to_dict
 from overmark.canvas.placement import DEFAULT_FOLD, parse_fold
 from overmark.presenter.options import PresenterOptions
 from overmark.presenter.options import options_from_dict as presenter_from_dict
@@ -168,6 +169,8 @@ class Settings:
     # Whether the settings page opens from other devices once an app password is set; read when
     # the tray starts, so a change takes effect on the next start.
     remote_access: bool = True
+    # Which actions each toolbar group shows, and in what order.
+    menus: dict[str, MenuChoice] = field(default_factory=default_menus)
 
 
 def _is_hex_color(value: Any) -> bool:
@@ -380,6 +383,7 @@ def settings_from_dict(raw: dict[str, Any]) -> Settings:
         fold_hides_ink=_flag(toolbar_raw.get("fold_hides_ink"), True),
         toolbar_fold=_toolbar_fold_from(toolbar_raw.get("fold")),
         remote_access=remote_access_enabled(raw),
+        menus=menus_from_dict(raw.get("menus")),
     )
 
 
@@ -439,6 +443,7 @@ def settings_to_dict(settings: Settings) -> dict[str, Any]:
             "positions": {k: list(v) for k, v in settings.toolbar_positions.items()},
         },
         "remote_access": settings.remote_access,
+        "menus": menus_to_dict(settings.menus),
     }
 
 

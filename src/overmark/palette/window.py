@@ -3,7 +3,7 @@
 It takes keyboard focus, unlike the toolbar and the panes, so it remembers the window in front
 and hands focus back before running an action: a window tool then acts on the window the person
 was using, as its hotkey would. It is shown only once Windows confirms the capture exclusion,
-and holds no menu or tooltip, which would be separate windows the exclusion does not cover.
+and holds no menu or tooltip.
 """
 
 from __future__ import annotations

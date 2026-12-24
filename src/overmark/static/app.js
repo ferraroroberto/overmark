@@ -17,6 +17,7 @@ import { $, api, captureHotkey, comboText, glyph, setBlocked, sheetToast, showCo
 import { bindLayouts, loadLayouts } from '/static/screens/layouts.js';
 import { bindPresenter, renderPresenter } from '/static/record/presenter.js';
 import { bindScenes, loadScenes } from '/static/screens/scenes.js';
+import { bindActions, loadActions } from '/static/actions/actions.js';
 import { bindSettingsFile } from '/static/general/settingsfile.js';
 
 const APP = 'overmark'; // the localStorage prefix the boot script reads
@@ -77,6 +78,7 @@ async function save(change, dialog) {
     keyPreset = data.key_preset;
     setBlocked(data.altgr_blocked);
     render();
+    loadActions(); // names, keys and the chosen order may have changed
     showToast('Saved');
     return true;
   } catch (err) {
@@ -475,7 +477,7 @@ function bindTheme() {
   }));
 }
 
-// A deep link (#draw, #record, #screens, #general) opens that tab, so the tray and other apps can
+// A deep link (#draw, #record, #screens, #actions, #general) opens that tab, so the tray and other apps can
 // point at one; the address then follows the open tab. Any other hash keeps the stored tab.
 function tabFromHash() {
   const name = decodeURIComponent(location.hash.slice(1));
@@ -488,7 +490,10 @@ function bindTabs() {
   const nav = initNavTabs({
     storageKey: TAB_KEY,
     defaultTab: 'draw',
-    onChange: (tab) => history.replaceState(null, '', '#' + tab),
+    onChange: (tab) => {
+      history.replaceState(null, '', '#' + tab);
+      if (tab === 'actions') loadActions(); // saved layouts and running state may have changed
+    },
   });
   if (linked && linked !== nav.getTab()) nav.setTab(linked);
   window.addEventListener('hashchange', () => {
@@ -563,6 +568,7 @@ async function start() {
   bindLayouts();
   bindScenes();
   bindSettingsFile();
+  bindActions({ save });
   bindPresenter({ settings: () => settings, choices: () => choices, save });
   try {
     const data = await api('GET', '/api/settings');
@@ -592,6 +598,7 @@ async function start() {
     loadDevices();
     loadScenes(choices, settings.presets.length);
     loadLayouts(choices);
+    loadActions();
   }
 }
 

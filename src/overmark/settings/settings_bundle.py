@@ -36,6 +36,7 @@ SECTIONS = {
     "presenter": "Presenter",
     "sweep": "Share-safe sweep",
     "toolbar": "Toolbar",
+    "menus": "Toolbar menus",
 }
 LAYOUT_PARTS = (
     ("display_profiles", "Display profiles"),
