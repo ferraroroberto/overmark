@@ -43,7 +43,7 @@ The font is Segoe UI, Windows' `system-ui` face.
 
 ## Icons
 
-Lucide, 24×24 on a 2px stroke. `src/overmark/static/_vendored/icons/icons-sprite.html` is the sprite from project-scaffolding's icon component, whose folder is vendored byte-for-byte and pinned in `.fleet.toml` `[vendored]`. The Qt side uses only the sprite; the settings page also loads the component's JS helper, which `row-menu` imports. `glyphs.py` reads the sprite; `icons.py` renders a glyph to a `QIcon` whose modes carry the icon-button states (rest `fg-muted`, hover `fg`, checked `accent-text`), so the button itself stays unpainted. A glyph the sprite lacks is added upstream and re-vendored, never defined here. Sizes follow `icons.size`: 16 inline (tray menu), 20 for the toolbar's standalone controls.
+Lucide, 24×24 on a 2px stroke. `src/overmark/static/_vendored/shell/icons/icons-sprite.html` is the sprite from project-scaffolding's icon component, whose folder is vendored byte-for-byte and pinned in `.fleet.toml` `[vendored]`. The Qt side uses only the sprite; the settings page also loads the component's JS helper, which `row-menu` imports. `glyphs.py` reads the sprite; `icons.py` renders a glyph to a `QIcon` whose modes carry the icon-button states (rest `fg-muted`, hover `fg`, checked `accent-text`), so the button itself stays unpainted. A glyph the sprite lacks is added upstream and re-vendored, never defined here. Sizes follow `icons.size`: 16 inline (tray menu), 20 for the toolbar's standalone controls.
 
 ## Tray icon
 

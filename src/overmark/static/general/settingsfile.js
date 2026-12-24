@@ -2,7 +2,7 @@
 // the sheet says what it replaces, and undo the last import. The app checks the whole file
 // before it changes anything; a refusal is shown here and nothing has changed.
 
-import { showToast } from '/static/_vendored/toast/toast.js';
+import { showToast } from '/static/_vendored/surfaces/toast/toast.js';
 import { $, api, sheetToast, wireClose } from '/static/common.js';
 
 const DONE_KEY = 'overmark.settings-file-done';

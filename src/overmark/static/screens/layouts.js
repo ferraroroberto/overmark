@@ -2,8 +2,8 @@
 // and the file's export and import. Every change goes to /api/layouts and the page shows
 // what the app saved; scenes.js edits the file's scenes through the same calls.
 
-import { setSwitch } from '/static/_vendored/switch/switch.js';
-import { showToast } from '/static/_vendored/toast/toast.js';
+import { setSwitch } from '/static/_vendored/controls/switch/switch.js';
+import { showToast } from '/static/_vendored/surfaces/toast/toast.js';
 import { $, api, captureHotkey, comboText, glyph, setBlocked, sheetToast, showCombo, wireClose } from '/static/common.js';
 
 let choices = null; // the settings answer's limits: how many profiles and workspaces fit

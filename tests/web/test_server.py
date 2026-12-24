@@ -124,7 +124,7 @@ def test_every_script_and_stylesheet_revalidates_at_a_stamped_url(client: TestCl
                 found.add(url)
                 pending.append(url)
     paths = {urlsplit(url).path for url in found}
-    assert "/static/_vendored/page-foot/restart-sheet.js" in paths
+    assert "/static/_vendored/shell/page-foot/restart-sheet.js" in paths
     assert len(paths) == len(found)  # one URL per file, or a module loads twice
     for url in found:
         assert urlsplit(url).query.startswith("v="), url
