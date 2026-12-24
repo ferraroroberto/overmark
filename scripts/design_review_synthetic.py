@@ -23,6 +23,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
+from overmark.actions.groups import Group, build_groups  # noqa: E402
 from overmark.altgr.collision import AltGrTable  # noqa: E402
 from overmark.displays.profiles import Layouts, Profile, Screen  # noqa: E402
 from overmark.scenes.model import Scene, Step, find  # noqa: E402
@@ -71,6 +72,12 @@ class SyntheticBackend:
             lambda _ms, _work: lambda: None,
             lambda: time.strftime("%Y-%m-%dT%H:%M:%S"),
         )
+
+    def action_groups(self) -> list[Group]:
+        return build_groups(self.current, self.current_layouts)
+
+    def run_action(self, key: str) -> str | None:
+        return None  # nothing on this PC runs
 
     def settings(self) -> Settings:
         return copy.deepcopy(self.current)

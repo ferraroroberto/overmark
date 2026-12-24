@@ -234,5 +234,10 @@
     "fold": "centre",
     "positions": {}
   },
-  "remote_access": true
+  "remote_access": true,
+  "menus": {
+    "drawing": { "order": [], "hidden": [] },
+    "recording": { "order": [], "hidden": [] },
+    "screen": { "order": [], "hidden": [] }
+  }
 }

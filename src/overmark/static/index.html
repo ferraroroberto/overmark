@@ -65,6 +65,10 @@
     <svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><use href="#i-monitor"></use></svg>
     <span class="tab-label">Screens</span>
   </button>
+  <button id="tabActions" type="button" class="tab" data-tab="actions" role="tab" aria-selected="false" aria-controls="paneActions" tabindex="-1" data-track="settings.tab-actions">
+    <svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><use href="#i-zap"></use></svg>
+    <span class="tab-label">Actions</span>
+  </button>
   <button id="tabGeneral" type="button" class="tab" data-tab="general" role="tab" aria-selected="false" aria-controls="paneGeneral" tabindex="-1" data-track="settings.tab-general">
     <svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><use href="#i-settings"></use></svg>
     <span class="tab-label">General</span>
@@ -513,6 +517,19 @@
         </button>
         <input type="file" id="profileImportFile" accept=".json,application/json" hidden>
       </section>
+    </div>
+  </section>
+
+  <section class="pane" id="paneActions" role="tabpanel" aria-labelledby="tabActions" data-track-view="settings.actions" data-surface="settings.actions" hidden>
+    <header class="settings-page-head">
+      <h1 class="settings-page-title">Actions</h1>
+      <button type="button" class="icon-button settings-page-close" aria-label="Switch to dark theme" data-theme-toggle data-track="settings.theme">
+        <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>
+      </button>
+    </header>
+    <div class="settings-page-body">
+      <div id="actionGroups"></div>
+      <p class="settings-footnote">The toolbar's three menus. Tap an action to run it on this PC, as its key would: a window action acts on the window in front, which from this page is the browser.</p>
     </div>
   </section>
 

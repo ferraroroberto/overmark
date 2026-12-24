@@ -22,12 +22,31 @@ from src import password
 from src.remote_bind import hint, resolve_bind
 
 from overmark._vendored.single_instance import SingleInstance
+from overmark.actions.dispatch import ActionDispatch
+from overmark.actions.groups import Group, build_groups
+from overmark.actions.registry import (
+    ANNOTATE_HOTKEY_ID,
+    DRAW_HOTKEY_ID,
+    HOTKEY_LABELS,
+    PALETTE_HOTKEY_ID,
+    PAUSE_HOTKEY_ID,
+    PRESENTER_HOTKEY_IDS,
+    PRESET_HOTKEY_IDS,
+    PROFILE_HOTKEY_IDS,
+    RECORD_HOTKEY_ID,
+    SCENE_HOTKEY_IDS,
+    SNAP_HOTKEY_ID,
+    WINDOW_HOTKEY_IDS,
+    WORKSPACE_HOTKEY_IDS,
+    wanted_hotkeys,
+)
 from overmark.altgr.collision import AltGrTable, altgr_message
 from overmark.altgr.native import altgr_table
-from overmark.canvas.controller import Controller
+from overmark.canvas.capture_guard import CaptureGuard
+from overmark.canvas.controller import TOOL_ACTIONS, Controller
 from overmark.canvas.overlay import OverlayWindow, screen_under_cursor
 from overmark.canvas.toolbar import CheatSheet, Toolbar
-from overmark.displays.profiles import LAYOUTS_NAME, MAX_PROFILES, Layouts
+from overmark.displays.profiles import LAYOUTS_NAME, Layouts
 from overmark.displays.tools import DisplayProfiles
 from overmark.palette.model import Entry, build_entries
 from overmark.palette.window import ActionPalette
@@ -35,12 +54,12 @@ from overmark.presenter.panes import PresenterPanes
 from overmark.recording.controls import RecordingControls
 from overmark.recording.segments import State
 from overmark.scenes.actions import SceneActions
-from overmark.scenes.model import MAX_SCENES, find
+from overmark.scenes.model import find
 from overmark.scenes.outcome import FAILED
 from overmark.scenes.runner import SceneRun, SceneRunner
 from overmark.settings import config as config_mod
 from overmark.settings import settings_bundle
-from overmark.settings.config import PRESENTER_HOTKEYS, PRESET_COUNT, WINDOW_HOTKEYS, Settings
+from overmark.settings.config import Settings
 from overmark.settings.keymap import combo_label, parse_hotkey
 from overmark.snap.overlay import SnapTool
 from overmark.sweep.model import RuleOutcome, headline
@@ -53,7 +72,6 @@ from overmark.web.bridge import QtBridge
 from overmark.web.qt_backend import QtBackend
 from overmark.web.server import WebServer, create_app
 from overmark.windows.tools import WindowTools
-from overmark.workspaces.model import MAX_WORKSPACES
 from overmark.workspaces.tools import Workspaces
 
 log = logging.getLogger(__name__)
@@ -63,38 +81,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # Session-wide named mutex behind the single-instance guard.
 INSTANCE_MUTEX = "Global\\overmark-tray"
 
-# Any ids unique within this process.
-DRAW_HOTKEY_ID = 0x4F4D
-RECORD_HOTKEY_ID = 0x4F4E
-PAUSE_HOTKEY_ID = 0x4F4F
-PRESET_HOTKEY_IDS = tuple(range(0x4F50, 0x4F50 + PRESET_COUNT))
-SNAP_HOTKEY_ID = 0x4F50 + PRESET_COUNT
-ANNOTATE_HOTKEY_ID = SNAP_HOTKEY_ID + 1
-# Key under ``hotkey`` to id, for each window tool.
-WINDOW_HOTKEY_IDS = {key: 0x4F60 + n for n, (key, _default, _label) in enumerate(WINDOW_HOTKEYS)}
-# One id per display profile, in profile order.
-PROFILE_HOTKEY_IDS = tuple(range(0x4F80, 0x4F80 + MAX_PROFILES))
-# One id per workspace, in workspace order.
-WORKSPACE_HOTKEY_IDS = tuple(range(0x4F90, 0x4F90 + MAX_WORKSPACES))
-# One id per scene, in scene order.
-SCENE_HOTKEY_IDS = tuple(range(0x4FA0, 0x4FA0 + MAX_SCENES))
-# Key under ``hotkey`` to id, for the presenter panes and the sweep.
-PRESENTER_HOTKEY_IDS = {key: 0x4FB0 + n for n, (key, _d, _label) in enumerate(PRESENTER_HOTKEYS)}
-PALETTE_HOTKEY_ID = 0x4FC0
-HOTKEY_LABELS = {
-    DRAW_HOTKEY_ID: "Draw",
-    RECORD_HOTKEY_ID: "Start/stop recording",
-    PAUSE_HOTKEY_ID: "Pause recording",
-    SNAP_HOTKEY_ID: "Screenshot",
-    ANNOTATE_HOTKEY_ID: "Annotate screenshot",
-    **{hotkey_id: f"Preset {n}" for n, hotkey_id in enumerate(PRESET_HOTKEY_IDS, 1)},
-    **{WINDOW_HOTKEY_IDS[key]: label for key, _default, label in WINDOW_HOTKEYS},
-    **{hotkey_id: f"Display profile {n}" for n, hotkey_id in enumerate(PROFILE_HOTKEY_IDS, 1)},
-    **{hotkey_id: f"Workspace {n}" for n, hotkey_id in enumerate(WORKSPACE_HOTKEY_IDS, 1)},
-    **{hotkey_id: f"Scene {n}" for n, hotkey_id in enumerate(SCENE_HOTKEY_IDS, 1)},
-    **{PRESENTER_HOTKEY_IDS[key]: label for key, _default, label in PRESENTER_HOTKEYS},
-    PALETTE_HOTKEY_ID: "Action palette",
-}
 TRAY_SIZES = (16, 20, 24, 32, 40, 48, 64)  # Windows picks per DPI; small sizes stay crisp
 # Long enough for the tray menu to close, so it is not in the frozen frame.
 MENU_CLOSE_MS = 300
@@ -216,6 +202,7 @@ class OvermarkApp:
         self.actions = self._hotkey_actions()
         self.hotkey_filter = HotkeyFilter(self.actions)
         qapp.installNativeEventFilter(self.hotkey_filter)
+        self._wire_action_menus()
 
         self.keep_awake = KeepAwakeEngine(
             hold_display=win32.hold_display_on,
@@ -245,6 +232,15 @@ class OvermarkApp:
         self.tray.setToolTip("Overmark")
         self.tray.setContextMenu(self._build_menu())
         self.tray.activated.connect(self._on_tray_activated)
+
+    def _wire_action_menus(self) -> None:
+        """Give the toolbar its groups, and keep its menus and tooltips out of captures."""
+        # They are windows of their own, so each is excluded as it shows.
+        self.capture_guard = CaptureGuard(self.qapp)
+        self.qapp.installEventFilter(self.capture_guard)
+        dispatch = ActionDispatch(self.action_groups, self.actions, self._draw_key_actions())
+        self.run_action = dispatch.run
+        self.toolbar.set_actions(self.action_groups, self._run_from_menu)
 
     def _hotkey_actions(self) -> dict[int, Callable[[], None]]:
         """What each hotkey id does."""
@@ -336,12 +332,48 @@ class OvermarkApp:
             reasons[PAUSE_HOTKEY_ID] = "Nothing is recording."
         return reasons
 
+    # ----- action groups ---------------------------------------------------------------
+
+    def action_groups(self) -> list[Group]:
+        """The toolbar's and the settings page's groups as they are now."""
+        return build_groups(
+            self.controller.settings,
+            self.displays.layouts,
+            registered=self._hotkeys,
+            unavailable=self._unavailable(),
+        )
+
+    def _run_from_menu(self, key: str) -> None:
+        problem = self.run_action(key)
+        if problem:
+            self.tray.showMessage("Overmark", problem)
+
+    def _draw_key_actions(self) -> dict[str, Callable[[], None]]:
+        """What the commands with only an in-draw key do, outside the keyboard."""
+        c = self.controller
+        return {
+            **{name: partial(c.set_tool, tool) for name, tool in TOOL_ACTIONS.items()},
+            "laser": self._toggle_laser,
+            "undo": c.undo,
+            "clear": c.clear,
+            "pin": c.pin,
+            "hide": c.toggle_ink_hidden,
+            "cheat_sheet": self.cheat_sheet.toggle,
+        }
+
+    def _toggle_laser(self) -> None:
+        """A click cannot hold the laser key, so it switches the laser on until clicked again
+        or drawing stops."""
+        self.controller.set_drawing(True)
+        self.controller.set_laser(not self.controller.laser_active)
+
     def start(self) -> bool:
         self.apply_keep_awake()
         self.rebuild_overlays()
         self.toolbar.show()
         self.tray.show()
         self.register_startup_hotkeys()
+        self.toolbar.refresh()  # its tooltips name the keys Windows accepted
         log.info("✅ Overmark running on %d screen(s)", len(self.overlays))
         return True
 
@@ -407,37 +439,7 @@ class OvermarkApp:
 
     # ----- hotkey -------------------------------------------------------------------
 
-    @staticmethod
-    def wanted_hotkeys(settings: Settings, layouts: Layouts | None = None) -> dict[int, str]:
-        """Id to combo for every hotkey the settings, display profiles, workspaces and scenes
-        define; an unset preset, window tool, presenter pane, profile, workspace or scene, or the
-        screenshot or window tools while switched off, has none."""
-        presets = zip(PRESET_HOTKEY_IDS, settings.preset_hotkeys, strict=True)
-        snaps = {
-            SNAP_HOTKEY_ID: settings.screenshot_hotkey,
-            ANNOTATE_HOTKEY_ID: settings.annotate_hotkey,
-        }
-        profiles = zip(PROFILE_HOTKEY_IDS, layouts.profiles if layouts else [], strict=False)
-        workspaces = zip(WORKSPACE_HOTKEY_IDS, layouts.workspaces if layouts else [], strict=False)
-        scenes = zip(SCENE_HOTKEY_IDS, layouts.scenes if layouts else [], strict=False)
-        windows = settings.window_hotkeys if settings.windows.enabled else {}
-        return {
-            DRAW_HOTKEY_ID: settings.toggle_hotkey,
-            RECORD_HOTKEY_ID: settings.record_hotkey,
-            PAUSE_HOTKEY_ID: settings.pause_hotkey,
-            **{hotkey_id: combo for hotkey_id, combo in presets if combo},
-            **{i: combo for i, combo in snaps.items() if combo and settings.snap.enabled},
-            **{WINDOW_HOTKEY_IDS[key]: combo for key, combo in windows.items() if combo},
-            **{
-                PRESENTER_HOTKEY_IDS[key]: combo
-                for key, combo in settings.presenter_hotkeys.items()
-                if combo
-            },
-            **{hotkey_id: profile.hotkey for hotkey_id, profile in profiles if profile.hotkey},
-            **{hotkey_id: space.hotkey for hotkey_id, space in workspaces if space.hotkey},
-            **{hotkey_id: scene.hotkey for hotkey_id, scene in scenes if scene.hotkey},
-            **({PALETTE_HOTKEY_ID: settings.palette_hotkey} if settings.palette_hotkey else {}),
-        }
+    wanted_hotkeys = staticmethod(wanted_hotkeys)
 
     def register_startup_hotkeys(self) -> None:
         """Register every hotkey; one notice names all the refused ones, so none hides another."""
@@ -787,6 +789,7 @@ class OvermarkApp:
         self.sweep.release()  # nor are the desktop icons left hidden
         self.presenter.hide_all()
         self.palette.hide()
+        self.qapp.removeEventFilter(self.capture_guard)
         for hotkey_id in list(self._hotkeys):
             self.unregister_hotkey(hotkey_id)
         self.tray.hide()
@@ -875,6 +878,8 @@ def start_settings_server(app: OvermarkApp) -> WebServer:
         app.run_scene,
         app.run_sweep,
         app.undo_sweep,
+        app.action_groups,
+        app.run_action,
         app.apply_bundle,
         app.backup_bundle,
     )

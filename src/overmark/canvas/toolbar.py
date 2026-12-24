@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
@@ -25,10 +26,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from overmark.actions.groups import NOT_BOUND, Group, Item, build_groups
+from overmark.actions.registry import GROUPS
 from overmark.canvas import placement
+from overmark.canvas.action_menu import ActionMenu
 from overmark.canvas.controller import Controller
 from overmark.canvas.strokes import Tool
-from overmark.settings.keymap import ACTION_LABELS, combo_label
+from overmark.settings.keymap import ACTION_LABELS
 from overmark.system import win32
 from overmark.theme import icons, theme
 
@@ -75,6 +79,8 @@ class CaptureHidden(QWidget):
         super().__init__(None, _FLAGS)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        # These windows never take focus, and Qt shows tooltips only in the active window.
+        self.setAttribute(Qt.WidgetAttribute.WA_AlwaysShowToolTips)
 
     def showEvent(self, event) -> None:  # noqa: N802 (Qt override)
         super().showEvent(event)
@@ -131,13 +137,18 @@ class Toolbar(CaptureHidden):
         self._collapse_timer.setSingleShot(True)
         self._collapse_timer.setInterval(COLLAPSE_DELAY_MS)
         self._collapse_timer.timeout.connect(self.collapse)
+        # What the group menus list and what runs an entry; the app gives its own, with the
+        # saved names and the keys Windows holds.
+        self._groups: Callable[[], list[Group]] = lambda: build_groups(controller.settings)
+        self._run: Callable[[str], None] = lambda _key: None
+        self.menu: ActionMenu | None = None
 
         row = QHBoxLayout(self)
         row.setContentsMargins(theme.SPACE_SM, theme.SPACE_XS, theme.SPACE_SM, theme.SPACE_XS)
         row.setSpacing(0)
 
         self._glyphs: dict[QToolButton, str] = {}
-        # Buttons whose tooltip names an in-draw key: its text and the action bound to the key.
+        # Buttons that run one action: the tooltip's text and the action whose keys it names.
         self._keyed: dict[QAbstractButton, tuple[str, str]] = {}
         self.handle = self._button(
             theme.BRAND_GLYPH, "Overmark: hover or click to expand", self.unfold
@@ -150,7 +161,7 @@ class Toolbar(CaptureHidden):
         panel_row.setSpacing(0)
         self.draw_button = QToolButton()
         self.draw_button.setText("Draw")
-        _label(self.draw_button, "Toggle drawing")
+        self._keyed[self.draw_button] = ("Toggle drawing", "draw")
         self.draw_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.draw_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.draw_button.clicked.connect(controller.toggle_draw)
@@ -173,11 +184,14 @@ class Toolbar(CaptureHidden):
         self.awake_button = self._button("sun", "", controller.toggle_keep_awake)
         self.awake_button.setCheckable(True)
         panel_row.addWidget(self.awake_button)
+        self._add_group_buttons(panel_row)
         cheat = self._button("keyboard", "Cheat-sheet", controller.cheat_sheet_requested.emit)
         self._keyed[cheat] = ("Cheat-sheet", "cheat_sheet")
         panel_row.addWidget(cheat)
-        panel_row.addWidget(self._button("settings", "Settings", self.settings_requested.emit))
-        self.fold_button = self._button("chevron-left", "Fold toolbar", self.fold)
+        panel_row.addWidget(
+            self._button("settings", f"Settings ({NOT_BOUND})", self.settings_requested.emit)
+        )
+        self.fold_button = self._button("chevron-left", f"Fold toolbar ({NOT_BOUND})", self.fold)
         panel_row.addWidget(self.fold_button)
         row.addWidget(self.panel)
         self.panel.hide()
@@ -196,15 +210,16 @@ class Toolbar(CaptureHidden):
         """The tool buttons, then one swatch per preset."""
         controller = self.controller
         self.tool_buttons: dict[Tool, QToolButton] = {}
-        for tool, glyph, tip in (
-            (Tool.PEN, "pencil", "Pen (P)"),
-            (Tool.HIGHLIGHTER, "highlighter", "Highlighter (H)"),
-            (Tool.ERASER, "eraser", "Eraser (R)"),
-            (Tool.ARROW, "arrow-up-right", "Arrow (A)"),
-            (Tool.TEXT, "type", "Text label (T)"),
+        for tool, glyph, name, action in (
+            (Tool.PEN, "pencil", "Pen", "pen"),
+            (Tool.HIGHLIGHTER, "highlighter", "Highlighter", "highlighter"),
+            (Tool.ERASER, "eraser", "Eraser", "eraser"),
+            (Tool.ARROW, "arrow-up-right", "Arrow", "arrow"),
+            (Tool.TEXT, "type", "Text label", "text"),
         ):
-            button = self._button(glyph, tip, lambda _=False, t=tool: controller.set_tool(t))
+            button = self._button(glyph, name, lambda _=False, t=tool: controller.set_tool(t))
             button.setCheckable(True)
+            self._keyed[button] = (name, action)
             self.tool_buttons[tool] = button
             row.addWidget(button)
 
@@ -214,6 +229,18 @@ class Toolbar(CaptureHidden):
             swatch.clicked.connect(lambda _=False, n=i: controller.select_preset(n))
             self.swatches.append(swatch)
             row.addWidget(swatch)
+
+    def _add_group_buttons(self, row: QHBoxLayout) -> None:
+        """One button per action group, opening its menu."""
+        self.group_buttons: dict[str, QToolButton] = {}
+        for group_id, label, glyph in GROUPS:
+            button = self._button(
+                glyph,
+                f"{label} actions ({NOT_BOUND})",
+                lambda _=False, g=group_id: self.open_group(g),
+            )
+            self.group_buttons[group_id] = button
+            row.addWidget(button)
 
     def _button(self, glyph: str, tip: str, slot) -> QToolButton:
         button = QToolButton()
@@ -226,6 +253,34 @@ class Toolbar(CaptureHidden):
         button.clicked.connect(slot)
         return button
 
+    # ----- action groups -----------------------------------------------------------
+
+    def set_actions(
+        self, groups: Callable[[], list[Group]], run: Callable[[str], None]
+    ) -> None:
+        self._groups = groups
+        self._run = run
+        self.refresh()
+
+    def open_group(self, group_id: str) -> None:
+        """Open the group's menu under its button, listing what can run now."""
+        group = next(group for group in self._groups() if group.id == group_id)
+        if self.menu is not None:
+            self.menu.close()
+            self.menu.deleteLater()
+        self.expand()
+        self.menu = ActionMenu(group, self._run, self)
+        self.menu.aboutToHide.connect(self._menu_closed)
+        button = self.group_buttons[group_id]
+        self.menu.popup(button.mapToGlobal(QPoint(0, button.height())))
+
+    def _menu_closed(self) -> None:
+        if not self.geometry().contains(QCursor.pos()):
+            self._collapse_timer.start()
+
+    def _items(self) -> dict[str, Item]:
+        return {item.key: item for group in self._groups() for item in group.items}
+
     def apply_theme(self) -> None:
         t = theme.tokens()
         self.setStyleSheet(theme.stylesheet(t))
@@ -235,6 +290,7 @@ class Toolbar(CaptureHidden):
 
     def refresh(self) -> None:
         c = self.controller
+        items = self._items()
         self.draw_button.setChecked(c.drawing)
         for tool, button in self.tool_buttons.items():
             button.setChecked(tool is c.tool)
@@ -242,25 +298,26 @@ class Toolbar(CaptureHidden):
             preset = c.settings.presets[swatch.index]
             swatch.color = QColor(preset.color)
             swatch.selected = swatch.index == c.cycler.index
-            _label(swatch, f"{swatch.index + 1}: {preset.name}")
+            keys = items[f"preset_{swatch.index + 1}"].keys
+            _label(swatch, f"{swatch.index + 1}: {preset.name} ({keys})")
             swatch.update()
         armed = c.settings.keep_awake.enabled
         self.awake_button.setChecked(armed)
-        _label(self.awake_button, f"Keep display awake: {'on' if armed else 'off'}")
+        state = "on" if armed else "off"
+        _label(self.awake_button, f"Keep display awake: {state} ({NOT_BOUND})")
         hidden = c.ink_hidden
         self._set_glyph(self.ink_button, "eye" if hidden else "eye-off")
         # The chevron points to where the handle will be: the right end when it opens leftwards.
         towards_right = c.settings.toolbar_fold == "left"
         self._set_glyph(self.fold_button, "chevron-right" if towards_right else "chevron-left")
-        keys = c.keymap.bindings
         for button, (name, action) in self._keyed.items():
-            _label(button, f"{name} ({combo_label(keys[action])})")
+            _label(button, f"{name} ({items[action].keys})")
         ink = "Show ink" if hidden else "Hide ink"
-        _label(self.ink_button, f"{ink} ({combo_label(keys['hide'])})")
+        _label(self.ink_button, f"{ink} ({items['hide'].keys})")
         self._set_glyph(self.handle, "eye-off" if hidden else theme.BRAND_GLYPH)
         _label(
             self.handle,
-            f"Overmark: {c.settings.toggle_hotkey.upper()} toggles drawing; "
+            f"Overmark: drawing is {items['draw'].keys}; "
             + ("click to unfold" if self.folded else "hover to expand")
             + ("; ink hidden" if hidden else "")
             + ("; keep-awake on" if armed else "")
@@ -368,7 +425,8 @@ class Toolbar(CaptureHidden):
             self.place()
 
     def collapse(self) -> None:
-        if self.expanded and not self.dragging:
+        in_menu = self.menu is not None and self.menu.isVisible()
+        if self.expanded and not self.dragging and not in_menu:
             self.expanded = False
             self.panel.hide()
             self.handle.show()

@@ -282,3 +282,25 @@
     </div>
   </div>
 </dialog>
+
+<dialog class="detail-dialog settings-sheet" id="actionSheet" data-surface="settings.action-menu" aria-labelledby="actionSheetTitle" data-track-view="settings.action-menu">
+  <div class="detail-card">
+    <div class="detail-header">
+      <h2 id="actionSheetTitle" tabindex="-1" autofocus></h2>
+      <button type="button" class="icon-button detail-close" aria-label="Close" data-close data-track="settings.action-menu-close">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="settings-sheet-body">
+      <p class="sheet-hint">Switch off what the toolbar menu and this page should leave out; the arrows set the order.</p>
+      <div id="actionSheetList"></div>
+      <button type="button" class="button-surface" id="actionSheetReset" data-track="settings.action-menu-reset">
+        <svg class="icon" aria-hidden="true"><use href="#i-rotate-ccw"></use></svg> Show all, default order
+      </button>
+    </div>
+    <div class="detail-actions">
+      <button type="button" class="button-primary detail-save-btn" id="actionSheetDone" data-track="settings.action-menu-done">Done</button>
+    </div>
+    <div class="sheet-toast" hidden></div>
+  </div>
+</dialog>

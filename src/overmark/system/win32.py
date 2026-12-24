@@ -24,6 +24,9 @@ GWL_EXSTYLE = -20
 WS_EX_TRANSPARENT = 0x00000020
 WS_EX_LAYERED = 0x00080000
 WS_EX_NOACTIVATE = 0x08000000
+VK_LBUTTON = 0x01
+VK_RBUTTON = 0x02
+VK_ESCAPE = 0x1B
 WDA_NONE = 0x00000000
 WDA_EXCLUDEFROMCAPTURE = 0x00000011
 HWND_TOPMOST = -1
@@ -125,6 +128,8 @@ if IS_WINDOWS:
     _user32.SetForegroundWindow.argtypes = [wintypes.HWND]
     _user32.IsWindow.argtypes = [wintypes.HWND]
     _user32.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(_MonitorInfoEx)]
+    _user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+    _user32.GetAsyncKeyState.restype = ctypes.c_short
     _user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
     _user32.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
     _user32.SetWindowPos.argtypes = [
@@ -278,6 +283,19 @@ def cursor_position() -> tuple[int, int] | None:
     if not _user32.GetCursorPos(ctypes.byref(point)):
         return None
     return point.x, point.y
+
+
+def _key_down(virtual_key: int) -> bool:
+    return bool(_user32.GetAsyncKeyState(virtual_key) & 0x8000) if IS_WINDOWS else False
+
+
+def pointer_pressed() -> bool:
+    """A mouse button is down, whichever application the pointer is over."""
+    return _key_down(VK_LBUTTON) or _key_down(VK_RBUTTON)
+
+
+def escape_pressed() -> bool:
+    return _key_down(VK_ESCAPE)
 
 
 def set_cursor_position(x: int, y: int) -> bool:

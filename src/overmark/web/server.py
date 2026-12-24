@@ -7,8 +7,9 @@ nothing and says why. The same server answers ``/api/version`` for ``tray.bat --
 and the page footer, ``/api/restart`` for the footer's restart and update sheet,
 ``/api/security/password`` for the Security group, ``/api/layouts`` for the display
 profiles, workspaces and scenes kept in ``layouts.json`` (``layouts_routes.py``), and
-``/api/scenes`` to list and run the scenes (``scenes_routes.py``), and ``/api/sweep`` to run
-and undo the share-safe sweep (``sweep_routes.py``), from the page or another app.
+``/api/scenes`` to list and run the scenes (``scenes_routes.py``), ``/api/actions`` for the
+toolbar's action groups (``action_routes.py``), and ``/api/sweep`` to run and undo the
+share-safe sweep (``sweep_routes.py``), from the page or another app.
 
 Where it listens is ``src/remote_bind.py``'s answer. Without a password, or with remote access
 off, the socket binds 127.0.0.1, every request must come from loopback and name a loopback
@@ -38,6 +39,7 @@ from src.request_timing import RequestTimingMiddleware
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
+from overmark.actions.groups import Group
 from overmark.altgr.collision import AltGrTable
 from overmark.displays.profiles import Layouts, Screen
 from overmark.settings.config import Settings, settings_to_dict
@@ -45,6 +47,7 @@ from overmark.sweep.model import RuleOutcome
 from overmark.system.buildprobe import HOST, VERSION_PATH, VERSION_PORT, version_payload
 from overmark.theme.glyphs import SPRITE
 from overmark.web.access import Sessions
+from overmark.web.action_routes import actions_router
 from overmark.web.bundle_routes import bundle_router
 from overmark.web.fingerprint import StaticFingerprint, matches
 from overmark.web.layouts_routes import layouts_router
@@ -145,6 +148,12 @@ class Backend(Protocol):
     def undo_sweep(self) -> str:
         """Bring back what the sweep put away; what came back, as a notice says it."""
 
+    def action_groups(self) -> list[Group]:
+        """The toolbar's action groups as they are now, hidden actions included."""
+
+    def run_action(self, key: str) -> str | None:
+        """Run an action as its key would; a message when it cannot run now."""
+
 
 def _host_name(host_header: str) -> str:
     return (urlsplit("//" + host_header).hostname or "").lower()
@@ -217,6 +226,11 @@ def _add_compression_and_timing(app: FastAPI) -> None:
     app.add_middleware(RequestTimingMiddleware)
 
 
+def _add_feature_routes(app: FastAPI, backend: Backend) -> None:
+    for router in (layouts_router, bundle_router, scenes_router, sweep_router, actions_router):
+        app.include_router(router(backend))
+
+
 def _page_source(sprite: str) -> str:
     """index.html with its two parts put in: the icon sprite and the pop-up sheets."""
     page = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
@@ -264,10 +278,7 @@ def create_app(
     app.middleware("http")(_access_guard(bind, sessions))
     app.middleware("http")(_security_headers())
     app.include_router(sign_in_router(bind, sessions, is_this_pc))
-    app.include_router(layouts_router(backend))
-    app.include_router(bundle_router(backend))
-    app.include_router(scenes_router(backend))
-    app.include_router(sweep_router(backend))
+    _add_feature_routes(app, backend)
 
     @app.exception_handler(TimeoutError)
     async def app_stuck(_request: Request, exc: TimeoutError) -> JSONResponse:

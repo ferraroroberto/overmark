@@ -2,6 +2,7 @@
 
 import copy
 
+from overmark.actions.groups import Group, build_groups
 from overmark.altgr.collision import AltGrTable
 from overmark.displays.profiles import Layouts, LayoutsError, Screen
 from overmark.scenes.model import Step, find
@@ -40,6 +41,12 @@ class FakeApp:
             self.waiting.append(done)
         else:
             done(DONE, "")
+
+    def action_groups(self) -> list[Group]:
+        return build_groups(self.current, self.current_layouts)
+
+    def run_action(self, key: str) -> str | None:
+        return None
 
     def settings(self) -> Settings:
         return copy.deepcopy(self.current)

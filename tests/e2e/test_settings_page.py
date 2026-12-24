@@ -10,7 +10,7 @@ import re
 from playwright.sync_api import Page, expect
 from tests.e2e._surface import surface
 
-TABS = ("draw", "record", "screens", "general")
+TABS = ("draw", "record", "screens", "actions", "general")
 
 
 def _open_settings(page: Page, tab: str = "") -> None:
@@ -218,3 +218,24 @@ def test_a_punctuation_key_is_captured_by_position_and_saved(page: Page) -> None
     page.locator("#hotkeySheetDone").click()
     expect(page.locator("#toast")).to_contain_text("Saved")
     expect(row.locator(".settings-row-value")).to_have_text(re.compile(r"^Ctrl \+ \S$"))
+
+
+def test_the_actions_tab_lists_the_toolbar_groups_and_a_choice_saves(page: Page) -> None:
+    _open_settings(page, "actions")
+    groups = page.request.get("/api/actions").json()["groups"]
+    for group in groups:
+        rows = page.locator(f'.card[data-group="{group["id"]}"] .action-row')
+        expect(rows).to_have_count(len(group["items"]))
+        shown = rows.evaluate_all("all => all.map(row => row.dataset.action)")
+        assert shown == [item["key"] for item in group["items"]]
+    page.locator('[data-choose="recording"]').click()
+    surface(page, "settings.action-menu")
+    page.locator('#actionSheet .action-choice[data-action="record_pause"] .toggle').click()
+    page.locator("#actionSheetDone").click()
+    recording = page.locator('.card[data-group="recording"]')
+    expect(recording.locator(".action-row")).to_have_count(1)
+    expect(recording.locator('[data-choose="recording"]')).to_contain_text("1 hidden")
+    # The server is shared by the suite: put the group back.
+    recording.locator('[data-choose="recording"]').click()
+    page.locator("#actionSheetReset").click()
+    expect(recording.locator(".action-row")).to_have_count(2)
