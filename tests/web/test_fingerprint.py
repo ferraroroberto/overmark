@@ -12,9 +12,13 @@ PAGE = "<!DOCTYPE html><title>page</title>"
 
 @pytest.fixture
 def static(tmp_path: Path) -> Path:
-    (tmp_path / "_vendored" / "toast").mkdir(parents=True)
-    (tmp_path / "app.js").write_text("import './_vendored/toast/toast.js';", encoding="utf-8")
-    (tmp_path / "_vendored" / "toast" / "toast.js").write_text("export {};", encoding="utf-8")
+    (tmp_path / "_vendored" / "surfaces" / "toast").mkdir(parents=True)
+    (tmp_path / "app.js").write_text(
+        "import './_vendored/surfaces/toast/toast.js';", encoding="utf-8"
+    )
+    (tmp_path / "_vendored" / "surfaces" / "toast" / "toast.js").write_text(
+        "export {};", encoding="utf-8"
+    )
     return tmp_path
 
 
@@ -37,7 +41,7 @@ def test_an_edited_page_changes_the_etag(static: Path) -> None:
 def test_a_changed_module_the_page_never_names_changes_the_etag(static: Path) -> None:
     fingerprint = StaticFingerprint(static)
     before = fingerprint.etag("abc1234", PAGE)
-    module = static / "_vendored" / "toast" / "toast.js"
+    module = static / "_vendored" / "surfaces" / "toast" / "toast.js"
     stamp = module.stat().st_mtime_ns
     module.write_text("export const x = 1;", encoding="utf-8")
     os.utime(module, ns=(stamp + 10**9, stamp + 10**9))

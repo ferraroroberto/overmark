@@ -2,7 +2,7 @@
 // hotkey spelling and capture, the sprite glyphs and the sheets' close and toast hooks. app.js,
 // layouts.js, scenes.js and presenter.js import them.
 
-import { requestSignIn } from '/static/_vendored/sign-in/sign-in.js';
+import { requestSignIn } from '/static/_vendored/access/sign-in/sign-in.js';
 
 export const $ = (id) => document.getElementById(id);
 

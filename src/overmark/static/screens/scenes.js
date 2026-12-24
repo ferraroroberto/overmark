@@ -2,8 +2,8 @@
 // per scene that opens its sheet, and the sheet's step editor. Runs go to /api/scenes; edits go
 // to /api/layouts with the rest of layouts.json, through layouts.js.
 
-import { createRowMenu } from '/static/_vendored/row-menu/row-menu.js';
-import { showToast } from '/static/_vendored/toast/toast.js';
+import { createRowMenu } from '/static/_vendored/controls/row-menu/row-menu.js';
+import { showToast } from '/static/_vendored/surfaces/toast/toast.js';
 import { $, api, captureHotkey, comboText, glyph, sheetToast, showCombo, wireClose } from '/static/common.js';
 import { currentLayouts, onLayouts, sendLayouts } from '/static/screens/layouts.js';
 

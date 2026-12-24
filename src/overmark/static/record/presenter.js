@@ -2,7 +2,7 @@
 // list and its sheet, and the Run and Undo rows with the last sweep's outcome. The cues and the
 // rules are settings, so they are saved through app.js's save(); a run goes to /api/sweep.
 
-import { showToast } from '/static/_vendored/toast/toast.js';
+import { showToast } from '/static/_vendored/surfaces/toast/toast.js';
 import { $, api, glyph, sheetToast, wireClose } from '/static/common.js';
 
 const STATUS_TEXT = { done: 'Done', skipped: 'Skipped', failed: 'Failed' };

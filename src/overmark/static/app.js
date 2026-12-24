@@ -4,15 +4,15 @@
 // so the page always shows what the running app holds. A refused save shows the server's
 // reason and puts the controls back.
 
-import { setSwitch } from '/static/_vendored/switch/switch.js';
-import { showToast } from '/static/_vendored/toast/toast.js';
-import { buildReadoutText } from '/static/_vendored/page-foot/page-foot.js';
-import { defaultFetchJson, defaultPostJson, initRestartSheet, openRestartSheet } from '/static/_vendored/page-foot/restart-sheet.js';
-import { initStartupUpdate } from '/static/_vendored/page-foot/startup-update.js';
-import { bindAutoUpdate } from '/static/_vendored/auto-update/auto-update.js';
-import { bindTextSize } from '/static/_vendored/text-size/text-size.js';
-import { bindSecuritySettings } from '/static/_vendored/security-settings/security-settings.js';
-import { initNavTabs } from '/static/_vendored/nav/nav-tabs.js';
+import { setSwitch } from '/static/_vendored/controls/switch/switch.js';
+import { showToast } from '/static/_vendored/surfaces/toast/toast.js';
+import { buildReadoutText } from '/static/_vendored/shell/page-foot/page-foot.js';
+import { defaultFetchJson, defaultPostJson, initRestartSheet, openRestartSheet } from '/static/_vendored/shell/page-foot/restart-sheet.js';
+import { initStartupUpdate } from '/static/_vendored/shell/page-foot/startup-update.js';
+import { bindAutoUpdate } from '/static/_vendored/shell/auto-update/auto-update.js';
+import { bindTextSize } from '/static/_vendored/shell/text-size/text-size.js';
+import { bindSecuritySettings } from '/static/_vendored/access/security-settings/security-settings.js';
+import { initNavTabs } from '/static/_vendored/shell/nav/nav-tabs.js';
 import { $, api, captureHotkey, comboText, glyph, setBlocked, sheetToast, showCombo, wireClose } from '/static/common.js';
 import { bindLayouts, loadLayouts } from '/static/screens/layouts.js';
 import { bindPresenter, renderPresenter } from '/static/record/presenter.js';
