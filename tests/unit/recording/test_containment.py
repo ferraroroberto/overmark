@@ -59,7 +59,7 @@ def test_child_ends_when_the_parent_is_killed_mid_recording(tmp_path: Path) -> N
     kernel32 = _kernel32()
     script = tmp_path / "parent.py"
     script.write_text(PARENT, encoding="utf-8")
-    src = str(Path(__file__).resolve().parents[2] / "src")
+    src = str(Path(__file__).resolve().parents[3] / "src")
     parent = subprocess.Popen(
         [sys.executable, str(script), str(tmp_path)],
         stdout=subprocess.PIPE,
