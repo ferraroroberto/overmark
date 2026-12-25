@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 PROBE = Path(__file__).with_name("_excluded_window_probe.py")
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="the grab is Windows GDI")

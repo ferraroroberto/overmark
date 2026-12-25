@@ -16,7 +16,7 @@ The screenshot runs inside the tray process: the hotkey (`hotkey.screenshot`) or
 
 ## Capture
 
-`snap/capture.py` copies the whole virtual screen once through GDI (`BitBlt` with `CAPTUREBLT`, so the layered ink overlays are in it), with ctypes and no extra package. Overmark is per-monitor DPI aware, so the copy and every coordinate are physical pixels on scaled and unscaled monitors alike; a monitor left of or above the primary has a negative origin. A window marked excluded from capture (the toolbar, the cheat-sheet, the recording chip) is left out of the copy by Windows, which `tests/snap/test_snap_capture.py` checks on the real desktop against a visible control.
+`snap/capture.py` copies the whole virtual screen once through GDI (`BitBlt` with `CAPTUREBLT`, so the layered ink overlays are in it), with ctypes and no extra package. Overmark is per-monitor DPI aware, so the copy and every coordinate are physical pixels on scaled and unscaled monitors alike; a monitor left of or above the primary has a negative origin. A window marked excluded from capture (the toolbar, the cheat-sheet, the recording chip) is left out of the copy by Windows, which `tests/unit/snap/test_snap_capture.py` checks on the real desktop against a visible control.
 
 A monitor whose part of the grab is pure black is a capture Windows refused (a protected window, a locked session), not a dark screen. One such monitor is logged and the overlay still opens; when every monitor is black, no overlay is shown and a tray notification says so.
 
