@@ -59,6 +59,7 @@ function render() {
     const card = document.createElement('section');
     card.className = 'card settings-group';
     card.dataset.group = group.id;
+    card.dataset.surface = 'actions.group';
     card.setAttribute('aria-labelledby', heading.id);
     card.append(...group.items.filter((item) => item.shown).map(actionRow), chooseRow(group));
     return [heading, card];

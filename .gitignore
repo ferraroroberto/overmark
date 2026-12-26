@@ -29,3 +29,5 @@ webapp/certificates/
 layouts.json
 layouts.json.tmp
 layouts.json.unreadable-*
+# Generated from docs/ux-surfaces.yaml (the UX surface ratchet refuses a committed copy)
+docs/ux-surface-map.md
