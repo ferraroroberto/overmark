@@ -1,0 +1,727 @@
+# UX surface map: the single source for docs/ux-surface-map.md.
+#
+# Every tab, Settings group, sheet, menu and toast a person can reach on the settings page, one
+# entry per surface. The convention is project-scaffolding's docs/ux-surface-map.md. Edit this
+# file; the page is generated from it, git-ignored and never committed.
+# `python -m fleet_ratchets.ux_surface_map` writes it locally to read the diagrams.
+#
+# A change that adds, removes, renames or reshapes a user-visible surface updates its entry here
+# in the same change and adds or removes the matching `data-surface` attribute in the code.
+
+app: overmark
+
+notes: >
+  The settings page served by the tray (port 8467), a five-tab app: a floating bottom-tab pill on a phone,
+  a top control on a PC and a left rail on a wide window. The tray menu, the toolbar, the drawing overlays
+  and the other native windows are Qt, carry no data-surface and are not listed here; the README describes
+  them. Every change is saved as it is made. A tab has a deep link (/#draw and so on); without one the page
+  opens the tab last used. Theme, text size and tab are kept in the browser.
+
+walk:
+  date: 2026-12-26
+  build: 96a9df4
+  widths: [390, 1280]
+  themes: [light]
+
+areas:
+  - id: chrome
+    title: App chrome
+  - id: shared
+    title: Shared sheets
+    notes: Sheets opened from more than one tab.
+  - id: draw
+    title: Draw
+    notes: The default tab.
+  - id: record
+    title: Record
+  - id: screens
+    title: Screens
+  - id: actions
+    title: Actions
+  - id: general
+    title: General
+
+surfaces:
+  - id: settings.page
+    area: chrome
+    title: Settings page
+    root: data-surface
+    walk:
+      state: initial
+    reach:
+      - Settings in the tray menu or on the toolbar
+      - "http://127.0.0.1:8467/"
+    holds:
+      - the open tab
+      - the build line at the foot
+    does:
+      - the sun or moon button in each tab header switches light and dark
+      - the build line opens the restart sheet
+    states:
+      - "loading: busy until the settings are read"
+      - "settings not read: an error toast that stays"
+    links:
+      - to: app.restart-sheet
+        via: Build line
+
+  - id: chrome.nav
+    area: chrome
+    title: Tabs
+    root: data-surface
+    walk:
+      state: initial
+    reach:
+      - always on screen
+      - hidden while a sheet is open
+    holds:
+      - Draw, Record, Screens, Actions, General
+    does:
+      - switches the tab and writes its deep link
+    links:
+      - to: settings.draw
+        via: Draw
+      - to: settings.record
+        via: Record
+      - to: settings.screens
+        via: Screens
+      - to: settings.actions
+        via: Actions
+      - to: settings.general
+        via: General
+
+  - id: settings.toast
+    area: chrome
+    title: Toast
+    root: data-surface
+    walk:
+      from: draw.drawing
+      trigger: '[data-path="fade.enabled"]'
+    reach:
+      - after a save, a run or a refusal
+    holds:
+      - "Saved, what ran, or the server's reason for refusing"
+    states:
+      - a refusal while a sheet is open shows inside the sheet
+
+  - id: app.restart-sheet
+    area: chrome
+    title: Restart sheet
+    root: data-surface
+    walk:
+      from: settings.page
+      trigger: "#buildReadout"
+    reach:
+      - the build line
+      - Restart now in the password sheet
+    holds:
+      - the running build and the update check
+    does:
+      - Restart, or Pull and restart when the checkout is only behind
+    states:
+      - answers this PC only
+
+  - id: app.startup-update
+    area: chrome
+    title: Update toast
+    root: data-surface
+    walk:
+      state: update-pending
+    reach:
+      - shows by itself when the start-up check finds an update
+    does:
+      - Pull and restart, or Restart when it was already pulled
+    links:
+      - to: app.restart-sheet
+        via: Pull and restart
+
+  - id: shared.login
+    area: chrome
+    title: Sign-in
+    root: data-surface
+    walk:
+      state: signed-out
+    reach:
+      - shows by itself on another device that is not signed in
+    holds:
+      - the app password field
+    states:
+      - a wrong password; after five, a growing wait
+    why: this PC never signs in
+
+  - id: settings.hotkey
+    area: shared
+    title: Hotkey sheet
+    root: data-surface
+    walk:
+      from: general.hotkeys
+      trigger: '[data-hotkey="toggle_draw"]'
+    reach:
+      - a hotkey row on Draw, Record, Screens or General
+    holds:
+      - the box that captures the pressed combination
+    does:
+      - Clear removes an optional hotkey
+      - Done saves
+    states:
+      - a clash, an AltGr character or a key another app holds is refused
+
+  - id: settings.text
+    area: shared
+    title: Text sheet
+    root: data-surface
+    walk:
+      from: record.file
+      trigger: '[data-text="recording.folder"]'
+    reach:
+      - "Folder, Name or ffmpeg on Record"
+      - Folder or File prefix on Screens
+    holds:
+      - one text field with its hint
+    does:
+      - "Browse on this PC picks a folder (folder rows only)"
+      - Done saves
+
+  - id: settings.draw
+    area: draw
+    title: Draw tab
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="draw"]'
+    reach:
+      - the Draw tab
+      - /#draw
+    holds:
+      - Drawing, Presets and Preset hotkeys
+
+  - id: draw.drawing
+    area: draw
+    title: Drawing
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="draw"]'
+    holds:
+      - "Cover all screens, Toolbar unfolds, Folding the toolbar hides ink, Fade ink after a delay, Fade delay"
+    states:
+      - Fade delay shows only while fading is on
+
+  - id: draw.presets
+    area: draw
+    title: Presets
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="draw"]'
+    holds:
+      - seven presets with colour and thickness
+    does:
+      - a row opens the preset sheet
+    links:
+      - to: settings.preset
+        via: A preset row
+
+  - id: settings.preset
+    area: draw
+    title: Preset sheet
+    root: data-surface
+    walk:
+      from: draw.presets
+      trigger: "#presetList .settings-row:first-child"
+    holds:
+      - "Name, Colour, Thickness, Transparent, Transparency, Dark outline, Outline"
+    does:
+      - Done saves
+    states:
+      - Transparency and Outline show only while their switch is on
+
+  - id: draw.preset-hotkeys
+    area: draw
+    title: Preset hotkeys
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="draw"]'
+    holds:
+      - one optional hotkey per preset
+    links:
+      - to: settings.hotkey
+        via: A preset row
+
+  - id: settings.record
+    area: record
+    title: Record tab
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="record"]'
+    reach:
+      - the Record tab
+      - /#record
+    holds:
+      - "Recording, Recording file, Recording audio, Presenter panes and Share-safe sweep"
+
+  - id: record.recording
+    area: record
+    title: Recording
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="record"]'
+    holds:
+      - "Screen, Show the pointer, Include the ink, Frame rate, Capture method"
+    states:
+      - a chosen screen that is gone reads as not connected
+
+  - id: record.file
+    area: record
+    title: Recording file
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="record"]'
+    holds:
+      - "Folder, Name, Format, Quality, Bitrate"
+    links:
+      - to: settings.text
+        via: Folder or Name
+
+  - id: record.audio
+    area: record
+    title: Recording audio
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="record"]'
+    holds:
+      - "Record the microphone, Microphone, Record system audio, Output, ffmpeg"
+    states:
+      - Microphone and Output show only while their switch is on
+      - system audio is disabled when no output device is found
+    links:
+      - to: settings.text
+        via: ffmpeg
+
+  - id: record.presenter
+    area: record
+    title: Presenter panes
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="record"]'
+    holds:
+      - "Presenter timer, Timer length, Cue card, Cues"
+    links:
+      - to: settings.hotkey
+        via: Presenter timer or Cue card
+      - to: settings.cue-sheet
+        via: Cues
+
+  - id: settings.cue-sheet
+    area: record
+    title: Cues sheet
+    root: data-surface
+    walk:
+      from: record.presenter
+      trigger: "#cuesRow"
+    holds:
+      - the cue card's text
+    does:
+      - Done saves
+
+  - id: record.sweep-rules
+    area: record
+    title: Share-safe sweep
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="record"]'
+    holds:
+      - "Run the sweep now, Undo the sweep, Sweep before recording, Sweep hotkey, the rules, Add a rule"
+    states:
+      - Add a rule is hidden at twenty rules
+    links:
+      - to: settings.sweep
+        via: Run the sweep now
+      - to: settings.sweep-rule
+        via: A rule or Add a rule
+      - to: settings.hotkey
+        via: Sweep hotkey
+
+  - id: settings.sweep
+    area: record
+    title: Last sweep
+    root: data-surface
+    walk:
+      from: record.sweep-rules
+      trigger: "#sweepRunRow"
+    reach:
+      - appears under the rules once a sweep is run from the page
+    holds:
+      - "each rule as done, skipped or failed, with its reason"
+
+  - id: settings.sweep-rule
+    area: record
+    title: Sweep rule sheet
+    root: data-surface
+    walk:
+      from: record.sweep-rules
+      trigger: '#sweepList [data-rule="0"]'
+    holds:
+      - "Action, Program, Title"
+    does:
+      - Done saves
+      - Delete asks for a second click
+    states:
+      - "new rule: no Delete"
+      - Program and Title show only for Minimise windows
+
+  - id: settings.screens
+    area: screens
+    title: Screens tab
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="screens"]'
+    reach:
+      - the Screens tab
+      - /#screens
+    holds:
+      - "Screenshot, Screenshot file, Windows, Window hotkeys, Display profiles, Workspaces, Scenes and Layouts file"
+
+  - id: screens.screenshot
+    area: screens
+    title: Screenshot
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="screens"]'
+    holds:
+      - "Region screenshot, Hotkey, Annotate hotkey, Hold to capture, Show the loupe, Copy to the clipboard, Copy the file too"
+    states:
+      - Copy the file too shows only while copying to the clipboard
+    links:
+      - to: settings.hotkey
+        via: Hotkey or Annotate hotkey
+
+  - id: screens.screenshot-file
+    area: screens
+    title: Screenshot file
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="screens"]'
+    holds:
+      - "Folder, File prefix, File format, JPEG quality"
+    states:
+      - JPEG quality shows only for JPEG
+    links:
+      - to: settings.text
+        via: Folder or File prefix
+
+  - id: screens.windows
+    area: screens
+    title: Windows
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="screens"]'
+    holds:
+      - "Pin and snap windows, Border on pinned windows, Grid columns, Grid rows"
+
+  - id: screens.window-hotkeys
+    area: screens
+    title: Window hotkeys
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="screens"]'
+    holds:
+      - "one optional hotkey each for pin, the snaps, the next and previous screen and distribute"
+    links:
+      - to: settings.hotkey
+        via: A row
+
+  - id: screens.profiles
+    area: screens
+    title: Display profiles
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="screens"]'
+    holds:
+      - the saved profiles and Save the screens as a profile
+    states:
+      - "none saved: only the save row"
+      - the save row is hidden at nine profiles
+    links:
+      - to: settings.profile
+        via: A profile or Save the screens as a profile
+
+  - id: settings.profile
+    area: screens
+    title: Display profile sheet
+    root: data-surface
+    walk:
+      from: screens.profiles
+      trigger: '#profileList [data-profile="0"]'
+    holds:
+      - "Name, Hotkey and the saved screens"
+    does:
+      - "Apply now, Save the screens into it, Done"
+      - Delete asks for a second click
+    states:
+      - "new profile: the name and Save the screens only"
+
+  - id: screens.workspaces
+    area: screens
+    title: Workspaces
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="screens"]'
+    holds:
+      - the saved workspaces and Save the open windows as a workspace
+    states:
+      - "none saved: only the save row"
+      - the save row is hidden at nine workspaces
+    links:
+      - to: settings.workspace
+        via: A workspace or Save the open windows
+
+  - id: settings.workspace
+    area: screens
+    title: Workspace sheet
+    root: data-surface
+    walk:
+      from: screens.workspaces
+      trigger: '#workspaceList [data-workspace="0"]'
+    holds:
+      - "Name, Hotkey, Move open windows, Wait for each app, each window's title and arguments"
+    does:
+      - "Apply now, Save the open windows into it, Done"
+      - the bin on a window leaves it out
+      - Delete asks for a second click
+    states:
+      - "new workspace: the name and Save the open windows only"
+
+  - id: settings.scenes
+    area: screens
+    title: Scene buttons
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="screens"]'
+    reach:
+      - the top of the Scenes group
+    holds:
+      - one large button per scene with its last run
+    does:
+      - runs the scene
+    states:
+      - hidden when there is no scene
+      - "running, or finished with a failure"
+    why: the phone's way to run a scene
+
+  - id: screens.scene-list
+    area: screens
+    title: Scenes
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="screens"]'
+    holds:
+      - the scenes and New scene
+    states:
+      - New scene is hidden at nine scenes
+    links:
+      - to: settings.scene
+        via: A scene or New scene
+
+  - id: settings.scene
+    area: screens
+    title: Scene sheet
+    root: data-surface
+    walk:
+      from: screens.scene-list
+      trigger: '#sceneList [data-scene="0"]'
+    holds:
+      - "Name, Hotkey, the steps, the last run"
+    does:
+      - "Add a step, Run now, Done"
+      - Delete asks for a second click
+    states:
+      - "new scene: no last run, Run now or Delete"
+      - "a step naming a missing profile or workspace says not found"
+    links:
+      - to: settings.scene-step-menu
+        via: A step's kebab
+
+  - id: settings.scene-step-menu
+    area: screens
+    title: Scene step menu
+    root: data-surface
+    walk:
+      from: settings.scene
+      trigger: "#sceneSteps li:first-child .icon-button"
+    holds:
+      - "Move up, Move down, Remove step"
+
+  - id: screens.layouts-file
+    area: screens
+    title: Layouts file
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="screens"]'
+    holds:
+      - Export layouts.json and Import layouts.json
+    does:
+      - Import replaces every profile, workspace and scene
+
+  - id: settings.actions
+    area: actions
+    title: Actions tab
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="actions"]'
+    reach:
+      - the Actions tab
+      - /#actions
+    holds:
+      - one card per toolbar menu
+
+  - id: actions.group
+    area: actions
+    title: Action group
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="actions"]'
+    holds:
+      - "the Drawing, Recording and Screen actions with their keys, one card each, then Choose and order"
+    does:
+      - a row runs the action on this PC
+    states:
+      - an action that cannot run now says why
+    links:
+      - to: settings.action-menu
+        via: Choose and order
+
+  - id: settings.action-menu
+    area: actions
+    title: Choose and order sheet
+    root: data-surface
+    walk:
+      from: actions.group
+      trigger: '[data-choose="recording"]'
+    holds:
+      - a switch and up and down arrows per action
+    does:
+      - "Show all, default order"
+      - Done saves
+
+  - id: settings.general
+    area: general
+    title: General tab
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="general"]'
+    reach:
+      - the General tab
+      - /#general
+    holds:
+      - "Hotkeys, Keep-awake, Display, Security, Settings file and About"
+
+  - id: general.hotkeys
+    area: general
+    title: Hotkeys
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="general"]'
+    holds:
+      - "Key preset, Draw on and off, Start and stop recording, Pause and resume, Action palette, Keys while drawing"
+    states:
+      - a preset that left keys out names them under the card
+    links:
+      - to: settings.hotkey
+        via: A hotkey row
+      - to: settings.draw-keys
+        via: Keys while drawing
+
+  - id: settings.draw-keys
+    area: general
+    title: Keys while drawing sheet
+    root: data-surface
+    walk:
+      from: general.hotkeys
+      trigger: "#keysRow"
+    holds:
+      - each in-draw key, read-only
+
+  - id: general.awake
+    area: general
+    title: Keep-awake
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="general"]'
+    holds:
+      - "Keep the display awake, Method, Nudge after idle, Nudge distance"
+    states:
+      - the two nudge rows show only for the nudge method
+
+  - id: general.display
+    area: general
+    title: Display
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="general"]'
+    holds:
+      - "Text size: Small, Default, Large"
+
+  - id: shared.security
+    area: general
+    title: Security
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="general"]'
+    holds:
+      - Password and Access
+    states:
+      - "Password: Set or Not set; Access says where the page can be opened from"
+    links:
+      - to: shared.set-password
+        via: Password
+
+  - id: shared.set-password
+    area: general
+    title: Set password sheet
+    root: data-surface
+    walk:
+      from: shared.security
+      trigger: "#securityPasswordRow"
+    holds:
+      - the new password, typed twice
+    does:
+      - Save
+      - "Restart now, after the first password"
+    links:
+      - to: app.restart-sheet
+        via: Restart now
+
+  - id: general.settings-file
+    area: general
+    title: Settings file
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="general"]'
+    holds:
+      - "Export settings, Import settings, Undo the last import"
+    states:
+      - Undo shows only after an import
+    links:
+      - to: settings.file-import
+        via: Import settings
+
+  - id: settings.file-import
+    area: general
+    title: Import settings sheet
+    root: data-surface
+    walk:
+      state: settings-file-chosen
+    reach:
+      - "Import settings, then a valid file"
+    holds:
+      - what the file replaces
+    does:
+      - Import
+    states:
+      - a file that fails the checks gets a toast and no sheet
+
+  - id: general.about
+    area: general
+    title: About
+    root: data-surface
+    walk:
+      trigger: '.tabs .tab[data-tab="general"]'
+    holds:
+      - Build and Update automatically

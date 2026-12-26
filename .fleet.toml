@@ -49,6 +49,7 @@ request_budget_ratchet_doc = { src = "docs/ratchets/web/request-budget-ratchet.m
 runtime_write_ratchet_doc = { src = "docs/ratchets/safety/runtime-write-ratchet.md", sha = "8720322", dest = "docs/ratchets/safety/runtime-write-ratchet.md" }
 static_ratchet_doc = { src = "docs/ratchets/code/static-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/static-ratchet.md" }
 structure_ratchet_doc = { src = "docs/ratchets/code/structure-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/structure-ratchet.md" }
+ux_surface_ratchet_doc = { src = "docs/ratchets/web/ux-surface-ratchet.md", sha = "9a575a4", dest = "docs/ratchets/web/ux-surface-ratchet.md" }
 
 # What setup.bat (src/installer.py) installs and checks. No registries and no autostart: config.json
 # and layouts.json are the local files, and starting at log on is a manual shortcut (docs/install.md).
@@ -148,6 +149,11 @@ secret_helpers = ["src/password.py"]
 enabled = true
 # Both answer with a per-user system folder (app data, Videos, Pictures), never the checkout.
 safe_calls = ["data_dir", "writableLocation"]
+
+[ux_surface_ratchet]
+enabled  = true
+baseline = ".ratchets/ux-surface.json"
+paths    = ["src/overmark/static/**"]
 
 [request_budget_ratchet]
 enabled = true

@@ -52,7 +52,7 @@
 <body class="settings-page">
 <!-- icons-sprite -->
 
-<nav class="tabs" role="tablist" aria-label="Settings sections" data-active-tab="draw">
+<nav class="tabs" role="tablist" aria-label="Settings sections" data-active-tab="draw" data-surface="chrome.nav">
   <button id="tabDraw" type="button" class="tab active" data-tab="draw" role="tab" aria-selected="true" aria-controls="paneDraw" data-track="settings.tab-draw">
     <svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><use href="#i-pencil"></use></svg>
     <span class="tab-label">Draw</span>
@@ -85,7 +85,7 @@
     </header>
     <div class="settings-page-body">
       <h2 class="settings-group-label" id="groupDrawing">Drawing</h2>
-      <section class="card settings-group" aria-labelledby="groupDrawing">
+      <section class="card settings-group" aria-labelledby="groupDrawing" data-surface="draw.drawing">
         <label class="settings-row">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
           <span class="settings-row-text">
@@ -128,11 +128,11 @@
       <p class="settings-footnote">Ink shows in OBS Display Capture (a whole monitor). Window Capture of another application does not include it.</p>
 
       <h2 class="settings-group-label" id="groupPresets">Presets</h2>
-      <section class="card settings-group" id="presetList" aria-labelledby="groupPresets"></section>
+      <section class="card settings-group" id="presetList" aria-labelledby="groupPresets" data-surface="draw.presets"></section>
       <p class="settings-footnote">Keys 1 to 7 pick a preset while drawing.</p>
 
       <h2 class="settings-group-label" id="groupPresetHotkeys">Preset hotkeys</h2>
-      <section class="card settings-group" id="presetHotkeyList" aria-labelledby="groupPresetHotkeys"></section>
+      <section class="card settings-group" id="presetHotkeyList" aria-labelledby="groupPresetHotkeys" data-surface="draw.preset-hotkeys"></section>
       <p class="settings-footnote">A preset hotkey works in any application: it picks the preset and starts drawing. None is set until you set one.</p>
     </div>
   </section>
@@ -146,7 +146,7 @@
     </header>
     <div class="settings-page-body">
       <h2 class="settings-group-label" id="groupRecording">Recording</h2>
-      <section class="card settings-group" aria-labelledby="groupRecording">
+      <section class="card settings-group" aria-labelledby="groupRecording" data-surface="record.recording">
         <label class="settings-row">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
           <span class="settings-row-label">Screen</span>
@@ -179,7 +179,7 @@
       <p class="settings-footnote">Pause ends the current part of the video and resume starts the next; about a second around each pause is not recorded. The parts are joined into one file on stop.</p>
 
       <h2 class="settings-group-label" id="groupFile">Recording file</h2>
-      <section class="card settings-group" aria-labelledby="groupFile">
+      <section class="card settings-group" aria-labelledby="groupFile" data-surface="record.file">
         <button type="button" class="settings-row" aria-haspopup="dialog" data-text="recording.folder" data-title="Recording folder" data-placeholder="Videos\Overmark" data-browse="true" data-track="settings.rec-folder">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-folder"></use></svg>
           <span class="settings-row-label">Folder</span>
@@ -219,7 +219,7 @@
       <p class="settings-footnote" id="nameFootnote">Existing files are never overwritten: -2, -3 and so on are added.</p>
 
       <h2 class="settings-group-label" id="groupAudio">Recording audio</h2>
-      <section class="card settings-group" aria-labelledby="groupAudio">
+      <section class="card settings-group" aria-labelledby="groupAudio" data-surface="record.audio">
         <label class="settings-row">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mic"></use></svg>
           <span class="settings-row-label">Record the microphone</span>
@@ -252,7 +252,7 @@
       </section>
 
       <h2 class="settings-group-label" id="groupPresenter">Presenter panes</h2>
-      <section class="card settings-group" aria-labelledby="groupPresenter">
+      <section class="card settings-group" aria-labelledby="groupPresenter" data-surface="record.presenter">
         <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="presenter_timer" data-optional="true" data-title="Presenter timer hotkey" data-track="settings.hotkey-timer">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-timer"></use></svg>
           <span class="settings-row-text">
@@ -289,7 +289,7 @@
       <p class="settings-footnote">Only you see them: screenshots, recordings and screen shares leave both out. They sit in the top-left corner of the screen under the pointer and clicks go through them. The timer turns amber in its last minute, then red and counts the time over.</p>
 
       <h2 class="settings-group-label" id="groupSweep">Share-safe sweep</h2>
-      <section class="card settings-group" id="sweepList" aria-labelledby="groupSweep">
+      <section class="card settings-group" id="sweepList" aria-labelledby="groupSweep" data-surface="record.sweep-rules">
         <button type="button" class="settings-row" id="sweepRunRow" data-track="settings.sweep-run">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-eye-off"></use></svg>
           <span class="settings-row-text">
@@ -341,7 +341,7 @@
     </header>
     <div class="settings-page-body">
       <h2 class="settings-group-label" id="groupSnap">Screenshot</h2>
-      <section class="card settings-group" aria-labelledby="groupSnap">
+      <section class="card settings-group" aria-labelledby="groupSnap" data-surface="screens.screenshot">
         <label class="settings-row">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-camera"></use></svg>
           <span class="settings-row-text">
@@ -398,7 +398,7 @@
       <p class="settings-footnote">Click one corner, move, click again. W picks the window under the pointer. Arrow keys move the pointer one pixel, Shift and an arrow ten. Esc or a right-click cancels. After the annotate hotkey, draw with the in-draw keys, then Enter saves.</p>
 
       <h2 class="settings-group-label" id="groupSnapFile">Screenshot file</h2>
-      <section class="card settings-group" aria-labelledby="groupSnapFile">
+      <section class="card settings-group" aria-labelledby="groupSnapFile" data-surface="screens.screenshot-file">
         <button type="button" class="settings-row" aria-haspopup="dialog" data-text="snap.folder" data-title="Screenshot folder" data-placeholder="Pictures\Overmark" data-browse="true" data-track="settings.snap-folder">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-folder"></use></svg>
           <span class="settings-row-label">Folder</span>
@@ -427,7 +427,7 @@
       <p class="settings-footnote">Files are named prefix_date_time.jpg or .png; an existing file is never overwritten.</p>
 
       <h2 class="settings-group-label" id="groupWindows">Windows</h2>
-      <section class="card settings-group" aria-labelledby="groupWindows">
+      <section class="card settings-group" aria-labelledby="groupWindows" data-surface="screens.windows">
         <label class="settings-row">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
           <span class="settings-row-text">
@@ -459,11 +459,11 @@
       </section>
 
       <h2 class="settings-group-label" id="groupWindowKeys">Window hotkeys</h2>
-      <section class="card settings-group" id="windowHotkeyList" aria-labelledby="groupWindowKeys"></section>
+      <section class="card settings-group" id="windowHotkeyList" aria-labelledby="groupWindowKeys" data-surface="screens.window-hotkeys"></section>
       <p class="settings-footnote">Press a snap hotkey again to step to its next place. A window running as administrator cannot be moved or pinned: Overmark names it instead.</p>
 
       <h2 class="settings-group-label" id="groupProfiles">Display profiles</h2>
-      <section class="card settings-group" id="profileList" aria-labelledby="groupProfiles">
+      <section class="card settings-group" id="profileList" aria-labelledby="groupProfiles" data-surface="screens.profiles">
         <button type="button" class="settings-row" id="profileNewRow" aria-haspopup="dialog" data-track="settings.profile-new">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
           <span class="settings-row-text">
@@ -476,7 +476,7 @@
       <p class="settings-footnote">Applying a profile asks to keep it and goes back after 15 seconds. A profile finds its screens by their EDID, whichever port or dock they are on. Display changes do not work inside a Remote Desktop session.</p>
 
       <h2 class="settings-group-label" id="groupWorkspaces">Workspaces</h2>
-      <section class="card settings-group" id="workspaceList" aria-labelledby="groupWorkspaces">
+      <section class="card settings-group" id="workspaceList" aria-labelledby="groupWorkspaces" data-surface="screens.workspaces">
         <button type="button" class="settings-row" id="workspaceNewRow" aria-haspopup="dialog" data-track="settings.workspace-new">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
           <span class="settings-row-text">
@@ -490,7 +490,7 @@
 
       <h2 class="settings-group-label" id="groupScenes">Scenes</h2>
       <div class="scene-pads" id="scenePads" data-surface="settings.scenes" aria-label="Run a scene" hidden></div>
-      <section class="card settings-group" id="sceneList" aria-labelledby="groupScenes">
+      <section class="card settings-group" id="sceneList" aria-labelledby="groupScenes" data-surface="screens.scene-list">
         <button type="button" class="settings-row" id="sceneNewRow" aria-haspopup="dialog" data-track="settings.scene-new">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
           <span class="settings-row-text">
@@ -503,7 +503,7 @@
       <p class="settings-footnote">Tap a scene above to run it. Each step ends done, skipped or failed with its reason, and a failed step does not stop the ones after it. Other apps run a scene by name with <code>POST /api/scenes/&lt;name&gt;/run</code>; the README shows how.</p>
 
       <h2 class="settings-group-label" id="groupLayoutsFile">Layouts file</h2>
-      <section class="card settings-group" aria-labelledby="groupLayoutsFile">
+      <section class="card settings-group" aria-labelledby="groupLayoutsFile" data-surface="screens.layouts-file">
         <a class="settings-row" id="profileExportRow" href="/api/layouts/export" download="layouts.json" data-track="settings.profile-export">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-download"></use></svg>
           <span class="settings-row-label">Export layouts.json</span>
@@ -542,7 +542,7 @@
     </header>
     <div class="settings-page-body">
       <h2 class="settings-group-label" id="groupHotkeys">Hotkeys</h2>
-      <section class="card settings-group" aria-labelledby="groupHotkeys">
+      <section class="card settings-group" aria-labelledby="groupHotkeys" data-surface="general.hotkeys">
         <label class="settings-row">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-keyboard"></use></svg>
           <span class="settings-row-text">
@@ -589,7 +589,7 @@
       <p class="settings-footnote" id="keyPresetNote" hidden></p>
 
       <h2 class="settings-group-label" id="groupAwake">Keep-awake</h2>
-      <section class="card settings-group" aria-labelledby="groupAwake">
+      <section class="card settings-group" aria-labelledby="groupAwake" data-surface="general.awake">
         <label class="settings-row">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-sun"></use></svg>
           <span class="settings-row-text">
@@ -623,7 +623,7 @@
       </section>
 
       <h2 class="settings-group-label" id="groupDisplay">Display</h2>
-      <section class="card settings-group" aria-labelledby="groupDisplay">
+      <section class="card settings-group" aria-labelledby="groupDisplay" data-surface="general.display">
         <div class="settings-row">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-scan-text"></use></svg>
           <span class="settings-row-label">Text size</span>
@@ -653,7 +653,7 @@
       </section>
 
       <h2 class="settings-group-label" id="groupSettingsFile">Settings file</h2>
-      <section class="card settings-group" aria-labelledby="groupSettingsFile">
+      <section class="card settings-group" aria-labelledby="groupSettingsFile" data-surface="general.settings-file">
         <a class="settings-row" id="settingsFileExportRow" href="/api/settings-file/export" download="overmark-settings.json" data-track="settings.file-export">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-download"></use></svg>
           <span class="settings-row-text">
@@ -679,7 +679,7 @@
       </section>
 
       <h2 class="settings-group-label" id="groupAbout">About</h2>
-      <section class="card settings-group" aria-labelledby="groupAbout">
+      <section class="card settings-group" aria-labelledby="groupAbout" data-surface="general.about">
         <div class="settings-row">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-info"></use></svg>
           <span class="settings-row-label">Build</span>
@@ -709,6 +709,6 @@
 
 <!-- sheets -->
 
-<div id="toast" class="toast" hidden></div>
+<div id="toast" class="toast" data-surface="settings.toast" hidden></div>
 </body>
 </html>
