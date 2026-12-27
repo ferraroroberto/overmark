@@ -16,24 +16,25 @@ Overmark's own Qt chrome (toolbar pill and handle, cheat-sheet, recording chip, 
 
 | Spec token | Qt use |
 |---|---|
-| `card` | toolbar pill, cheat-sheet, recording chip, display-profile prompt, tooltips |
-| `border` | the hairline round the pill, cheat-sheet, chip and prompt; ghost-button border |
-| `border-muted` | menu separator; dark control fill |
-| `canvas-subtle` | light control fill; tray-menu surface (row-menu); disabled button |
+| `card` | toolbar pill, recording chip, display-profile prompt, tooltips |
+| `border` | the hairline round the pill, menus, cheat-sheet, chip and prompt; menu separator and column rule; ghost-button border |
+| `border-muted` | dark control fill; dark menu and cheat-sheet surface |
+| `canvas-subtle` | light control fill; light menu and cheat-sheet surface; disabled button |
 | `fg` / `fg-muted` | text and secondary text; icon glyph on hover / at rest |
 | `accent` | focus ring, selected-swatch ring |
 | `accent-fill` + `accent-fg` | the Draw toggle while drawing; the prompt's Keep button |
-| `accent-soft` + `accent-text` (+ `accent-border-soft`) | selected tool, menu hover |
+| `accent-soft` + `accent-text` (+ `accent-border-soft`) | selected tool; `accent-soft` alone is the menu's highlighted row |
 | `accent-border-strong` | the primary button's hairline |
 | `control-border` | input boundaries, swatch rim, scrollbar handle |
 | `danger` | the recording dot |
+| `danger-text` | the tray menu's Quit row |
 
 ## Type, spacing, shapes
 
 | Spec | Qt |
 |---|---|
 | `body-sm`, `label` (14px, 400 / 600) | default text, button and tab labels, the chip |
-| `heading-md` (20px / 700) | cheat-sheet title, the prompt's question |
+| `heading-md` (20px / 700) | the prompt's question |
 | `spacing` xs 4 / sm 8 / md 16 / lg 24, gutter 12 | `SPACE_*`, `GUTTER` |
 | `rounded` sm 8 / md 12 / lg 16 | `RADIUS_*` |
 | `control.height` 36 | inputs, buttons, the recording chip |
@@ -41,9 +42,13 @@ Overmark's own Qt chrome (toolbar pill and handle, cheat-sheet, recording chip, 
 
 The font is Segoe UI, Windows' `system-ui` face.
 
+## Menus
+
+`theme/menu.py` is the one menu style (the design system's `row-menu`): the toolbar's group menus, the tray menu and its submenu are `RowMenu`s, and the cheat-sheet uses its surface and row measures for the three-column variant. A proxy style draws the rows because a style sheet cannot colour one item or the shortcut hint. The optional theme shadow is left off.
+
 ## Icons
 
-Lucide, 24×24 on a 2px stroke. `src/overmark/static/_vendored/shell/icons/icons-sprite.html` is the sprite from project-scaffolding's icon component, whose folder is vendored byte-for-byte and pinned in `.fleet.toml` `[vendored]`. The Qt side uses only the sprite; the settings page also loads the component's JS helper, which `row-menu` imports. `glyphs.py` reads the sprite; `icons.py` renders a glyph to a `QIcon` whose modes carry the icon-button states (rest `fg-muted`, hover `fg`, checked `accent-text`), so the button itself stays unpainted. A glyph the sprite lacks is added upstream and re-vendored, never defined here. Sizes follow `icons.size`: 16 inline (tray menu), 20 for the toolbar's standalone controls.
+Lucide, 24×24 on a 2px stroke. `src/overmark/static/_vendored/shell/icons/icons-sprite.html` is the sprite from project-scaffolding's icon component, whose folder is vendored byte-for-byte and pinned in `.fleet.toml` `[vendored]`. The Qt side uses only the sprite; the settings page also loads the component's JS helper, which `row-menu` imports. `glyphs.py` reads the sprite; `icons.py` renders a glyph to a `QIcon` whose modes carry the icon-button states (rest `fg-muted`, hover `fg`, checked `accent-text`), so the button itself stays unpainted. A glyph the sprite lacks is added upstream and re-vendored, never defined here. Sizes follow `icons.size`: 16 inline (menus and cheat-sheet), 20 for the toolbar's standalone controls.
 
 ## Tray icon
 
@@ -53,4 +58,4 @@ The fleet brand tile (project-scaffolding `brand_gen`): the Lucide `pencil` mast
 
 - **Theme follows Windows.** The web contract asks for an in-app light/dark toggle; Overmark follows the system scheme and restyles live when it changes. A desktop overlay has no main view to host the toggle.
 - **No bottom nav, page header or text-size setting in Qt.** These are PWA-shell contracts; the Qt surfaces are a toolbar, a tray and the cheat-sheet. Settings is the web page, which has them.
-- **Native widgets where Qt draws them**: checkbox indicators, spin-box arrows and the tray menu's outer corners (Qt can't round a native popup's frame).
+- **Native widgets where Qt draws them**: checkbox indicators and spin-box arrows.
