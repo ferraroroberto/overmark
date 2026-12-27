@@ -37,6 +37,8 @@ Ratchets in force (vendored byte-for-byte, listed in `.fleet.toml` `[vendored]`;
 - `[request_budget_ratchet]`: `docs/ratchets/web/request-budget-ratchet.md`.
 - `[ux_surface_ratchet]`: `docs/ratchets/web/ux-surface-ratchet.md`. A change to a settings page surface updates `docs/ux-surfaces.yaml` with it.
 - `[install_standard_ratchet]`: `docs/ratchets/machine/install-standard-ratchet.md`.
+- `[port_host_ratchet]`: `docs/ratchets/machine/port-host-ratchet.md`.
+- `[clean_tree_ratchet]`: `docs/ratchets/machine/clean-tree-ratchet.md`. Its smoke is the throwaway settings server, never the tray.
 - `[personal_data_ratchet]`: `docs/ratchets/safety/personal-data-ratchet.md`. The term list is machine-local and never committed or printed.
 - `[glossary_ratchet]`: `docs/ratchets/writing/glossary-ratchet.md`.
 - `[security_ratchet]`: `docs/ratchets/safety/security-ratchet.md`. semgrep, pip-audit and gitleaks are isolated tools on `PATH`.
