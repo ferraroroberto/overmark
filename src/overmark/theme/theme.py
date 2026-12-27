@@ -9,12 +9,14 @@ compression-safe preset palette, a function of the drawing, not chrome.
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QColor, QGuiApplication
 
 # The design system's colour-mix tints, pre-mixed as rgba (16% = alpha 41 of 255).
 LIGHT = {
     "canvas": "#ffffff",
     "canvas_subtle": "#f6f8fa",
+    "menu_surface": "#f6f8fa",  # canvas-subtle
+    "menu_hint": "#656d76",  # fg-muted
     "card": "#ffffff",
     "border": "#d1d9e0",
     "border_muted": "#d8dee4",
@@ -41,6 +43,8 @@ LIGHT = {
 DARK = {
     "canvas": "#0d1117",
     "canvas_subtle": "#010409",
+    "menu_surface": "#21262d",  # border-muted, a step above the card
+    "menu_hint": "#e6edf3",  # fg: fg-muted is too faint on the dark surface
     "card": "#161b22",
     "border": "#30363d",
     "border_muted": "#21262d",
@@ -109,6 +113,13 @@ def tokens() -> dict[str, str]:
     return DARK if is_dark() else LIGHT
 
 
+def color(token: str) -> QColor:
+    """A token as a ``QColor``, which reads hex but not the tints' ``rgba()`` form."""
+    if not token.startswith("rgba("):
+        return QColor(token)
+    return QColor(*(int(part) for part in token[5:-1].split(",")))
+
+
 def palette_stylesheet() -> str:
     """The action palette's search box and list, added to ``stylesheet``."""
     t = tokens()
@@ -127,13 +138,16 @@ def palette_stylesheet() -> str:
 
 
 def stylesheet(t: dict[str, str]) -> str:
-    """Qt stylesheet for the toolbar, cheat-sheet, recording chip and tray menu."""
+    """Qt stylesheet for the toolbar, cheat-sheet and recording chip; menus are ``menu.py``."""
     return f"""
     * {{ font-family: {FONT}; font-size: {TEXT_SM}px; color: {t["fg"]}; }}
-    QWidget#cheatSheet {{ background: {t["card"]}; }}
+    QScrollArea, QWidget#cheatColumns {{ background: transparent; border: none; }}
+    QLabel#sheetHeader, QLabel#sheetKey, QLabel#sheetNote {{ font-size: {TEXT_SM}px; }}
+    QLabel#sheetLabel {{ font-size: {TEXT_BODY}px; font-weight: 500; }}
+    QLabel#sheetKey, QLabel#sheetNote {{ color: {t["menu_hint"]}; }}
+    QFrame#sheetRule {{ background: {t["border"]}; border: none; }}
     QLabel#muted, QLabel#note {{ color: {t["fg_muted"]}; font-size: {TEXT_SM}px; }}
     QLabel#heading {{ font-size: {TEXT_HEADING_MD}px; font-weight: 700; }}
-    QLabel#key {{ font-weight: 600; }}
     QScrollBar:vertical {{ background: transparent; width: 10px; margin: 0; }}
     QScrollBar::handle:vertical {{
         background: {t["control_border"]}; border-radius: 5px; min-height: 32px;
@@ -159,17 +173,4 @@ def stylesheet(t: dict[str, str]) -> str:
         background: {t["card"]}; color: {t["fg"]}; border: 1px solid {t["border"]};
         border-radius: {RADIUS_SM}px; padding: {SPACE_XS}px {SPACE_SM}px;
     }}
-    QMenu {{
-        background: {t["canvas_subtle"]}; border: 1px solid {t["border"]};
-        padding: {SPACE_XS}px;
-    }}
-    QMenu::item {{
-        min-height: {HIT_TARGET - 2 * SPACE_SM}px; padding: {SPACE_SM}px {SPACE_MD}px;
-        padding-left: {SPACE_LG + ICON_INLINE}px; border-radius: {RADIUS_SM}px;
-        color: {t["fg"]}; font-size: {TEXT_SM}px;
-    }}
-    QMenu::item:selected {{ background: {t["accent_soft"]}; color: {t["accent_text"]}; }}
-    QMenu::item:disabled {{ color: {t["fg_muted"]}; }}
-    QMenu::icon {{ padding-left: {SPACE_SM}px; }}
-    QMenu::separator {{ height: 1px; background: {t["border_muted"]}; margin: {SPACE_XS}px 0; }}
     """

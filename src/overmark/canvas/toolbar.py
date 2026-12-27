@@ -1,4 +1,4 @@
-"""The floating toolbar pill and the cheat-sheet, both hidden from screen capture."""
+"""The floating toolbar pill, hidden from screen capture."""
 
 from __future__ import annotations
 
@@ -18,11 +18,8 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
-    QGridLayout,
     QHBoxLayout,
-    QLabel,
     QToolButton,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -32,7 +29,6 @@ from overmark.canvas import placement
 from overmark.canvas.action_menu import ActionMenu
 from overmark.canvas.controller import Controller
 from overmark.canvas.strokes import Tool
-from overmark.settings.keymap import ACTION_LABELS
 from overmark.system import win32
 from overmark.theme import icons, theme
 
@@ -486,89 +482,3 @@ class Toolbar(CaptureHidden):
         painter.setBrush(QColor(t["card"]))
         radius = rect.height() / 2  # pill
         painter.drawRoundedRect(rect, radius, radius)
-
-
-class CheatSheet(CaptureHidden):
-    """The key list, opened from the toolbar or with ``?``; any click closes it."""
-
-    def __init__(self, controller: Controller) -> None:
-        super().__init__()
-        self.controller = controller
-        self.setObjectName("cheatSheet")
-        self.setWindowTitle("Overmark keys")
-        self._layout = QVBoxLayout(self)
-        self._layout.setContentsMargins(
-            theme.SPACE_LG, theme.SPACE_MD, theme.SPACE_LG, theme.SPACE_MD
-        )
-        self._grid_host = QWidget()
-        self._layout.addWidget(self._grid_host)
-        controller.settings_changed.connect(self.rebuild)
-        self.rebuild()
-
-    def rebuild(self) -> None:
-        self.setStyleSheet(theme.stylesheet(theme.tokens()))
-        old = self._grid_host
-        self._grid_host = QWidget()
-        grid = QGridLayout(self._grid_host)
-        grid.setHorizontalSpacing(theme.SPACE_LG)
-        grid.setVerticalSpacing(theme.SPACE_SM)
-        heading = QLabel("Overmark keys")
-        heading.setObjectName("heading")
-        grid.addWidget(heading, 0, 0, 1, 2)
-        settings = self.controller.settings
-        rows = [
-            (settings.toggle_hotkey.upper(), "Toggle drawing (anywhere)"),
-            (settings.record_hotkey.upper(), "Start / stop recording (anywhere)"),
-            (settings.pause_hotkey.upper(), "Pause / resume recording (anywhere)"),
-        ]
-        if settings.snap.enabled:
-            rows.append((settings.screenshot_hotkey.upper(), "Screenshot (anywhere)"))
-            if settings.annotate_hotkey:
-                rows.append((settings.annotate_hotkey.upper(), "Annotate screenshot (anywhere)"))
-        rows += [
-            (combo.upper(), f"Draw with preset {n} (anywhere)")
-            for n, combo in enumerate(settings.preset_hotkeys, 1)
-            if combo
-        ]
-        rows += [
-            (combo.upper(), ACTION_LABELS[a])
-            for a, combo in self.controller.keymap.bindings.items()
-        ]
-        rows += [
-            ("Wheel on toolbar", "Next / previous preset"),
-            ("Pen eraser end", "Erase strokes"),
-        ]
-        for i, (key, label) in enumerate(rows, start=1):
-            key_label = QLabel(key)
-            key_label.setObjectName("key")
-            text = QLabel(label)
-            text.setObjectName("muted")
-            grid.addWidget(key_label, i, 0)
-            grid.addWidget(text, i, 1)
-        note = QLabel("Keys work while drawing. Click to close.")
-        note.setObjectName("note")
-        grid.addWidget(note, len(rows) + 1, 0, 1, 2)
-        self._layout.replaceWidget(old, self._grid_host)
-        old.deleteLater()
-        self.adjustSize()
-
-    def toggle(self) -> None:
-        if self.isVisible():
-            self.hide()
-            return
-        self.rebuild()
-        screen = QGuiApplication.primaryScreen().availableGeometry()
-        self.move(screen.center() - self.rect().center())
-        self.show()
-
-    def mousePressEvent(self, event) -> None:  # noqa: N802 (Qt override)
-        self.hide()
-
-    def paintEvent(self, event) -> None:  # noqa: N802 (Qt override)
-        t = theme.tokens()
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        painter.setPen(QPen(QColor(t["border"]), 1))
-        painter.setBrush(QColor(t["card"]))
-        painter.drawRoundedRect(rect, theme.RADIUS_LG, theme.RADIUS_LG)

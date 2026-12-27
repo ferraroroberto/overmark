@@ -17,7 +17,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QAbstractNativeEventFilter, QPointF, QRectF, QStandardPaths, QTimer
 from PySide6.QtGui import QAction, QColor, QGuiApplication, QIcon, QPainter, QPen, QPixmap, QScreen
-from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 from src import password
 from src.remote_bind import hint, resolve_bind
 
@@ -43,9 +43,10 @@ from overmark.actions.registry import (
 from overmark.altgr.collision import AltGrTable, altgr_message
 from overmark.altgr.native import altgr_table
 from overmark.canvas.capture_guard import CaptureGuard
+from overmark.canvas.cheat_sheet import CheatSheet
 from overmark.canvas.controller import TOOL_ACTIONS, Controller
 from overmark.canvas.overlay import OverlayWindow, screen_under_cursor
-from overmark.canvas.toolbar import CheatSheet, Toolbar
+from overmark.canvas.toolbar import Toolbar
 from overmark.displays.profiles import LAYOUTS_NAME, Layouts
 from overmark.displays.tools import DisplayProfiles
 from overmark.palette.model import Entry, build_entries
@@ -68,6 +69,7 @@ from overmark.system import win32
 from overmark.system.buildprobe import VERSION_PORT, read_git_sha, started_at
 from overmark.system.keepawake import POLL_MS, KeepAwakeEngine
 from overmark.theme import icons, theme
+from overmark.theme.menu import RowMenu, decorate
 from overmark.web.bridge import QtBridge
 from overmark.web.qt_backend import QtBackend
 from overmark.web.server import WebServer, create_app
@@ -138,9 +140,9 @@ def tray_icon(armed: bool = False) -> QIcon:
     return result
 
 
-def menu_icon(name: str) -> QIcon:
-    """A tray-menu glyph at the inline size, in the theme's text colour."""
-    return QIcon(icons.pixmap(name, theme.tokens()["fg"], theme.ICON_INLINE))
+def _tray_row(label: str, combo: str) -> str:
+    """A tray menu row's text: the label, then its key in the menu's hint column."""
+    return f"{label}\t{combo_label(combo)}" if combo else label
 
 
 class OvermarkApp:
@@ -668,12 +670,11 @@ class OvermarkApp:
         self.windows.repaint_borders()
         self.presenter.repaint()
         self.palette.apply_theme()
-        self._theme_menu()
 
     # ----- tray ----------------------------------------------------------------------
 
-    def _build_menu(self) -> QMenu:
-        menu = QMenu()
+    def _build_menu(self) -> RowMenu:
+        menu = RowMenu()
         self.draw_action = QAction("Draw", menu, checkable=True)
         self.draw_action.triggered.connect(lambda _c: self.controller.toggle_draw())
         menu.addAction(self.draw_action)
@@ -692,7 +693,7 @@ class OvermarkApp:
             lambda _c: QTimer.singleShot(MENU_CLOSE_MS, self.snap.begin)
         )
         menu.addAction(self.snap_action)
-        self.pins_menu = QMenu("Pinned windows", menu)
+        self.pins_menu = RowMenu("Pinned windows", menu)
         self.pins_menu.aboutToShow.connect(self._fill_pins_menu)
         self.pins_action = menu.addMenu(self.pins_menu)
         self.timer_action = QAction("Presenter timer", menu, checkable=True)
@@ -723,36 +724,33 @@ class OvermarkApp:
             quit_action: "power",
         }
         self._menu = menu
+        self.quit_action = quit_action
         self._theme_menu()
         return menu
 
     def _theme_menu(self) -> None:
-        self._menu.setStyleSheet(theme.stylesheet(theme.tokens()))
-        self.pins_menu.setStyleSheet(theme.stylesheet(theme.tokens()))
         for action, glyph in self._menu_glyphs.items():
-            action.setIcon(menu_icon(glyph))
+            decorate(action, glyph, danger=action is self.quit_action)
         self._update_menu()
 
     def _update_menu(self) -> None:
         if hasattr(self, "draw_action"):
             self.draw_action.setChecked(self.controller.drawing)
-            self.draw_action.setText(f"Draw ({self.controller.settings.toggle_hotkey.upper()})")
+            self.draw_action.setText(_tray_row("Draw", self.controller.settings.toggle_hotkey))
             self.awake_action.setChecked(self.controller.settings.keep_awake.enabled)
             settings = self.controller.settings
             state = self.recording.state
             idle = state is State.IDLE
             self.record_action.setText(
-                f"{'Start' if idle else 'Stop'} recording ({settings.record_hotkey.upper()})"
+                _tray_row(f"{'Start' if idle else 'Stop'} recording", settings.record_hotkey)
             )
             self.record_action.setEnabled(not self.recording.busy)
-            self.record_action.setIcon(menu_icon("circle" if idle else "square"))
-            self.pause_action.setIcon(menu_icon("play" if state is State.PAUSED else "pause"))
-            self.pause_action.setText(
-                f"{'Resume' if state is State.PAUSED else 'Pause'} recording "
-                f"({settings.pause_hotkey.upper()})"
-            )
+            decorate(self.record_action, "circle" if idle else "square")
+            decorate(self.pause_action, "play" if state is State.PAUSED else "pause")
+            verb = "Resume" if state is State.PAUSED else "Pause"
+            self.pause_action.setText(_tray_row(f"{verb} recording", settings.pause_hotkey))
             self.pause_action.setEnabled(not idle and not self.recording.busy)
-            self.snap_action.setText(f"Screenshot ({settings.screenshot_hotkey.upper()})")
+            self.snap_action.setText(_tray_row("Screenshot", settings.screenshot_hotkey))
             self.snap_action.setVisible(settings.snap.enabled)
             pinned = len(self.windows.pinned())
             self.pins_action.setText(f"Pinned windows ({pinned})" if pinned else "Pinned windows")
@@ -764,7 +762,7 @@ class OvermarkApp:
                 (self.cues_action, "Cue card", "presenter_cues"),
                 (self.sweep_action, "Share-safe sweep", "share_sweep"),
             ):
-                action.setText(f"{label} ({hotkeys[key].upper()})" if hotkeys[key] else label)
+                action.setText(_tray_row(label, hotkeys[key]))
             self.timer_action.setChecked(self.presenter.timer_shown)
             self.cues_action.setChecked(self.presenter.cues_shown)
 
@@ -772,10 +770,11 @@ class OvermarkApp:
         """One entry per pinned window (choosing it unpins it), then Unpin all."""
         self.pins_menu.clear()
         for hwnd, name in self.windows.pinned():
-            action = self.pins_menu.addAction(f"Unpin {name}")
+            action = self.pins_menu.addAction(f"Unpin {name.replace('&', '&&')}")
+            decorate(action, "pin")
             action.triggered.connect(lambda _c=False, h=hwnd: self.windows.unpin(h))
         self.pins_menu.addSeparator()
-        self.pins_menu.addAction("Unpin all", self.windows.unpin_all)
+        decorate(self.pins_menu.addAction("Unpin all", self.windows.unpin_all), "x")
 
     def _on_tray_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         if reason == QSystemTrayIcon.ActivationReason.Trigger:

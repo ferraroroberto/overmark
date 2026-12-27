@@ -12,32 +12,29 @@ from collections.abc import Callable
 from functools import partial
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QCursor, QIcon, QMouseEvent
-from PySide6.QtWidgets import QMenu, QWidget
+from PySide6.QtGui import QCursor, QMouseEvent
+from PySide6.QtWidgets import QWidget
 
-from overmark.actions.groups import Group
+from overmark.actions.groups import NOT_BOUND, Group
 from overmark.system import win32
-from overmark.theme import icons, theme
+from overmark.theme.menu import RowMenu, decorate
 
 POLL_MS = 50
 # Long enough for the window behind to take the focus back before the action looks for it.
 RUN_DELAY_MS = 60
 
 
-class ActionMenu(QMenu):
+class ActionMenu(RowMenu):
     def __init__(self, group: Group, run: Callable[[str], None], parent: QWidget) -> None:
-        super().__init__(parent)
-        t = theme.tokens()
-        # Scrolls rather than wrapping into columns when the list is taller than the screen.
-        self.setStyleSheet(theme.stylesheet(t) + "QMenu { menu-scrollable: 1; }")
-        self.setToolTipsVisible(True)
+        super().__init__(parent=parent)
         self.setAccessibleName(f"{group.label} actions")
         for item in group.menu:
-            icon = QIcon(icons.pixmap(item.icon, t["fg"], theme.ICON_INLINE))
-            keys = "unavailable" if item.unavailable else item.keys
+            keys = "" if item.keys == NOT_BOUND else item.keys  # the tooltip says it
             # Text after a tab is the menu's right-hand column.
-            action = self.addAction(icon, f"{item.name.replace('&', '&&')}\t{keys}")
+            action = self.addAction(f"{item.name.replace('&', '&&')}\t{keys}")
+            decorate(action, item.icon)
             action.setData(item.key)
+            action.setEnabled(not item.unavailable)  # the tooltip says why
             action.setToolTip(item.tooltip)
             action.triggered.connect(partial(self._chosen, run, item.key))
         if not group.menu:

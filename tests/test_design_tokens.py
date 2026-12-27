@@ -21,6 +21,9 @@ SRC = Path(__file__).resolve().parents[1] / "src" / "overmark"
 CHROME = [
     SRC / "app.py",
     SRC / "canvas" / "toolbar.py",
+    SRC / "canvas" / "cheat_sheet.py",
+    SRC / "canvas" / "action_menu.py",
+    SRC / "theme" / "menu.py",
     SRC / "theme" / "icons.py",
     SRC / "theme" / "glyphs.py",
     SRC / "recording" / "indicator.py",
@@ -44,6 +47,12 @@ USED = [
     "square",
     "pause",
     "play",
+    "x",
+    "arrow-down-up",
+    "chevron-right",
+    "circle-check",
+    "camera",
+    "image",
 ]
 
 

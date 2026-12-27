@@ -17,10 +17,11 @@ from PySide6.QtGui import (  # noqa: E402
 )
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
+from overmark.canvas.cheat_sheet import CheatSheet  # noqa: E402
 from overmark.canvas.controller import Controller  # noqa: E402
 from overmark.canvas.overlay import OverlayWindow  # noqa: E402
 from overmark.canvas.strokes import Tool  # noqa: E402
-from overmark.canvas.toolbar import CheatSheet, Toolbar  # noqa: E402
+from overmark.canvas.toolbar import Toolbar  # noqa: E402
 from overmark.settings.config import Settings  # noqa: E402
 
 LEFT = Qt.MouseButton.LeftButton
