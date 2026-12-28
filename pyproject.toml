@@ -7,6 +7,7 @@ extend-exclude = ["scripts/*_ratchet.py", "scripts/conventions_*.py", "scripts/i
  "scripts/structure_*.py",
  "tests/host/_synthetic_host.py", "tests/e2e/_surface.py",
   "src/installer*.py",
+  "scripts/unit_ledger*.py", "scripts/weekly_burst.py", "scripts/spawn_probe",
 ]
 
 [tool.ruff.lint]
