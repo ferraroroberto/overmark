@@ -33,7 +33,7 @@ Invoke-Stage 'ratchets and unit tests' {
     & $py -m fleet_ratchets.run_ratchets --tests $py scripts/unit_ledger.py run --ledger $tvLedger --label gate --run-id $tvRun $py -m pytest -q -p scripts.unit_ledger_pytest --ignore=tests/e2e
     if ($LASTEXITCODE -ne 0) {
         # The ledger wrapper hands its child no std handles, so a red run above shows no test
-        # output (ferraroroberto/project-scaffolding#1509): repeat it unwrapped, keep the red.
+        # output: repeat it unwrapped to show what failed, and keep the red.
         $code = $LASTEXITCODE
         & $py -m pytest -q --ignore=tests/e2e
         $global:LASTEXITCODE = $code
