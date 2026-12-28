@@ -43,7 +43,12 @@ def main() -> int:
     window.setAutoFillBackground(True)
     window.setGeometry(40, 40, 60, 60)
     window.show()
-    visible = magenta_pixels(app, window)
+    try:
+        visible = magenta_pixels(app, window)
+    except OSError as error:
+        if "(error 5)" not in str(error):
+            raise
+        return 3  # access denied: the desktop is locked or not shown, so nothing can be observed
     if visible == 0 or not win32.exclude_from_capture(int(window.winId())):
         return 3
     print(visible, magenta_pixels(app, window))
