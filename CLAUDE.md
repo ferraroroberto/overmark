@@ -33,6 +33,7 @@ Ratchets in force (vendored byte-for-byte, listed in `.fleet.toml` `[vendored]`;
 - `[instruction_ratchet]`: `docs/ratchets/writing/instruction-ratchet.md`.
 - `[doc_refs_ratchet]`: `docs/ratchets/writing/doc-refs-ratchet.md`.
 - `[dead_code_ratchet]`: `docs/ratchets/code/dead-code-ratchet.md`.
+- `[design_lint_ratchet]`: `docs/ratchets/web/design-lint-ratchet.md`.
 - `[conventions_ratchet]`: `docs/ratchets/code/conventions-ratchet.md`.
 - `[runtime_write_ratchet]`: `docs/ratchets/safety/runtime-write-ratchet.md`.
 - `[request_budget_ratchet]`: `docs/ratchets/web/request-budget-ratchet.md`.
@@ -48,6 +49,14 @@ Not adopted, and why: usage track is not adopted yet for the settings page (`src
 The e2e suite (`tests/e2e/`) opens each surface of the settings page in Chromium and is part of the gate's pytest run; a fresh `.venv` needs `python -m playwright install chromium` once per PC. It and the design review's fleet inventory sweep both boot a throwaway settings server, never the live tray: `scripts/design_review_synthetic.py`, declared under `[design.review.synthetic]` in `.fleet.toml`. A new surface gets a test that opens it and calls `surface(page, name)`. Keep the suite to a few tests.
 
 Tests read host identity only through the `synthetic_host` fixture (`tests/host/_synthetic_host.py`, registered in `tests/conftest.py`); the `host-identity` rule fails a test that calls `getpass.getuser()` or `Path.home()` directly.
+
+## UX surface
+
+- design spec applies: yes
+- paths:
+  - src/overmark/static/**/*.{css,js,html}
+- key views:
+  - /          (Draw, Record, Screens, Actions and General tabs)
 
 ## Layout
 

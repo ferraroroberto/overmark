@@ -36,6 +36,9 @@ def test_a_deep_link_opens_its_tab_and_the_address_follows_the_tab(page: Page) -
 def test_the_page_renders_and_saves_a_switch(page: Page) -> None:
     _open_settings(page)
     surface(page, "settings.page")
+    page.keyboard.press("Tab")  # the fleet focus ring, never the browser's own ("auto")
+    expect(page.locator(":focus")).to_have_css("outline-style", "solid")
+    expect(page.locator(":focus")).to_have_css("outline-width", "2px")
     switch = page.locator('[data-path="fade.enabled"]')
     flipped = "false" if switch.get_attribute("aria-checked") == "true" else "true"
     switch.click()
