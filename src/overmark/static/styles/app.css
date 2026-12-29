@@ -97,6 +97,13 @@ body {
   font-size: var(--font-body);
 }
 
+/* The fleet focus ring (design.md "focus"), once for every control; a vendored component overrides
+   it only where it draws its own. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* The icon sprite's required rule (project-scaffolding icons component), verbatim: every
    glyph inherits its stroke from here; components size it. */
 .icon {
@@ -183,6 +190,8 @@ body.settings-page { background: var(--settings-canvas); }
 
 /* The export row is a link styled as a row: it keeps the row's text colour, not a link's. */
 a.settings-row { color: inherit; text-decoration: none; }
+/* The group card clips its rows, so its ring sits inside, as a button row's does. */
+a.settings-row:focus-visible { outline-offset: -2px; }
 
 /* In the sheet the capture field sits on a label row, so it takes the row's width, not all of it. */
 .detail-card .row .hotkey-capture { width: auto; min-width: 0; flex: 1; }

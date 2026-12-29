@@ -38,6 +38,7 @@ security-settings = { src = "app/webapp/static/_vendored/access/security-setting
 sign-in = { src = "app/webapp/static/_vendored/access/sign-in", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "src/overmark/static/_vendored/access/sign-in" }
 comment_ratchet_doc = { src = "docs/ratchets/code/comment-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/comment-ratchet.md" }
 conventions_ratchet_doc = { src = "docs/ratchets/code/conventions-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/conventions-ratchet.md" }
+design_lint_ratchet_doc = { src = "docs/ratchets/web/design-lint-ratchet.md", sha = "ae32ef0", dest = "docs/ratchets/web/design-lint-ratchet.md" }
 dead_code_ratchet_doc = { src = "docs/ratchets/code/dead-code-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/dead-code-ratchet.md" }
 doc_refs_ratchet_doc = { src = "docs/ratchets/writing/doc-refs-ratchet.md", sha = "8720322", dest = "docs/ratchets/writing/doc-refs-ratchet.md" }
 docs_ratchet_doc = { src = "docs/ratchets/writing/docs-ratchet.md", sha = "8720322", dest = "docs/ratchets/writing/docs-ratchet.md" }
@@ -127,6 +128,9 @@ command = ["scripts/design_review_synthetic.py"]
 enabled = true
 
 [comment_ratchet]
+enabled = true
+
+[design_lint_ratchet]
 enabled = true
 
 [docs_ratchet]
