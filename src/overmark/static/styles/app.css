@@ -6,7 +6,7 @@
   --bg: #ffffff;
   --card: #ffffff;
   --card-off: #f6f8fa;
-  --card-2: #f6f8fa;
+  --card-2: var(--card-off);
   --ink: #1f2328;
   --muted: #656d76;
   --line: #d1d9e0;
@@ -27,7 +27,7 @@
   --attention: #9a6700;
   --attention-text: #7d4e00;
   --input-bg: var(--card-off);
-  --toggle-knob: #ffffff;
+  --toggle-knob: var(--accent-fg);
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --accent-border-soft: color-mix(in srgb, var(--accent) 24%, transparent);
   --accent-border-strong: color-mix(in srgb, var(--accent) 28%, transparent);
@@ -65,7 +65,7 @@
   --bg: #0d1117;
   --card: #161b22;
   --card-off: #010409;
-  --card-2: #21262d;
+  --card-2: var(--line-muted);
   --ink: #e6edf3;
   --muted: #7d8590;
   --line: #30363d;
@@ -81,12 +81,12 @@
   --tabbar-bg: rgba(42, 45, 52, 0.55);
   --tabbar-border: rgba(255, 255, 255, 0.14);
   --tabbar-pill: rgba(255, 255, 255, 0.14);
-  --tabbar-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.6);
+  --tabbar-shadow: 0 10px 30px -6px rgba(1, 4, 9, 0.6);
   --danger-text: #ff7b72;
   --attention: #d29922;
   --attention-text: #e3b341;
   --input-bg: var(--line-muted);
-  --toggle-knob: #ffffff;
+  --toggle-knob: var(--accent-fg);
 }
 
 body {
