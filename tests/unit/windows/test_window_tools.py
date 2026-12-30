@@ -204,6 +204,7 @@ def test_a_window_whose_elevation_is_unreadable_is_still_named_by_the_denial(des
     assert all("runs as administrator and Overmark does not" in n for n in tools.notices)
 
 
+@pytest.mark.windows_only
 def test_a_denied_token_marks_a_window_as_elevated(monkeypatch) -> None:
     advapi = SimpleNamespace(OpenProcessToken=lambda *_: 0)
     monkeypatch.setattr(native, "_advapi32", advapi, raising=False)

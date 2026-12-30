@@ -303,3 +303,9 @@ not_run      = [
     "fleet_ratchets.test_value_ratchet: it reads the PC's run ledger and weekly coverage map",
     "scripts/unit_ledger.py: the run ledger is the PC's history; the unit tests run here unrecorded",
 ]
+
+# Nightly CI on the Mac (project-scaffolding docs/testing/mac-runner.md).
+[ci.nightly]
+python       = "3.14"
+requirements = ["requirements.txt", "requirements-dev.txt"]
+unit         = ["tests", "--ignore=tests/e2e"]
