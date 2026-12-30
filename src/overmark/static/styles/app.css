@@ -183,7 +183,7 @@ body.settings-page { background: var(--settings-canvas); }
 .profile-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--gap) var(--space-sm); /* stacked buttons keep their 44px tap areas apart */
   margin-top: var(--space-md);
 }
 .profile-actions button { display: inline-flex; align-items: center; gap: var(--space-xs); }
