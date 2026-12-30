@@ -1,19 +1,17 @@
 """Lucide glyphs as standalone SVG text (pure, no Qt).
 
-The glyphs come from the vendored fleet icon sprite (``_vendored/shell/icons``, copied
-byte-for-byte from project-scaffolding, never edited here). A glyph the sprite
-lacks is added upstream and re-vendored, never defined here.
+The glyphs come from the fleet icon sprite in the pinned ``fleet-helpers`` package. A glyph
+the sprite lacks is added in project-scaffolding and arrives with a release, never defined here.
 """
 
 from __future__ import annotations
 
 import re
 from functools import cache
-from pathlib import Path
 
-SPRITE = (
-    Path(__file__).parents[1] / "static" / "_vendored" / "shell" / "icons" / "icons-sprite.html"
-)
+from fleet_helpers import web_components
+
+SPRITE = web_components.component_file("shell/icons/icons-sprite.html")
 STROKE_WIDTH = 2.0  # Lucide's outline weight on its 24x24 grid
 
 _SYMBOL = re.compile(r'<symbol id="i-([a-z0-9-]+)"[^>]*>(.*?)</symbol>', re.S)

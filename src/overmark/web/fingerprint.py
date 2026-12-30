@@ -1,5 +1,5 @@
 """The settings page's build fingerprint: the ETag that lets a reopened page answer 304,
-and the ``<build>`` its static URLs carry (``static_files.py``).
+and what the ``<build>`` its static URLs carry is made from (``server.py``).
 
 The page names only the files it loads directly, so a changed module those files import
 leaves the page byte-identical. The fingerprint therefore covers the git sha, the stamped

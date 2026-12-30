@@ -33,10 +33,12 @@ from urllib.parse import urlsplit
 import uvicorn
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fleet_helpers import web_components
 from src.remote_bind import LOOPBACK, STATE_OFF, Bind
 from src.remote_bind import is_loopback as address_is_loopback
 from src.request_timing import RequestTimingMiddleware
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
+from src.static_mount import StampedStaticFiles, stamp_page
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from overmark.actions.groups import Group
@@ -60,7 +62,6 @@ from overmark.web.settings_api import (
     key_preset_state,
 )
 from overmark.web.signin import sign_in_router, signed_in
-from overmark.web.static_files import RevalidatingStaticFiles, stamp_page
 from overmark.web.sweep_routes import sweep_router
 from overmark.workspaces.model import Spot
 
@@ -231,6 +232,18 @@ def _add_feature_routes(app: FastAPI, backend: Backend) -> None:
         app.include_router(router(backend))
 
 
+def _mount_static(app: FastAPI, build: str) -> None:
+    # no-cache: the app's own files are served live from the checkout. The shared components come
+    # from the package, at the /static/_vendored/ URLs the page and their own imports name.
+    static = StampedStaticFiles(
+        directory=STATIC_DIR,
+        build=build,
+        policy="no-cache",
+        components=web_components.static_root(),
+    )
+    app.mount("/static", static, name="static")
+
+
 def _page_source(sprite: str) -> str:
     """index.html with its two parts put in: the icon sprite and the pop-up sheets."""
     page = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
@@ -272,7 +285,7 @@ def create_app(
     sprite = SPRITE.read_text(encoding="utf-8")
     version = version_payload(git_sha, pid, built_at)
     fingerprint = StaticFingerprint(STATIC_DIR)
-    build = fingerprint.digest()
+    build = web_components.stamped_build(fingerprint.digest())
     _add_compression_and_timing(app)
     sessions = Sessions()
     app.middleware("http")(_access_guard(bind, sessions))
@@ -341,7 +354,7 @@ def create_app(
             **({"spawn": restart_spawn} if restart_spawn else {}),
         )
     )
-    app.mount("/static", RevalidatingStaticFiles(STATIC_DIR, build), name="static")
+    _mount_static(app, build)
     return app
 
 

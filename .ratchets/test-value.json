@@ -15,6 +15,7 @@
     "tests/test_placement.py": 0,
     "tests/test_repo_files.py": 0,
     "tests/test_settings_bundle.py": 0,
+    "tests/test_start.py": 0,
     "tests/test_toolbar.py": 0,
     "tests/unit/altgr/test_collision.py": 0,
     "tests/unit/altgr/test_native.py": 0,
