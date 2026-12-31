@@ -115,7 +115,7 @@ The page is served by the tray itself (FastAPI on port 8467, bound to 127.0.0.1)
 
 Remote access is on by default, and the fleet's vendored `src/remote_bind.py` decides where the page listens:
 
-| State | Listens on | The Access row in Security says |
+| State | Listens on | Under the Access row, Security says |
 |---|---|---|
 | remote access off (`remote_access` is `false`) | `127.0.0.1`, HTTP | this PC only |
 | on, no app password yet (the default on a new install) | `127.0.0.1`, HTTP | set a password to open it from a phone |
