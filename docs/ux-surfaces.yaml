@@ -619,7 +619,7 @@ surfaces:
     walk:
       trigger: '.tabs .tab[data-tab="general"]'
     holds:
-      - "Key preset, Draw on and off, Start and stop recording, Pause and resume, Action palette, Keys while drawing"
+      - "Key preset, Draw on and off, Recording, Pause and resume, Action palette, Keys while drawing"
     states:
       - a preset that left keys out names them under the card
     links:
