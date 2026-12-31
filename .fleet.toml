@@ -1,4 +1,5 @@
 layer       = "enabling"
+shape       = "desktop-tray"
 icon        = "🖍️"
 description = "Screens, screenshots, annotation and recording."
 port        = ":8467"
