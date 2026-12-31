@@ -9,14 +9,14 @@ import { currentLayouts, onLayouts, sendLayouts } from '/static/screens/layouts.
 
 // The step kinds, as layouts.json spells them, and how the sheet names them.
 const KINDS = [
-  ['display_profile', 'Apply a display profile'],
-  ['workspace', 'Open a workspace'],
-  ['pin', 'Pin a window on top'],
-  ['unpin_all', 'Unpin every window'],
+  ['display_profile', 'Display profile'],
+  ['workspace', 'Workspace'],
+  ['pin', 'Pin a window'],
+  ['unpin_all', 'Unpin all'],
   ['keep_awake', 'Keep-awake'],
   ['preset', 'Drawing preset'],
   ['recording', 'Recording'],
-  ['share_sweep', 'Run the share-safe sweep'],
+  ['share_sweep', 'Sweep'],
 ];
 // A new step of each kind starts with these arguments.
 const FRESH = {
@@ -165,27 +165,29 @@ function option(value, text, selected) {
 
 function selectField(caption, options, value, onChange) {
   const row = document.createElement('label');
-  row.className = 'row';
+  row.className = 'settings-row row-control';
   const text = document.createElement('span');
+  text.className = 'settings-row-label';
   text.textContent = caption;
   const select = document.createElement('select');
-  select.className = 'select-native';
+  select.className = 'settings-row-select';
   const known = options.some(([optionValue]) => String(optionValue) === String(value));
   // A name that no longer exists stays shown, so the step's failure has a visible cause.
   const shown = known ? options : [[value, value + ' (not found)'], ...options];
   select.append(...shown.map(([optionValue, label]) => option(optionValue, label, String(optionValue) === String(value))));
   select.addEventListener('change', () => onChange(select.value));
-  row.append(text, select);
+  row.append(text, select, glyph('icon settings-row-chevron', 'chevron-down'));
   return row;
 }
 
 function textField(caption, value, onChange) {
   const row = document.createElement('label');
-  row.className = 'row';
+  row.className = 'settings-row row-control';
   const text = document.createElement('span');
+  text.className = 'settings-row-label';
   text.textContent = caption;
   const input = document.createElement('input');
-  input.className = 'input-native';
+  input.className = 'row-control-input';
   input.type = 'text';
   input.maxLength = 260;
   input.autocomplete = 'off';
@@ -236,11 +238,19 @@ function stepBlock(step, index) {
   block.className = 'workspace-spot scene-step';
   const head = document.createElement('div');
   head.className = 'workspace-spot-head';
+  const name = document.createElement('span');
+  name.className = 'workspace-spot-name';
+  name.textContent = 'Step ' + (index + 1);
+  const kindRow = document.createElement('label');
+  kindRow.className = 'settings-row row-control';
+  const caption = document.createElement('span');
+  caption.className = 'settings-row-label';
+  caption.textContent = 'Type';
   const kind = document.createElement('select');
-  kind.className = 'select-native scene-step-kind';
+  kind.className = 'settings-row-select scene-step-kind';
   kind.setAttribute('aria-label', 'Step ' + (index + 1));
   kind.dataset.track = 'settings.scene-step-kind';
-  kind.append(...KINDS.map(([value, label]) => option(value, (index + 1) + '. ' + label, value === step.kind)));
+  kind.append(...KINDS.map(([value, label]) => option(value, label, value === step.kind)));
   kind.addEventListener('change', () => {
     draftSteps[index] = { kind: kind.value, ...FRESH[kind.value]() };
     renderSteps();
@@ -260,8 +270,13 @@ function stepBlock(step, index) {
       dataset: { track: 'settings.scene-step-remove' }, onTap: () => { draftSteps.splice(index, 1); renderSteps(); } },
   ]);
   menu.dataset.surface = 'settings.scene-step-menu';
-  head.append(kind, actions);
-  block.append(head, ...stepFields(step));
+  head.append(name, actions);
+  kindRow.append(caption, kind, glyph('icon settings-row-chevron', 'chevron-down'));
+  const fields = document.createElement('div');
+  fields.className = 'row-control-group';
+  fields.dataset.rowSurface = 'edit';
+  fields.append(kindRow, ...stepFields(step));
+  block.append(head, fields);
   return block;
 }
 

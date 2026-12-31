@@ -2,6 +2,7 @@
 // and the file's export and import. Every change goes to /api/layouts and the page shows
 // what the app saved; scenes.js edits the file's scenes through the same calls.
 
+import { bindNumberRow, readNumberRow, showNumberRow } from '/static/_vendored/controls/row-control/number-row.js';
 import { setSwitch } from '/static/_vendored/controls/switch/switch.js';
 import { showToast } from '/static/_vendored/surfaces/toast/toast.js';
 import { $, api, captureHotkey, comboText, glyph, setBlocked, sheetToast, showCombo, wireClose } from '/static/common.js';
@@ -99,7 +100,7 @@ function openProfile(index) {
   $('profileSheetDone').textContent = profile ? 'Done' : 'Save the screens';
   profileCombo = profile ? profile.hotkey : '';
   $('profileHotkey').value = comboText(profileCombo);
-  $('profileSummary').textContent = profile ? 'Screens: ' + summaries[index] + '.' : '';
+  $('profileSummary').textContent = profile ? summaries[index] : '';
   armDelete(false);
   dialog.showModal();
 }
@@ -143,7 +144,7 @@ async function profileApply() {
 async function profileRecapture() {
   const dialog = $('profileSheet');
   if (await sendLayouts('POST', '/api/layouts/capture', { index: sheetIndex() }, dialog, 'Screens saved into the profile')) {
-    $('profileSummary').textContent = 'Screens: ' + summaries[sheetIndex()] + '.';
+    $('profileSummary').textContent = summaries[sheetIndex()];
   }
 }
 
@@ -222,11 +223,12 @@ function armWorkspaceDelete(armed) {
 
 function spotField(spot, key, caption, track) {
   const row = document.createElement('label');
-  row.className = 'row';
+  row.className = 'settings-row row-control';
   const text = document.createElement('span');
+  text.className = 'settings-row-label';
   text.textContent = caption;
   const input = document.createElement('input');
-  input.className = 'input-native';
+  input.className = 'row-control-input';
   input.type = 'text';
   input.maxLength = 1000;
   input.autocomplete = 'off';
@@ -259,11 +261,14 @@ function spotBlock(spot, index) {
     renderSpots();
   });
   head.append(name, where, remove);
-  block.append(
-    head,
+  const fields = document.createElement('div');
+  fields.className = 'row-control-group';
+  fields.dataset.rowSurface = 'edit';
+  fields.append(
     spotField(spot, 'title', 'Title', 'settings.workspace-spot-title'),
     spotField(spot, 'args', 'Arguments', 'settings.workspace-spot-args'),
   );
+  block.append(head, fields);
   return block;
 }
 
@@ -283,7 +288,7 @@ function openWorkspace(index) {
   workspaceCombo = workspace ? workspace.hotkey : '';
   $('workspaceHotkey').value = comboText(workspaceCombo);
   setSwitch($('workspaceMoveExisting'), workspace ? workspace.move_existing : true);
-  $('workspaceTimeout').value = workspace ? String(workspace.timeout_s) : '';
+  showNumberRow($('workspaceTimeout'), workspace ? workspace.timeout_s : '');
   workspaceSpots = workspace ? structuredClone(workspace.windows) : [];
   renderSpots();
   armWorkspaceDelete(false);
@@ -309,6 +314,9 @@ async function workspaceDone() {
     showToast('Give the workspace a name.', 'error', { host: sheetToast(dialog) });
     return;
   }
+  // A refused wait time shows its reason under its row.
+  const timeout = index === null ? null : readNumberRow($('workspaceTimeout'));
+  if (timeout === undefined) return;
   try {
     if (index === null) {
       const data = await api('POST', '/api/layouts/workspaces/capture', { name });
@@ -322,7 +330,7 @@ async function workspaceDone() {
     edited.name = name;
     edited.hotkey = workspaceCombo;
     edited.move_existing = $('workspaceMoveExisting').getAttribute('aria-checked') === 'true';
-    edited.timeout_s = Number($('workspaceTimeout').value);
+    edited.timeout_s = timeout;
     edited.windows = workspaceSpots;
     if (JSON.stringify(edited) !== JSON.stringify(layouts.workspaces[index])) {
       showLayouts(await api('PUT', '/api/layouts', draft));
@@ -369,6 +377,7 @@ async function workspaceDelete() {
 function bindWorkspaces() {
   wireClose($('workspaceSheet'));
   const move = $('workspaceMoveExisting');
+  bindNumberRow($('workspaceTimeout'), () => {});
   $('workspaceNewRow').addEventListener('click', () => openWorkspace(null));
   $('workspaceSheetDone').addEventListener('click', workspaceDone);
   $('workspaceName').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); workspaceDone(); } });

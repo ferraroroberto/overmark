@@ -364,7 +364,7 @@ surfaces:
       - Delete asks for a second click
     states:
       - "new rule: no Delete"
-      - Program and Title show only for Minimise windows
+      - Program and Title show only for the Minimise action
 
   - id: settings.screens
     area: screens
@@ -619,7 +619,7 @@ surfaces:
     walk:
       trigger: '.tabs .tab[data-tab="general"]'
     holds:
-      - "Key preset, Draw on and off, Start and stop recording, Pause and resume, Action palette, Keys while drawing"
+      - "Key preset, Draw on and off, Recording, Pause and resume, Action palette, Keys while drawing"
     states:
       - a preset that left keys out names them under the card
     links:

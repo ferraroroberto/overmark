@@ -33,13 +33,13 @@
 <link rel="stylesheet" href="/static/_vendored/controls/switch/switch.css">
 <link rel="stylesheet" href="/static/_vendored/controls/icon-button/icon-button.css">
 <link rel="stylesheet" href="/static/_vendored/controls/button/button.css">
-<link rel="stylesheet" href="/static/_vendored/controls/select-native/select-native.css">
 <link rel="stylesheet" href="/static/_vendored/controls/segmented/segmented.css">
 <link rel="stylesheet" href="/static/_vendored/controls/row-menu/row-menu.css">
 <link rel="stylesheet" href="/static/_vendored/shell/text-size/text-size.css">
 <link rel="stylesheet" href="/static/_vendored/surfaces/modal/modal.css">
 <link rel="stylesheet" href="/static/_vendored/access/sign-in/sign-in.css">
 <link rel="stylesheet" href="/static/_vendored/surfaces/settings-group/settings-group.css">
+<link rel="stylesheet" href="/static/_vendored/controls/row-control/row-control.css">
 <link rel="stylesheet" href="/static/_vendored/shell/nav/nav-tabs.css">
 <link rel="stylesheet" href="/static/_vendored/access/security-settings/security-settings.css">
 <link rel="stylesheet" href="/static/_vendored/surfaces/toast/toast.css">
@@ -75,7 +75,7 @@
   </button>
 </nav>
 
-<main class="app" id="settingsBody" data-surface="settings.page" aria-busy="true">
+<main class="app" id="settingsBody" data-row-surface="settings" data-surface="settings.page" aria-busy="true">
   <section class="pane" id="paneDraw" role="tabpanel" aria-labelledby="tabDraw" data-track-view="settings.draw" data-surface="settings.draw">
     <header class="settings-page-head">
       <h1 class="settings-page-title">Draw</h1>
@@ -94,7 +94,7 @@
           </span>
           <button type="button" class="toggle" role="switch" aria-checked="false" data-path="screens.cover_all" data-track="settings.cover-all"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Toolbar unfolds</span>
@@ -116,13 +116,15 @@
           <span class="settings-row-label">Fade ink after a delay</span>
           <button type="button" class="toggle" role="switch" aria-checked="false" data-path="fade.enabled" data-track="settings.fade"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
-        <label class="settings-row" id="fadeDelayRow">
+        <label class="settings-row row-control" id="fadeDelayRow">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-timer"></use></svg>
           <span class="settings-row-label">Fade delay</span>
           <span class="settings-row-number">
-            <input class="settings-row-input" type="number" inputmode="decimal" min="0.5" max="3600" step="0.5" data-path="fade.delay_seconds" data-what="Fade delay" data-track="settings.fade-delay">
+            <input class="settings-row-input" type="text" inputmode="decimal" data-min="0.5" data-max="3600" data-path="fade.delay_seconds" data-what="Fade delay" data-track="settings.fade-delay" aria-describedby="error-fade-delay_seconds">
             <span class="settings-row-unit">s</span>
           </span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-pencil"></use></svg>
+          <span class="row-control-error" id="error-fade-delay_seconds" hidden></span>
         </label>
       </section>
       <p class="settings-footnote">Ink shows in OBS Display Capture (a whole monitor). Window Capture of another application does not include it. The toolbar's own collapse after the pointer leaves never hides ink.</p>
@@ -147,7 +149,7 @@
     <div class="settings-page-body">
       <h2 class="settings-group-label" id="groupRecording">Recording</h2>
       <section class="card settings-group" aria-labelledby="groupRecording" data-surface="record.recording">
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
           <span class="settings-row-label">Screen</span>
           <select class="settings-row-select" id="screenSelect" data-path="recording.screen" data-kind="screen" data-track="settings.rec-screen"></select>
@@ -163,13 +165,13 @@
           <span class="settings-row-label">Include the ink</span>
           <button type="button" class="toggle" role="switch" aria-checked="false" data-path="recording.include_ink" data-track="settings.rec-ink"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-gauge"></use></svg>
           <span class="settings-row-label">Frame rate</span>
           <select class="settings-row-select" id="fpsSelect" data-path="recording.frame_rate" data-kind="int" data-track="settings.rec-fps"></select>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
         </label>
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-camera"></use></svg>
           <span class="settings-row-label">Capture method</span>
           <select class="settings-row-select" id="backendSelect" data-path="recording.backend" data-track="settings.rec-backend"></select>
@@ -192,28 +194,30 @@
           <span class="settings-row-value"></span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-package"></use></svg>
           <span class="settings-row-label">Format</span>
           <select class="settings-row-select" id="containerSelect" data-path="recording.container" data-track="settings.rec-format"></select>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
         </label>
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-sliders-horizontal"></use></svg>
           <span class="settings-row-label">Quality</span>
           <select class="settings-row-select" id="qualitySelect" data-path="recording.quality" data-track="settings.rec-quality"></select>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
         </label>
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-activity"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Bitrate</span>
             <span class="settings-row-hint">0 follows the quality</span>
           </span>
           <span class="settings-row-number">
-            <input class="settings-row-input" type="number" inputmode="numeric" min="0" step="500" id="bitrateInput" data-path="recording.bitrate_kbps" data-what="Bitrate" data-whole="true" data-track="settings.rec-bitrate">
+            <input class="settings-row-input" type="text" inputmode="numeric" data-min="0" id="bitrateInput" data-path="recording.bitrate_kbps" data-what="Bitrate" data-track="settings.rec-bitrate" aria-describedby="error-recording-bitrate_kbps">
             <span class="settings-row-unit">kbps</span>
           </span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-pencil"></use></svg>
+          <span class="row-control-error" id="error-recording-bitrate_kbps" hidden></span>
         </label>
       </section>
       <p class="settings-footnote" id="nameFootnote">Existing files are never overwritten: -2, -3 and so on are added.</p>
@@ -225,7 +229,7 @@
           <span class="settings-row-label">Record the microphone</span>
           <button type="button" class="toggle" role="switch" aria-checked="false" id="micSwitch" data-path="recording.microphone.enabled" data-track="settings.rec-mic"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
-        <label class="settings-row" id="micDeviceRow">
+        <label class="settings-row row-control" id="micDeviceRow">
           <span class="settings-row-label">Microphone</span>
           <select class="settings-row-select" id="micSelect" data-path="recording.microphone.device" data-track="settings.rec-mic-device"></select>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
@@ -238,7 +242,7 @@
           </span>
           <button type="button" class="toggle" role="switch" aria-checked="false" id="systemAudioSwitch" data-path="recording.system_audio.enabled" data-track="settings.rec-system-audio"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
-        <label class="settings-row" id="systemAudioDeviceRow">
+        <label class="settings-row row-control" id="systemAudioDeviceRow">
           <span class="settings-row-label">Output</span>
           <select class="settings-row-select" id="systemAudioSelect" data-path="recording.system_audio.device" data-track="settings.rec-system-audio-device"></select>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
@@ -262,13 +266,15 @@
           <span class="settings-row-value"></span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-hourglass"></use></svg>
           <span class="settings-row-label">Timer length</span>
           <span class="settings-row-number">
-            <input class="settings-row-input" type="number" inputmode="numeric" min="1" max="240" step="1" id="timerMinutesInput" data-path="presenter.timer_minutes" data-what="Timer length" data-whole="true" data-track="settings.timer-minutes">
+            <input class="settings-row-input" type="text" inputmode="numeric" data-min="1" data-max="240" id="timerMinutesInput" data-path="presenter.timer_minutes" data-what="Timer length" data-track="settings.timer-minutes" aria-describedby="error-presenter-timer_minutes">
             <span class="settings-row-unit">min</span>
           </span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-pencil"></use></svg>
+          <span class="row-control-error" id="error-presenter-timer_minutes" hidden></span>
         </label>
         <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="presenter_cues" data-optional="true" data-title="Cue card hotkey" data-track="settings.hotkey-cues">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-notebook-text"></use></svg>
@@ -411,13 +417,13 @@
           <span class="settings-row-value"></span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-file-text"></use></svg>
           <span class="settings-row-label">File format</span>
           <select class="settings-row-select" id="snapFormatSelect" data-path="snap.file_format" data-track="settings.snap-format"></select>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
         </label>
-        <label class="settings-row" id="jpegQualityRow">
+        <label class="settings-row row-control" id="jpegQualityRow">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-image"></use></svg>
           <span class="settings-row-label">JPEG quality</span>
           <select class="settings-row-select" id="jpegSelect" data-path="snap.jpeg_quality" data-kind="int" data-track="settings.snap-quality"></select>
@@ -444,13 +450,13 @@
           </span>
           <button type="button" class="toggle" role="switch" aria-checked="false" data-path="windows.pin_border" data-track="settings.windows-border"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
           <span class="settings-row-label">Grid columns</span>
           <select class="settings-row-select" id="gridColumnsSelect" data-path="windows.grid_columns" data-kind="int" data-track="settings.windows-columns"></select>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
         </label>
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
           <span class="settings-row-label">Grid rows</span>
           <select class="settings-row-select" id="gridRowsSelect" data-path="windows.grid_rows" data-kind="int" data-track="settings.windows-rows"></select>
@@ -543,7 +549,7 @@
     <div class="settings-page-body">
       <h2 class="settings-group-label" id="groupHotkeys">Hotkeys</h2>
       <section class="card settings-group" aria-labelledby="groupHotkeys" data-surface="general.hotkeys">
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-keyboard"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Key preset</span>
@@ -560,7 +566,7 @@
         </button>
         <button type="button" class="settings-row" aria-haspopup="dialog" data-hotkey="record_toggle" data-title="Recording hotkey" data-track="settings.hotkey-record">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-video"></use></svg>
-          <span class="settings-row-label">Start and stop recording</span>
+          <span class="settings-row-label">Recording</span>
           <span class="settings-row-value"></span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
@@ -598,27 +604,31 @@
           </span>
           <button type="button" class="toggle" role="switch" aria-checked="false" data-path="keep_awake.enabled" data-track="settings.awake"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
-        <label class="settings-row">
+        <label class="settings-row row-control">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-settings"></use></svg>
           <span class="settings-row-label">Method</span>
           <select class="settings-row-select" id="awakeModeSelect" data-path="keep_awake.mode" data-track="settings.awake-mode"></select>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
         </label>
-        <label class="settings-row" id="awakeIntervalRow">
+        <label class="settings-row row-control" id="awakeIntervalRow">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-timer"></use></svg>
           <span class="settings-row-label">Nudge after idle</span>
           <span class="settings-row-number">
-            <input class="settings-row-input" type="number" inputmode="numeric" id="awakeInterval" data-path="keep_awake.interval_seconds" data-what="Nudge interval" data-whole="true" data-track="settings.awake-interval">
+            <input class="settings-row-input" type="text" inputmode="numeric" id="awakeInterval" data-path="keep_awake.interval_seconds" data-what="Nudge interval" data-track="settings.awake-interval" aria-describedby="error-keep_awake-interval_seconds">
             <span class="settings-row-unit">s</span>
           </span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-pencil"></use></svg>
+          <span class="row-control-error" id="error-keep_awake-interval_seconds" hidden></span>
         </label>
-        <label class="settings-row" id="awakeDistanceRow">
+        <label class="settings-row row-control" id="awakeDistanceRow">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mouse-pointer-2"></use></svg>
           <span class="settings-row-label">Nudge distance</span>
           <span class="settings-row-number">
-            <input class="settings-row-input" type="number" inputmode="numeric" min="1" id="awakeDistance" data-path="keep_awake.distance_px" data-what="Nudge distance" data-whole="true" data-track="settings.awake-distance">
+            <input class="settings-row-input" type="text" inputmode="numeric" data-min="1" id="awakeDistance" data-path="keep_awake.distance_px" data-what="Nudge distance" data-track="settings.awake-distance" aria-describedby="error-keep_awake-distance_px">
             <span class="settings-row-unit">px</span>
           </span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-pencil"></use></svg>
+          <span class="row-control-error" id="error-keep_awake-distance_px" hidden></span>
         </label>
       </section>
 
