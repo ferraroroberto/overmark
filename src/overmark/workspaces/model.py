@@ -183,7 +183,7 @@ def workspace_to_dict(workspace: Workspace) -> dict[str, Any]:
 
 
 def summary(workspace: Workspace) -> str:
-    """A workspace as one line that fits a phone: how many windows it holds. Its sheet names them."""
+    """A workspace as a line that fits a phone: its window count. Its sheet names the windows."""
     count = len(workspace.spots)
     return f"{count} window{'s' if count != 1 else ''}"
 
