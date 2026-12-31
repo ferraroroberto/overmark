@@ -96,6 +96,10 @@ start   = ["tray.bat"]
 check  = "rendered-leg"
 reason = "tests/e2e covers the page's surfaces, not rendered geometry: the hit targets come from the vendored settings-group, switch and modal components unchanged, and /design-review measures them rendered"
 
+[[design.accepted]]
+check  = "token-values"
+reason = "the linter reads the shared settings-group's row-scoped dark --muted (the filled row, for contrast) as the theme token; the app's --muted is the spec's value. Drop this once the linter skips scoped selectors"
+
 # The fleet inventory sweep (/design-review fleet inventory) never walks the live tray: it boots this
 # command, a settings server over invented in-memory state on a free loopback port, and walks that.
 # `measure --e2e` then runs tests/e2e (its own default command) and captures each surface() call. The
@@ -114,7 +118,7 @@ enabled = true
 
 [design_lint_ratchet]
 enabled = true
-switch_on = ["palette-role", "shadow-layer", "decorative-gradient", "tint-mix", "radius-role", "accent-stripe", "padded-counter", "overline-caps", "js-color-literal"]
+switch_on = ["palette-role", "shadow-layer", "decorative-gradient", "tint-mix", "radius-role", "accent-stripe", "padded-counter", "overline-caps", "js-color-literal", "row-box"]
 
 [docs_ratchet]
 enabled = true
@@ -133,8 +137,6 @@ enabled = true
 enabled = true
 
 [conventions_ratchet]
-# The pinned ratchets know the password components only ungrouped; drop this on the next bump.
-exclude_by_rule = { "password-input-vendored" = ["**/_vendored/access/**"] }
 enabled = true
 rules = ["no-window", "logging-not-print", "no-drive-path", "no-pwsh-stub", "subprocess-timeout", "host-identity", "state-literal", "state-set-repeat", "state-write", "path-sep", "launcher-tmp-ignored", "secret-compare", "password-input-vendored", "login-lockout", "browser-per-iteration", "nav-standalone-head"]
 secret_helpers = ["src/password.py"]

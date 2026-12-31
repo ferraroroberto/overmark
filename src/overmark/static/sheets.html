@@ -8,7 +8,9 @@
       </button>
     </div>
     <div class="settings-sheet-body">
-      <input class="input-native" id="textSheetInput" type="text" aria-labelledby="textSheetTitle" spellcheck="false" autocomplete="off">
+      <div class="row-control-group" data-row-surface="edit">
+        <label class="settings-row row-control"><span class="settings-row-label" id="textSheetLabel"></span><input class="row-control-input" id="textSheetInput" type="text" aria-labelledby="textSheetTitle" spellcheck="false" autocomplete="off"></label>
+      </div>
       <p class="sheet-hint" id="textSheetHint"></p>
       <button type="button" class="button-surface" id="textSheetBrowse" data-track="settings.text-browse">
         <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg>Browse on this PC
@@ -30,7 +32,9 @@
       </button>
     </div>
     <div class="settings-sheet-body">
-      <input class="input-native hotkey-capture" id="hotkeyCapture" type="text" placeholder="None" readonly autofocus aria-describedby="hotkeyHint" aria-labelledby="hotkeySheetTitle">
+      <div class="row-control-group" data-row-surface="edit">
+        <label class="settings-row row-control"><span class="settings-row-label">Keys</span><input class="row-control-input" id="hotkeyCapture" type="text" placeholder="None" readonly autofocus aria-describedby="hotkeyHint" aria-labelledby="hotkeySheetTitle"></label>
+      </div>
       <p class="sheet-hint" id="hotkeyHint">Press the new combination: Ctrl, Alt or Win (Shift too, if you like) with any key. A combination another app already uses is refused.</p>
       <button type="button" class="button-surface" id="hotkeyClear" data-track="settings.hotkey-clear" hidden>
         <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg> Clear
@@ -52,13 +56,15 @@
       </button>
     </div>
     <div class="settings-sheet-body">
-      <label class="row"><span>Name</span><input class="input-native" id="presetName" type="text" maxlength="40" autocomplete="off" data-track="settings.preset-name"></label>
-      <label class="row"><span>Colour</span><input class="input-native" id="presetColor" type="color" data-track="settings.preset-color"></label>
-      <label class="row"><span>Thickness (px)</span><input class="input-native" id="presetThickness" type="number" inputmode="decimal" min="1" max="120" step="1" data-track="settings.preset-thickness"></label>
-      <label class="row"><span>Transparent</span><button type="button" class="toggle" role="switch" aria-checked="false" id="presetTransparent" data-track="settings.preset-transparent"><span class="knob"></span><span class="toggle-label">OFF</span></button></label>
-      <label class="row" id="presetPercentRow"><span>Transparency (%)</span><input class="input-native" id="presetPercent" type="number" inputmode="numeric" min="0" step="5" data-track="settings.preset-percent"></label>
-      <label class="row"><span>Dark outline</span><button type="button" class="toggle" role="switch" aria-checked="false" id="presetOutline" data-track="settings.preset-outline"><span class="knob"></span><span class="toggle-label">OFF</span></button></label>
-      <label class="row" id="presetOutlineRow"><span>Outline (px)</span><input class="input-native" id="presetOutlinePx" type="number" inputmode="decimal" min="0" max="12" step="0.5" data-track="settings.preset-outline-px"></label>
+      <div class="row-control-group" data-row-surface="edit">
+        <label class="settings-row row-control"><span class="settings-row-label">Name</span><input class="row-control-input" id="presetName" type="text" maxlength="40" autocomplete="off" data-track="settings.preset-name"></label>
+        <label class="settings-row row-control"><span class="settings-row-label">Colour</span><input class="preset-colour" id="presetColor" type="color" data-track="settings.preset-color"></label>
+        <label class="settings-row row-control"><span class="settings-row-label">Thickness</span><span class="settings-row-number"><input class="settings-row-input" id="presetThickness" type="text" inputmode="decimal" data-min="1" data-max="120" aria-describedby="presetThicknessError" data-track="settings.preset-thickness"><span class="settings-row-unit">px</span></span><span class="row-control-error" id="presetThicknessError" hidden></span></label>
+        <label class="settings-row"><span class="settings-row-label">Transparent</span><button type="button" class="toggle" role="switch" aria-checked="false" id="presetTransparent" data-track="settings.preset-transparent"><span class="knob"></span><span class="toggle-label">OFF</span></button></label>
+        <label class="settings-row row-control" id="presetPercentRow"><span class="settings-row-label">Transparency</span><span class="settings-row-number"><input class="settings-row-input" id="presetPercent" type="text" inputmode="numeric" data-min="0" aria-describedby="presetPercentError" data-track="settings.preset-percent"><span class="settings-row-unit">%</span></span><span class="row-control-error" id="presetPercentError" hidden></span></label>
+        <label class="settings-row"><span class="settings-row-label">Dark outline</span><button type="button" class="toggle" role="switch" aria-checked="false" id="presetOutline" data-track="settings.preset-outline"><span class="knob"></span><span class="toggle-label">OFF</span></button></label>
+        <label class="settings-row row-control" id="presetOutlineRow"><span class="settings-row-label">Outline</span><span class="settings-row-number"><input class="settings-row-input" id="presetOutlinePx" type="text" inputmode="decimal" data-min="0" data-max="12" aria-describedby="presetOutlinePxError" data-track="settings.preset-outline-px"><span class="settings-row-unit">px</span></span><span class="row-control-error" id="presetOutlinePxError" hidden></span></label>
+      </div>
     </div>
     <div class="detail-actions">
       <button type="button" class="button-primary detail-save-btn" id="presetSheetDone" data-track="settings.preset-done">Done</button>
@@ -76,16 +82,19 @@
       </button>
     </div>
     <div class="settings-sheet-body">
-      <label class="row"><span>Name</span><input class="input-native" id="profileName" type="text" maxlength="40" autocomplete="off" data-track="settings.profile-name"></label>
+      <div class="row-control-group" data-row-surface="edit">
+        <label class="settings-row row-control"><span class="settings-row-label">Name</span><input class="row-control-input" id="profileName" type="text" maxlength="40" autocomplete="off" data-track="settings.profile-name"></label>
+      </div>
       <div id="profileExisting">
-        <label class="row"><span>Hotkey</span><input class="input-native hotkey-capture" id="profileHotkey" type="text" placeholder="None" readonly aria-describedby="profileHotkeyHint" data-track="settings.profile-hotkey"></label>
-        <p class="sheet-hint" id="profileHotkeyHint">Click the box and press the combination.</p>
+        <div class="row-control-group" data-row-surface="edit">
+          <label class="settings-row row-control"><span class="settings-row-label">Hotkey</span><input class="row-control-input" id="profileHotkey" type="text" placeholder="None" readonly aria-describedby="profileHotkeyHint" data-track="settings.profile-hotkey"></label>
+        </div>
+        <p class="sheet-hint" id="profileHotkeyHint">Select the row and press the combination.</p>
         <div class="profile-actions">
           <button type="button" class="button-surface" id="profileHotkeyClear" data-track="settings.profile-hotkey-clear">
             <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>Clear hotkey
           </button>
         </div>
-        <p class="sheet-hint" id="profileSummary"></p>
         <div class="profile-actions">
           <button type="button" class="button-surface" id="profileApply" data-track="settings.profile-apply">
             <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>Apply now
@@ -93,6 +102,10 @@
           <button type="button" class="button-surface" id="profileRecapture" data-track="settings.profile-recapture">
             <svg class="icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>Save the screens into it
           </button>
+        </div>
+        <h3 class="workspace-spots-head" id="profileInfoHead">Info</h3>
+        <div class="row-control-group" data-row-surface="edit">
+          <div class="settings-row"><span class="settings-row-label">Screens</span><span class="settings-row-value" id="profileSummary"></span></div>
         </div>
         <div class="profile-actions">
           <button type="button" class="button-tint danger" id="profileDelete" data-track="settings.profile-delete">
@@ -117,18 +130,26 @@
       </button>
     </div>
     <div class="settings-sheet-body">
-      <label class="row"><span>Name</span><input class="input-native" id="workspaceName" type="text" maxlength="40" autocomplete="off" data-track="settings.workspace-name"></label>
+      <div class="row-control-group" data-row-surface="edit">
+        <label class="settings-row row-control"><span class="settings-row-label">Name</span><input class="row-control-input" id="workspaceName" type="text" maxlength="40" autocomplete="off" data-track="settings.workspace-name"></label>
+      </div>
       <div id="workspaceExisting">
-        <label class="row"><span>Hotkey</span><input class="input-native hotkey-capture" id="workspaceHotkey" type="text" placeholder="None" readonly aria-describedby="workspaceHotkeyHint" data-track="settings.workspace-hotkey"></label>
-        <p class="sheet-hint" id="workspaceHotkeyHint">Click the box and press the combination.</p>
+        <div class="row-control-group" data-row-surface="edit">
+          <label class="settings-row row-control"><span class="settings-row-label">Hotkey</span><input class="row-control-input" id="workspaceHotkey" type="text" placeholder="None" readonly aria-describedby="workspaceHotkeyHint" data-track="settings.workspace-hotkey"></label>
+        </div>
+        <p class="sheet-hint" id="workspaceHotkeyHint">Select the row and press the combination.</p>
         <div class="profile-actions">
           <button type="button" class="button-surface" id="workspaceHotkeyClear" data-track="settings.workspace-hotkey-clear">
             <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>Clear hotkey
           </button>
         </div>
-        <label class="row"><span>Move open windows</span><button type="button" class="toggle" role="switch" aria-checked="true" id="workspaceMoveExisting" aria-describedby="workspaceMoveHint" data-track="settings.workspace-move-existing"><span class="knob"></span><span class="toggle-label">ON</span></button></label>
+        <div class="row-control-group" data-row-surface="edit">
+          <label class="settings-row"><span class="settings-row-label">Move open windows</span><button type="button" class="toggle" role="switch" aria-checked="true" id="workspaceMoveExisting" aria-describedby="workspaceMoveHint" data-track="settings.workspace-move-existing"><span class="knob"></span><span class="toggle-label">ON</span></button></label>
+        </div>
         <p class="sheet-hint" id="workspaceMoveHint">On: an app already open is moved into place. Off: every app is started again.</p>
-        <label class="row"><span>Wait for each app (s)</span><input class="input-native" id="workspaceTimeout" type="number" min="1" max="120" step="1" inputmode="numeric" data-track="settings.workspace-timeout"></label>
+        <div class="row-control-group" data-row-surface="edit">
+          <label class="settings-row row-control"><span class="settings-row-label">Wait for each app</span><span class="settings-row-number"><input class="settings-row-input" id="workspaceTimeout" type="text" inputmode="numeric" data-min="1" data-max="120" aria-describedby="workspaceTimeoutError" data-track="settings.workspace-timeout"><span class="settings-row-unit">s</span></span><span class="row-control-error" id="workspaceTimeoutError" hidden></span></label>
+        </div>
         <h3 class="workspace-spots-head">Windows</h3>
         <div id="workspaceSpots"></div>
         <p class="sheet-hint">A title with * matches any text. Arguments are passed to the app when it is started.</p>
@@ -163,9 +184,11 @@
       </button>
     </div>
     <div class="settings-sheet-body">
-      <label class="row"><span>Name</span><input class="input-native" id="sceneName" type="text" maxlength="40" autocomplete="off" data-track="settings.scene-name"></label>
-      <label class="row"><span>Hotkey</span><input class="input-native hotkey-capture" id="sceneHotkey" type="text" placeholder="None" readonly aria-describedby="sceneHotkeyHint" data-track="settings.scene-hotkey"></label>
-      <p class="sheet-hint" id="sceneHotkeyHint">Click the box and press the combination.</p>
+      <div class="row-control-group" data-row-surface="edit">
+        <label class="settings-row row-control"><span class="settings-row-label">Name</span><input class="row-control-input" id="sceneName" type="text" maxlength="40" autocomplete="off" data-track="settings.scene-name"></label>
+        <label class="settings-row row-control"><span class="settings-row-label">Hotkey</span><input class="row-control-input" id="sceneHotkey" type="text" placeholder="None" readonly aria-describedby="sceneHotkeyHint" data-track="settings.scene-hotkey"></label>
+      </div>
+      <p class="sheet-hint" id="sceneHotkeyHint">Select the row and press the combination.</p>
       <div class="profile-actions">
         <button type="button" class="button-surface" id="sceneHotkeyClear" data-track="settings.scene-hotkey-clear">
           <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>Clear hotkey
@@ -180,14 +203,14 @@
       </div>
       <p class="sheet-hint">A step names a display profile or workspace by its name. A pin step pins the frontmost window of that program whose title fits the pattern (* matches any text).</p>
       <div id="sceneExisting">
-        <h3 class="workspace-spots-head">Last run</h3>
-        <p class="sheet-hint" id="sceneLastWhen"></p>
-        <ol class="scene-outcomes" id="sceneLastRun"></ol>
         <div class="profile-actions">
           <button type="button" class="button-surface" id="sceneRun" data-track="settings.scene-run-now">
             <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>Run now
           </button>
         </div>
+        <h3 class="workspace-spots-head">Info: last run</h3>
+        <p class="sheet-hint" id="sceneLastWhen"></p>
+        <ol class="scene-outcomes" id="sceneLastRun"></ol>
         <div class="profile-actions">
           <button type="button" class="button-tint danger" id="sceneDelete" data-track="settings.scene-delete">
             <svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg>Delete
@@ -230,14 +253,11 @@
       </button>
     </div>
     <div class="settings-sheet-body">
-      <label class="row"><span>Action</span>
-        <select class="select-native" id="ruleAction" data-track="settings.sweep-rule-action">
-          <option value="minimize">Minimise windows</option>
-          <option value="hide_desktop_icons">Hide the desktop icons</option>
-        </select>
-      </label>
-      <label class="row" id="ruleProgramRow"><span>Program</span><input class="input-native" id="ruleProgram" type="text" maxlength="260" autocomplete="off" spellcheck="false" placeholder="outlook.exe" data-track="settings.sweep-rule-program"></label>
-      <label class="row" id="ruleTitleRow"><span>Title</span><input class="input-native" id="ruleTitle" type="text" maxlength="260" autocomplete="off" spellcheck="false" placeholder="*" data-track="settings.sweep-rule-title"></label>
+      <div class="row-control-group" data-row-surface="edit">
+        <label class="settings-row row-control"><span class="settings-row-label">Action</span><select class="settings-row-select" id="ruleAction" data-track="settings.sweep-rule-action"><option value="minimize">Minimise</option><option value="hide_desktop_icons">Hide icons</option></select><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg></label>
+        <label class="settings-row row-control" id="ruleProgramRow"><span class="settings-row-label">Program</span><input class="row-control-input" id="ruleProgram" type="text" maxlength="260" autocomplete="off" spellcheck="false" placeholder="outlook.exe" data-track="settings.sweep-rule-program"></label>
+        <label class="settings-row row-control" id="ruleTitleRow"><span class="settings-row-label">Title</span><input class="row-control-input" id="ruleTitle" type="text" maxlength="260" autocomplete="off" spellcheck="false" placeholder="*" data-track="settings.sweep-rule-title"></label>
+      </div>
       <p class="sheet-hint" id="ruleHint"></p>
       <div class="profile-actions" id="ruleExisting">
         <button type="button" class="button-tint danger" id="ruleDelete" data-track="settings.sweep-rule-delete">

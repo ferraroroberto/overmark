@@ -50,6 +50,20 @@ def test_the_page_renders_and_saves_a_switch(page: Page) -> None:
     expect(switch).to_have_attribute("aria-checked", flipped)
     expect(page.locator("#toast")).to_contain_text("Saved")
 
+    # A keyboard-focused row fills with no ring; a refused number says why under it, unsaved.
+    delay = page.locator('[data-path="fade.delay_seconds"]')
+    row = page.locator("#fadeDelayRow")
+    if not row.is_visible():
+        switch.click()
+    delay.press("Shift+Tab")
+    page.keyboard.press("Tab")
+    expect(delay).to_have_css("outline-style", "none")
+    expect(row).not_to_have_css("background-color", "rgba(0, 0, 0, 0)")
+    delay.fill("0")
+    delay.press("Enter")
+    expect(row.locator(".row-control-error")).to_have_text("Enter a number from 0.5 to 3600")
+    assert page.request.get("/api/settings").json()["settings"]["fade"]["delay_seconds"] != 0
+
 
 def test_each_settings_sheet_opens_and_closes(page: Page) -> None:
     _open_settings(page)

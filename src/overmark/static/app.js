@@ -5,6 +5,7 @@
 // reason and puts the controls back.
 
 import { setSwitch } from '/static/_vendored/controls/switch/switch.js';
+import { bindNumberRow, readNumberRow, showNumberRow } from '/static/_vendored/controls/row-control/number-row.js';
 import { showToast } from '/static/_vendored/surfaces/toast/toast.js';
 import { buildReadoutText } from '/static/_vendored/shell/page-foot/page-foot.js';
 import { defaultFetchJson, defaultPostJson, initRestartSheet, openRestartSheet } from '/static/_vendored/shell/page-foot/restart-sheet.js';
@@ -181,8 +182,9 @@ function renderPresetHotkeys() {
 function render() {
   if (!settings) return;
   document.querySelectorAll('.toggle[data-path]').forEach((btn) => setSwitch(btn, Boolean(getPath(settings, btn.dataset.path))));
+  // A field being typed in, or one holding a refused number, keeps what was typed.
   document.querySelectorAll('input[data-path]').forEach((input) => {
-    if (document.activeElement !== input) input.value = getPath(settings, input.dataset.path);
+    if (document.activeElement !== input && !input.hasAttribute('aria-invalid')) showNumberRow(input, getPath(settings, input.dataset.path));
   });
   // The fixed rows only: renderPresetHotkeys fills its own.
   document.querySelectorAll('[data-hotkey] .settings-row-value').forEach((el) => {
@@ -270,19 +272,7 @@ function bindInline() {
     });
   });
   document.querySelectorAll('input[data-path]').forEach((input) => {
-    input.addEventListener('change', () => {
-      const value = Number(input.value);
-      const low = input.min === '' ? -Infinity : Number(input.min);
-      const high = input.max === '' ? Infinity : Number(input.max);
-      const whole = input.dataset.whole === 'true';
-      if (input.value === '' || Number.isNaN(value) || value < low || value > high || (whole && !Number.isInteger(value))) {
-        const range = high === Infinity ? low + ' or more' : 'from ' + low + ' to ' + high;
-        showToast(input.dataset.what + ' must be ' + (whole ? 'a whole number ' : '') + range + '.', 'error');
-        render();
-        return;
-      }
-      save((draft) => setPath(draft, input.dataset.path, value));
-    });
+    bindNumberRow(input, (value) => save((draft) => setPath(draft, input.dataset.path, value)));
   });
 }
 
@@ -293,6 +283,7 @@ function openText(row) {
   const input = $('textSheetInput');
   const path = row.dataset.text;
   $('textSheetTitle').textContent = row.dataset.title;
+  $('textSheetLabel').textContent = row.querySelector('.settings-row-label').textContent;
   input.value = getPath(settings, path) || '';
   input.placeholder = row.dataset.placeholder || '';
   $('textSheetHint').textContent = row.dataset.tokens === 'true'
@@ -367,46 +358,38 @@ function openPreset(index) {
   $('presetSheetTitle').textContent = 'Preset ' + (index + 1);
   $('presetName').value = preset.name;
   $('presetColor').value = preset.color.toLowerCase();
-  $('presetThickness').value = preset.thickness_px;
-  $('presetPercent').max = String(choices.max_transparency);
-  $('presetPercent').value = preset.transparency.percent;
+  showNumberRow($('presetThickness'), preset.thickness_px);
+  $('presetPercent').dataset.max = String(choices.max_transparency);
+  showNumberRow($('presetPercent'), preset.transparency.percent);
   setSwitch($('presetTransparent'), preset.transparency.enabled);
-  $('presetOutlinePx').value = preset.outline.thickness_px;
+  showNumberRow($('presetOutlinePx'), preset.outline.thickness_px);
   setSwitch($('presetOutline'), preset.outline.enabled);
   syncPresetRows();
   dialog.showModal();
 }
 
-function numberIn(id, what, low, high) {
-  const value = Number($(id).value);
-  if ($(id).value === '' || Number.isNaN(value) || value < low || value > high) {
-    throw new Error(what + ' must be from ' + low + ' to ' + high + '.');
-  }
-  return value;
-}
-
 async function presetDone() {
   const dialog = $('presetSheet');
   const index = Number(dialog.dataset.index);
-  let preset;
-  try {
-    preset = {
-      name: $('presetName').value.trim() || settings.presets[index].name,
-      color: $('presetColor').value.toUpperCase(),
-      thickness_px: numberIn('presetThickness', 'Thickness', 1, 120),
-      transparency: {
-        enabled: $('presetTransparent').getAttribute('aria-checked') === 'true',
-        percent: Math.round(numberIn('presetPercent', 'Transparency', 0, choices.max_transparency)),
-      },
-      outline: {
-        enabled: $('presetOutline').getAttribute('aria-checked') === 'true',
-        thickness_px: numberIn('presetOutlinePx', 'Outline', 0, 12),
-      },
-    };
-  } catch (err) {
-    showToast(err.message, 'error', { host: sheetToast(dialog) });
-    return;
-  }
+  // A refused number shows its reason under its row; a row that is switched off keeps the stored one.
+  const stored = settings.presets[index];
+  const thickness = readNumberRow($('presetThickness'));
+  const percent = $('presetPercentRow').hidden ? stored.transparency.percent : readNumberRow($('presetPercent'));
+  const outline = $('presetOutlineRow').hidden ? stored.outline.thickness_px : readNumberRow($('presetOutlinePx'));
+  if ([thickness, percent, outline].includes(undefined)) return;
+  const preset = {
+    name: $('presetName').value.trim() || stored.name,
+    color: $('presetColor').value.toUpperCase(),
+    thickness_px: thickness,
+    transparency: {
+      enabled: $('presetTransparent').getAttribute('aria-checked') === 'true',
+      percent,
+    },
+    outline: {
+      enabled: $('presetOutline').getAttribute('aria-checked') === 'true',
+      thickness_px: outline,
+    },
+  };
   if (await save((draft) => { draft.presets[index] = preset; }, dialog)) dialog.close();
 }
 
@@ -447,6 +430,8 @@ function bindSheets() {
   $('hotkeyClear').addEventListener('click', clearHotkey);
   $('hotkeySheetDone').addEventListener('click', hotkeyDone);
   $('presetSheetDone').addEventListener('click', presetDone);
+  // Sheet numbers are checked as they are left and saved by Done.
+  ['presetThickness', 'presetPercent', 'presetOutlinePx'].forEach((id) => bindNumberRow($(id), () => {}));
   ['presetTransparent', 'presetOutline'].forEach((id) => {
     $(id).addEventListener('click', (event) => {
       event.preventDefault();
@@ -576,12 +561,12 @@ async function start() {
     keyPreset = data.key_preset;
     setBlocked(data.altgr_blocked);
     choices = data.choices;
-    $('awakeInterval').min = String(choices.min_interval_s);
-    $('awakeInterval').max = String(choices.max_interval_s);
-    $('awakeDistance').max = String(choices.max_distance_px);
-    $('bitrateInput').max = String(choices.max_bitrate_kbps);
-    $('timerMinutesInput').min = String(choices.min_timer_minutes);
-    $('timerMinutesInput').max = String(choices.max_timer_minutes);
+    $('awakeInterval').dataset.min = String(choices.min_interval_s);
+    $('awakeInterval').dataset.max = String(choices.max_interval_s);
+    $('awakeDistance').dataset.max = String(choices.max_distance_px);
+    $('bitrateInput').dataset.max = String(choices.max_bitrate_kbps);
+    $('timerMinutesInput').dataset.min = String(choices.min_timer_minutes);
+    $('timerMinutesInput').dataset.max = String(choices.max_timer_minutes);
     render();
   } catch (err) {
     showToast('Could not read the settings: ' + err.message, 'error', { ms: 0 });
