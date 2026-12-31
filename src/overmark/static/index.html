@@ -107,7 +107,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-eye-off"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Folding the toolbar hides ink</span>
-            <span class="settings-row-hint">Unfolding shows it again. The collapse after the pointer leaves never hides ink</span>
+            <span class="settings-row-hint">Unfolding shows it again</span>
           </span>
           <button type="button" class="toggle" role="switch" aria-checked="false" data-path="toolbar.fold_hides_ink" data-track="settings.fold-hides-ink"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
@@ -125,7 +125,7 @@
           </span>
         </label>
       </section>
-      <p class="settings-footnote">Ink shows in OBS Display Capture (a whole monitor). Window Capture of another application does not include it.</p>
+      <p class="settings-footnote">Ink shows in OBS Display Capture (a whole monitor). Window Capture of another application does not include it. The toolbar's own collapse after the pointer leaves never hides ink.</p>
 
       <h2 class="settings-group-label" id="groupPresets">Presets</h2>
       <section class="card settings-group" id="presetList" aria-labelledby="groupPresets" data-surface="draw.presets"></section>
@@ -257,7 +257,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-timer"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Presenter timer</span>
-            <span class="settings-row-hint">Starts the countdown; again to hide it</span>
+            <span class="settings-row-hint">Again to hide it</span>
           </span>
           <span class="settings-row-value"></span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
@@ -274,7 +274,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-notebook-text"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Cue card</span>
-            <span class="settings-row-hint">Shows your cues; again to hide them</span>
+            <span class="settings-row-hint">Again to hide them</span>
           </span>
           <span class="settings-row-value"></span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
@@ -286,7 +286,7 @@
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
       </section>
-      <p class="settings-footnote">Only you see them: screenshots, recordings and screen shares leave both out. They sit in the top-left corner of the screen under the pointer and clicks go through them. The timer turns amber in its last minute, then red and counts the time over.</p>
+      <p class="settings-footnote">A hotkey press starts the countdown or shows the cues. Only you see them: screenshots, recordings and screen shares leave both out. They sit in the top-left corner of the screen under the pointer and clicks go through them. The timer turns amber in its last minute, then red and counts the time over.</p>
 
       <h2 class="settings-group-label" id="groupSweep">Share-safe sweep</h2>
       <section class="card settings-group" id="sweepList" aria-labelledby="groupSweep" data-surface="record.sweep-rules">
@@ -319,7 +319,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Add a rule</span>
-            <span class="settings-row-hint">Minimise a program's windows, or hide the desktop icons</span>
+            <span class="settings-row-hint">Minimise windows or hide desktop icons</span>
           </span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
@@ -346,7 +346,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-camera"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Region screenshot</span>
-            <span class="settings-row-hint">Freeze the screen, select an area, save and copy it</span>
+            <span class="settings-row-hint">Select an area to save and copy</span>
           </span>
           <button type="button" class="toggle" role="switch" aria-checked="false" data-path="snap.enabled" data-track="settings.snap"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
@@ -360,7 +360,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pencil"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Annotate hotkey</span>
-            <span class="settings-row-hint">Draw on the capture before it is saved</span>
+            <span class="settings-row-hint">Draw before saving</span>
           </span>
           <span class="settings-row-value"></span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
@@ -369,7 +369,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-mouse-pointer-2"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Hold to capture</span>
-            <span class="settings-row-hint">Press, drag and release instead of two clicks</span>
+            <span class="settings-row-hint">Press, drag and release</span>
           </span>
           <button type="button" class="toggle" role="switch" aria-checked="false" data-path="snap.hold_to_capture" data-track="settings.snap-hold"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
@@ -395,7 +395,7 @@
           <button type="button" class="toggle" role="switch" aria-checked="false" data-path="snap.copy_as_file" data-track="settings.snap-as-file"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
       </section>
-      <p class="settings-footnote">Click one corner, move, click again. W picks the window under the pointer. Arrow keys move the pointer one pixel, Shift and an arrow ten. Esc or a right-click cancels. After the annotate hotkey, draw with the in-draw keys, then Enter saves.</p>
+      <p class="settings-footnote">The screen freezes while you select. Click one corner, move, click again. W picks the window under the pointer. Arrow keys move the pointer one pixel, Shift and an arrow ten. Esc or a right-click cancels. After the annotate hotkey, draw with the in-draw keys, then Enter saves.</p>
 
       <h2 class="settings-group-label" id="groupSnapFile">Screenshot file</h2>
       <section class="card settings-group" aria-labelledby="groupSnapFile" data-surface="screens.screenshot-file">
@@ -432,7 +432,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Pin and snap windows</span>
-            <span class="settings-row-hint">Hotkeys act on the window you are using</span>
+            <span class="settings-row-hint">Hotkeys for the active window</span>
           </span>
           <button type="button" class="toggle" role="switch" aria-checked="false" data-path="windows.enabled" data-track="settings.windows"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
@@ -440,7 +440,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-pin"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Border on pinned windows</span>
-            <span class="settings-row-hint">Left out of screenshots and recordings</span>
+            <span class="settings-row-hint">Not shown in captures</span>
           </span>
           <button type="button" class="toggle" role="switch" aria-checked="false" data-path="windows.pin_border" data-track="settings.windows-border"><span class="knob"></span><span class="toggle-label">OFF</span></button>
         </label>
@@ -468,12 +468,12 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Save the screens as a profile</span>
-            <span class="settings-row-hint">Arrangement, resolution, refresh rate, orientation and primary screen</span>
+            <span class="settings-row-hint">Layout, resolution and more</span>
           </span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
       </section>
-      <p class="settings-footnote">Applying a profile asks to keep it and goes back after 15 seconds. A profile finds its screens by their EDID, whichever port or dock they are on. Display changes do not work inside a Remote Desktop session.</p>
+      <p class="settings-footnote">A profile saves the arrangement, resolution, refresh rate, orientation and primary screen. Applying a profile asks to keep it and goes back after 15 seconds. A profile finds its screens by their EDID, whichever port or dock they are on. Display changes do not work inside a Remote Desktop session.</p>
 
       <h2 class="settings-group-label" id="groupWorkspaces">Workspaces</h2>
       <section class="card settings-group" id="workspaceList" aria-labelledby="groupWorkspaces" data-surface="screens.workspaces">
@@ -495,12 +495,12 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-plus"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">New scene</span>
-            <span class="settings-row-hint">Steps run in order: display profile, workspace, pin, keep-awake, preset, recording, sweep</span>
+            <span class="settings-row-hint">Steps run in order</span>
           </span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
       </section>
-      <p class="settings-footnote">Tap a scene above to run it. Each step ends done, skipped or failed with its reason, and a failed step does not stop the ones after it. Other apps run a scene by name with <code>POST /api/scenes/&lt;name&gt;/run</code>; the README shows how.</p>
+      <p class="settings-footnote">Tap a scene above to run it. A step is a display profile, workspace, pin, keep-awake, preset, recording or sweep. Each step ends done, skipped or failed with its reason, and a failed step does not stop the ones after it. Other apps run a scene by name with <code>POST /api/scenes/&lt;name&gt;/run</code>; the README shows how.</p>
 
       <h2 class="settings-group-label" id="groupLayoutsFile">Layouts file</h2>
       <section class="card settings-group" aria-labelledby="groupLayoutsFile" data-surface="screens.layouts-file">
@@ -512,7 +512,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-save"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Import layouts.json</span>
-            <span class="settings-row-hint">Replaces every display profile, workspace and scene</span>
+            <span class="settings-row-hint">Replaces all profiles, workspaces and scenes</span>
           </span>
         </button>
         <input type="file" id="profileImportFile" accept=".json,application/json" hidden>
@@ -645,12 +645,10 @@
         </button>
         <div class="settings-row">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-shield-check"></use></svg>
-          <span class="settings-row-text">
-            <span class="settings-row-label">Access</span>
-            <span class="settings-row-hint" id="accessHint" aria-live="polite">This PC only</span>
-          </span>
+          <span class="settings-row-label">Access</span>
         </div>
       </section>
+      <p class="settings-footnote" id="accessHint" aria-live="polite">This PC only</p>
 
       <h2 class="settings-group-label" id="groupSettingsFile">Settings file</h2>
       <section class="card settings-group" aria-labelledby="groupSettingsFile" data-surface="general.settings-file">
@@ -665,7 +663,7 @@
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-save"></use></svg>
           <span class="settings-row-text">
             <span class="settings-row-label">Import settings</span>
-            <span class="settings-row-hint">Replaces every setting and layout, after you confirm</span>
+            <span class="settings-row-hint">Replaces all settings and layouts; asks first</span>
           </span>
         </button>
         <input type="file" id="settingsFileInput" accept=".json,application/json" hidden>

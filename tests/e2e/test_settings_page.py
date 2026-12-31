@@ -19,6 +19,7 @@ def _open_settings(page: Page, tab: str = "") -> None:
 
 
 def test_a_deep_link_opens_its_tab_and_the_address_follows_the_tab(page: Page) -> None:
+    page.set_viewport_size({"width": 390, "height": 844})  # a phone: hints are one line
     for tab in TABS:
         page.goto("about:blank")  # a fresh load each time, not a hash change on the same page
         _open_settings(page, tab)
@@ -26,6 +27,10 @@ def test_a_deep_link_opens_its_tab_and_the_address_follows_the_tab(page: Page) -
         expect(tab_button).to_have_attribute("aria-selected", "true")
         expect(page.locator(f"#pane{tab.capitalize()}")).to_be_visible()
         surface(page, f"settings.{tab}")
+        cut = page.locator(".settings-row-hint:visible").evaluate_all(
+            "all => all.filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent)"
+        )
+        assert cut == [], f"cut hints on {tab}"
     page.locator('.tabs .tab[data-tab="record"]').click()
     expect(page).to_have_url(re.compile(r"#record$"))
     expect(page.locator("#paneGeneral")).to_be_hidden()

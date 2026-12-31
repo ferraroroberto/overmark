@@ -52,7 +52,7 @@ function ruleRow(rule, index) {
     icon = 'monitor';
     hint.textContent = 'Until Undo, or until Overmark quits';
   } else {
-    hint.textContent = rule.title === ANY_TITLE ? 'Every window' : 'Windows titled like ' + rule.title;
+    hint.textContent = rule.title === ANY_TITLE ? 'Every window' : 'Title: ' + rule.title;
   }
   row.append(glyph('icon settings-row-icon', icon), text, glyph('icon settings-row-chevron', 'chevron-right'));
   row.addEventListener('click', () => openRule(index));

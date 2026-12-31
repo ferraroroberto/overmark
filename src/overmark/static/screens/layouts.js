@@ -9,7 +9,7 @@ import { $, api, captureHotkey, comboText, glyph, setBlocked, sheetToast, showCo
 let choices = null; // the settings answer's limits: how many profiles and workspaces fit
 let layouts = null; // the display profiles and workspaces the app holds, as layouts.json spells them
 let summaries = []; // one line per profile: its screens' modes
-let workspaceSummaries = []; // one line per workspace: its window count and programs
+let workspaceSummaries = []; // one line per workspace: its window count
 const listeners = []; // told the layouts each time the app answers with them
 
 export function onLayouts(listener) { listeners.push(listener); }
@@ -66,7 +66,7 @@ function layoutRow(item, hint, iconName, track, open) {
 }
 
 function profileRow(profile, index) {
-  const row = layoutRow(profile, summaries[index], 'monitor', 'settings.profile', () => openProfile(index));
+  const row = layoutRow(profile, profile.screens.length > 1 ? profile.screens.length + ' screens' : summaries[index], 'monitor', 'settings.profile', () => openProfile(index));
   row.dataset.profile = String(index);
   return row;
 }

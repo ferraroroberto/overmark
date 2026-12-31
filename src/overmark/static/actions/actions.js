@@ -26,7 +26,7 @@ function actionRow(item) {
   row.title = item.name + ' (' + item.keys + ')' + (item.unavailable ? '\n' + item.unavailable : '');
   const text = span('settings-row-text', '');
   text.append(span('settings-row-label', item.name));
-  if (item.unavailable) text.append(span('settings-row-hint', item.unavailable));
+  if (item.unavailable) text.append(span('action-reason', item.unavailable));
   row.append(glyph('icon settings-row-icon', item.icon), text, span('settings-row-value', item.keys));
   row.addEventListener('click', () => run(item));
   return row;
