@@ -364,7 +364,7 @@ surfaces:
       - Delete asks for a second click
     states:
       - "new rule: no Delete"
-      - Program and Title show only for Minimise windows
+      - Program and Title show only for the Minimise action
 
   - id: settings.screens
     area: screens
