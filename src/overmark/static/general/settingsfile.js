@@ -97,8 +97,8 @@ async function showUndo() {
     const stamp = state.undo ? when(state.undo.saved_at) : '';
     $('settingsFileUndoRow').hidden = !state.undo;
     $('settingsFileUndoHint').textContent = stamp
-      ? 'Brings back the settings kept on ' + stamp
-      : 'Brings back the settings kept before the last import';
+      ? 'Kept on ' + stamp
+      : 'From before the last import';
   } catch (_) {
     $('settingsFileUndoRow').hidden = true;
   }

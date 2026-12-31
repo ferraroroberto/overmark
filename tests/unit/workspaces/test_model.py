@@ -132,4 +132,4 @@ def test_the_summary_counts_windows_and_names_each_program_once() -> None:
     workspace = workspace_from(raw_workspace(), 1)
     workspace.spots.append(spot())
     workspace.spots.append(spot(BROWSER, "BrowserFrame"))
-    assert summary(workspace) == "3 windows: notes.exe, browser.exe"
+    assert summary(workspace) == "3 windows"

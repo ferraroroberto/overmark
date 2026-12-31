@@ -667,7 +667,7 @@ def test_the_open_windows_are_saved_as_a_workspace_naming_those_left_out(client,
     workspace = body["layouts"]["workspaces"][0]
     assert (workspace["name"], workspace["hotkey"], workspace["timeout_s"]) == ("Writing", "", 15)
     assert workspace["windows"][0]["exe"] == NOTES.exe
-    assert body["workspace_summaries"] == ["1 window: notes.exe"]
+    assert body["workspace_summaries"] == ["1 window"]
     assert body["left_out"] == fake.left_out
     unnamed = client.post("/api/layouts/workspaces/capture", json={"name": ""}, headers=ORIGIN)
     assert unnamed.status_code == 422

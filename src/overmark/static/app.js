@@ -28,15 +28,15 @@ const FOLLOW_AFTER_MS = 10000; // how long the old server stays silent before th
 // The window tools' hotkey rows: key under `hotkey`, icon, label, hint. Each may be cleared.
 const WINDOW_HOTKEY_ROWS = [
   ['window_pin', 'pin', 'Pin on top', 'Again to unpin'],
-  ['window_left', 'arrow-left', 'Snap left', 'Half, third, two thirds'],
-  ['window_right', 'arrow-right', 'Snap right', 'Half, third, two thirds'],
+  ['window_left', 'arrow-left', 'Snap left', 'Half or thirds'],
+  ['window_right', 'arrow-right', 'Snap right', 'Half or thirds'],
   ['window_up', 'arrow-up', 'Snap up', 'Top half, full screen'],
   ['window_down', 'arrow-down', 'Snap down', 'Bottom half'],
-  ['window_centre', 'square', 'Snap centre', 'Middle third, middle two thirds'],
-  ['window_grid', 'layout-grid', 'Snap to grid', 'One cell at a time, in reading order'],
-  ['window_next_screen', 'monitor', 'Next screen', 'Same spot, left to right'],
-  ['window_previous_screen', 'monitor', 'Previous screen', 'Same spot, right to left'],
-  ['window_distribute', 'square-kanban', 'Distribute', 'Tile every open window on the screen'],
+  ['window_centre', 'square', 'Snap centre', 'Centre thirds'],
+  ['window_grid', 'layout-grid', 'Snap to grid', 'Cell by cell, in order'],
+  ['window_next_screen', 'monitor', 'Next screen', 'Left to right'],
+  ['window_previous_screen', 'monitor', 'Previous screen', 'Right to left'],
+  ['window_distribute', 'square-kanban', 'Distribute', 'Tile all open windows'],
 ];
 
 let settings = null; // the last settings the app confirmed
@@ -516,13 +516,13 @@ async function loadVersion() {
   bindAutoUpdate($('autoUpdateRow'));
 }
 
-// The Access row says where Overmark can be opened from, in the server's own words.
+// The line under the Access row says where Overmark can be opened from, in the server's own words.
 async function loadAccess() {
   try {
     const access = await api('GET', '/api/access');
     $('accessHint').textContent = access.hint;
     restartToHttps = access.restart_to_https;
-  } catch (_) { /* the row keeps its default line; the page already shows what failed */ }
+  } catch (_) { /* the row note keeps its default; the page already shows what failed */ }
 }
 
 // The restart sheet waits for the new build on this page's own origin. A restart that moves the

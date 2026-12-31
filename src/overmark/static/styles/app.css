@@ -264,6 +264,8 @@ a.settings-row:focus-visible { outline-offset: -2px; }
 .sweep-result { padding: var(--space-sm) var(--space-md) var(--space-md); }
 
 /* The Actions tab: a row's keys may run long, and the choose sheet lists name, arrows, switch. */
+/* Why an action cannot run now: a whole sentence beside a key, so it wraps. */
+.action-reason { color: var(--muted); font-size: var(--font-body-sm); line-height: 1.4; }
 .action-row > .settings-row-value { flex: 0 1 auto; max-width: 50%; white-space: normal; text-align: right; }
 .action-choice { display: flex; align-items: center; gap: var(--space-sm); }
 .action-choice-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
