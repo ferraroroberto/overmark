@@ -1,5 +1,7 @@
 # Design tokens in Qt
 
+Fleet-wide decisions this repo follows are in the [architecture decision register](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/architecture-decisions.md); this document records only the decisions local to this repo.
+
 Overmark's own Qt chrome (toolbar pill and handle, cheat-sheet, recording chip, display-profile prompt, tray menu, tray icon) follows the fleet design system: `design.md` (light) and `design.dark.md` (dark). The system is written for web apps (CSS custom properties, PWA shell, bottom-tab nav), so this file records how it maps onto a Qt desktop app. The ink palette, stroke widths and outlines are not chrome and are not covered here: they are tuned to survive video compression.
 
 `src/overmark/theme/theme.py` is the one token module. No other chrome module holds a colour literal; `tests/test_design_tokens.py` fails if one appears, if light and dark ever define different token sets, if a glyph the UI uses stops rendering, or if the tray icon loses its brand tile or its keep-awake badge.
