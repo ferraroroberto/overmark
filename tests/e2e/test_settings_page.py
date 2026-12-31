@@ -53,8 +53,9 @@ def test_the_page_renders_and_saves_a_switch(page: Page) -> None:
     # A keyboard-focused row fills with no ring; a refused number says why under it, unsaved.
     delay = page.locator('[data-path="fade.delay_seconds"]')
     row = page.locator("#fadeDelayRow")
-    if not row.is_visible():
+    if flipped == "false":  # the delay row shows only while fading is on
         switch.click()
+    expect(row).to_be_visible()
     delay.press("Shift+Tab")
     page.keyboard.press("Tab")
     expect(delay).to_have_css("outline-style", "none")
