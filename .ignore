@@ -33,4 +33,5 @@
 /src/ports_scan.py
 /tests/e2e/_surface.py
 /tests/host/_synthetic_host.py
+/tests/unit/security/README.md
 # END vendored-copies
