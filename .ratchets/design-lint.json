@@ -1,6 +1,7 @@
 {
   "version": 1,
   "entries": [
+    {"key": "contract: button-padding @ src/overmark/static/styles/app.css", "items": {"--space-md": 1, "--space-sm": 1, "64px": 1, "a": 1, "app.css": 2, "at": 2, "button": 2, "min-height": 1, "on": 3, "overridden": 1, "padding": 2, "px": 1, "raw": 1, "s": 1, "scene-pad": 2, "scene-pads": 2, "shared": 1, "status FAIL": 1, "var": 2}},
     {"key": "contract: touch-action", "items": {"Layout": 1, "a": 1, "design.md": 1, "double": 1, "manipulation": 1, "no": 1, "so": 1, "tap": 1, "touch-action": 1, "zooms": 1}}
   ]
 }
